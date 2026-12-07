@@ -33,7 +33,7 @@
 
 > [!NOTE]
 > Dự án đang ở giai đoạn khởi tạo Android và Firebase. Checklist, phụ thuộc và tiêu chí nghiệm thu được theo dõi trong từng issue.
-> Việc dùng Firebase thay hoàn toàn backend riêng và nội dung cần nộp cho phần backend còn cần xác nhận với giảng viên. Các chi tiết công nghệ chưa chốt được ghi rõ tại mục 3.
+> Giảng viên đã xác nhận được sử dụng dịch vụ backend có sẵn như Firebase và chỉ chấm ứng dụng mobile. Nhóm dùng Firebase, không cần tự xây API/server riêng để đáp ứng yêu cầu đồ án. Các chi tiết công nghệ chưa chốt được ghi rõ tại mục 3.
 
 ## 1. Thành viên và phân công
 
@@ -63,7 +63,7 @@ Mỗi thành viên kiểm thử phân hệ của mình, đính kèm kết quả 
 | Nền tảng và công cụ | Android native, phát triển bằng Android Studio. |
 | Ngôn ngữ ứng dụng | Java, thay Kotlin để bám theo bài giảng. |
 | Giao diện | XML và ViewBinding. |
-| Nền tảng backend | Firebase; cần xác nhận với giảng viên về yêu cầu backend của đồ án. |
+| Nền tảng backend | Firebase, đã được giảng viên cho phép; tập trung phát triển và kiểm thử ứng dụng mobile. |
 | Chi phí | Chỉ dùng dịch vụ miễn phí, không liên kết tài khoản thanh toán. |
 
 File cấu hình `build.gradle.kts` vẫn có thể dùng Kotlin DSL; điều này không có nghĩa mã nguồn ứng dụng viết bằng Kotlin.
