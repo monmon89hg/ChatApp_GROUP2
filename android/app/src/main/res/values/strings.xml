@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">ChatApp</string>
+    <string name="home_title">Tin nhắn</string>
+    <string name="home_sample_description">Khung ứng dụng ChatApp — Nhóm 02</string>
+</resources>
