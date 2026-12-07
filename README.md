@@ -43,7 +43,7 @@
 | **TV2**<br>Nguyễn Anh Minh · [@monmon89hg](https://github.com/monmon89hg) | `24162074` | Khởi tạo dự án Android, Gradle, giao diện và điều hướng dùng chung. Phụ trách đăng nhập, phiên, hồ sơ và tìm/thêm người bằng số điện thoại; phương thức đăng nhập chưa chốt. | Nguyễn Quốc An · [@NguyenAn220206](https://github.com/NguyenAn220206) | [#3](https://github.com/monmon89hg/ChatApp_GROUP2/issues/3) |
 | **TV3**<br>Nguyễn Quốc An · [@NguyenAn220206](https://github.com/NguyenAn220206) | `24110152` | Danh sách hội thoại, nhắn tin 1–1 realtime, tìm hội thoại và tin nhắn. Phụ trách màn chat dùng chung và giữ trạng thái như nháp, từ khóa và vị trí cuộn khi xoay màn hình. | Kiều Anh Quỳnh · [@anhquynhxnc-coder](https://github.com/anhquynhxnc-coder) | [#4](https://github.com/monmon89hg/ChatApp_GROUP2/issues/4) |
 | **TV4**<br>Trác Quốc Khang · [@qk236](https://github.com/qk236) | _Đang cập nhật_ | Tạo nhóm, đổi tên, quản lý quyền thành viên và tích hợp chat nhóm. Phụ trách gửi, mở và xử lý lỗi khi đính kèm ảnh, video, ghi âm và tệp. | Trần Phạm Đình Hoàng · [@Hoangzno1](https://github.com/Hoangzno1) | [#5](https://github.com/monmon89hg/ChatApp_GROUP2/issues/5) |
-| **TV5**<br>Kiều Anh Quỳnh · [@anhquynhxnc-coder](https://github.com/anhquynhxnc-coder) | _Đang cập nhật_ | Tích hợp giao diện Việt–Anh và gọi 1–1 theo thứ tự thoại rồi video. Tổng hợp báo cáo Word và ảnh chức năng từ cả nhóm, điều phối diễn tập và xác nhận APK demo. | Trác Quốc Khang · [@qk236](https://github.com/qk236) | [#6](https://github.com/monmon89hg/ChatApp_GROUP2/issues/6) |
+| **TV5**<br>Kiều Anh Quỳnh · [@anhquynhxnc-coder](https://github.com/anhquynhxnc-coder) | _Đang cập nhật_ | Tích hợp giao diện Việt–Anh và gọi thoại 1–1, không làm gọi video. Tổng hợp báo cáo Word và ảnh chức năng từ cả nhóm, điều phối diễn tập và xác nhận APK demo. | Trác Quốc Khang · [@qk236](https://github.com/qk236) | [#6](https://github.com/monmon89hg/ChatApp_GROUP2/issues/6) |
 
 Mỗi thành viên kiểm thử phân hệ của mình, đính kèm kết quả vào PR và tự demo phần đã triển khai. Người review chính kiểm tra phạm vi, kết quả kiểm thử và khả năng tích hợp.
 
@@ -52,7 +52,7 @@ Mỗi thành viên kiểm thử phân hệ của mình, đính kèm kết quả 
 - **Tài khoản và tìm người.** Đăng nhập, cập nhật hồ sơ và thêm liên hệ theo số điện thoại đã chuẩn hóa. Phương thức xác thực cụ thể chưa chốt.
 - **Chat 1–1 và chat nhóm.** Danh sách hội thoại, nhắn tin realtime, tìm kiếm, quản lý thành viên và gửi ảnh, video, ghi âm hoặc tệp.
 - **Trải nghiệm Android.** Giao diện Việt–Anh, hỗ trợ xoay màn hình và lưu trạng thái đang thao tác.
-- **Cuộc gọi 1–1.** Hoàn thiện thoại hai chiều cho mốc demo đầu, sau đó tích hợp video theo issue [#6](https://github.com/monmon89hg/ChatApp_GROUP2/issues/6).
+- **Gọi thoại 1–1.** Hỗ trợ thoại hai chiều giữa hai người dùng; không làm gọi video. Phân hệ được theo dõi tại issue [#6](https://github.com/monmon89hg/ChatApp_GROUP2/issues/6).
 
 ## 3. Kiến trúc và công nghệ
 
@@ -86,8 +86,8 @@ flowchart LR
 | Xác thực | Chưa chốt phương thức đăng nhập; chưa cam kết OTP SMS thật hoặc OTP bằng số test. |
 | Database | Cloud Firestore đang được đề xuất; chưa chốt lựa chọn database và cấu trúc dữ liệu. |
 | Lưu trữ ảnh/video/file | Chưa chốt dịch vụ phù hợp điều kiện miễn phí, không liên kết thanh toán. |
-| Cuộc gọi | Chưa chốt SDK hoặc dịch vụ gọi thoại/video. |
-| Giao diện chung | Chưa chốt theme, màu sắc, kiểu chữ và thành phần dùng chung. |
+| Cuộc gọi | Chỉ gọi thoại 1–1; chưa chốt SDK hoặc dịch vụ. Không làm gọi video. |
+| Giao diện chung | Đã có [bản đề xuất quy ước giao diện](docs/UI_GUIDELINES.md) về theme, màu sắc, thành phần và từng màn; cần cả nhóm review trước khi áp dụng. |
 | Môi trường và quy ước | Chưa chốt phiên bản SDK/JDK/Gradle, thư viện và quy tắc code chung. |
 
 Các issue được liên kết có thể còn nội dung theo phương án cũ; những mục chưa chốt ở trên cần được thống nhất trước khi triển khai. Kế hoạch kiểm thử hiện có vẫn gồm unit test theo phân hệ, kiểm tra phân quyền và thử chat/gọi trên ít nhất hai thiết bị; công cụ cụ thể sẽ chốt sau.
