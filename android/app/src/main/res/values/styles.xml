@@ -1,0 +1,26 @@
+<resources>
+    <style name="TextAppearance.ChatApp.Title" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/chat_text_primary</item>
+    </style>
+    <style name="TextAppearance.ChatApp.Support" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textColor">@color/chat_text_secondary</item>
+    </style>
+    <style name="TextAppearance.ChatApp.Error" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textColor">@color/chat_error</item>
+    </style>
+    <style name="Widget.ChatApp.Button.Primary" parent="Widget.Material3.Button">
+        <item name="android:minHeight">@dimen/touch_target_min</item>
+        <item name="cornerRadius">12dp</item>
+    </style>
+    <style name="Widget.ChatApp.Button.Secondary" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">@dimen/touch_target_min</item>
+        <item name="cornerRadius">12dp</item>
+    </style>
+    <style name="Widget.ChatApp.Input" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxCornerRadiusTopStart">12dp</item>
+        <item name="boxCornerRadiusTopEnd">12dp</item>
+        <item name="boxCornerRadiusBottomStart">12dp</item>
+        <item name="boxCornerRadiusBottomEnd">12dp</item>
+    </style>
+</resources>

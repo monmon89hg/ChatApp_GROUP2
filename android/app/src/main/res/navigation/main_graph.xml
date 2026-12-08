@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/main_graph" app:startDestination="@id/chat_list">
+    <fragment android:id="@+id/chat_list" android:name="vn.edu.hcmute.group2.chatapp.ui.ChatEntryFragment" android:label="@string/nav_messages" />
+    <fragment android:id="@+id/people_list" android:name="vn.edu.hcmute.group2.chatapp.ui.people.PeopleListFragment" android:label="@string/people_title" />
+    <fragment android:id="@+id/people_search" android:name="vn.edu.hcmute.group2.chatapp.ui.people.PeopleSearchFragment" android:label="@string/people_add" />
+    <fragment android:id="@+id/people_detail" android:name="vn.edu.hcmute.group2.chatapp.ui.people.PeopleDetailFragment" android:label="@string/people_details">
+        <argument android:name="peerUid" app:argType="string" />
+    </fragment>
+    <fragment android:id="@+id/profile" android:name="vn.edu.hcmute.group2.chatapp.ui.profile.ProfileFragment" android:label="@string/nav_profile" />
+    <fragment android:id="@+id/profile_edit" android:name="vn.edu.hcmute.group2.chatapp.ui.profile.ProfileEditFragment" android:label="@string/profile_edit" />
+</navigation>

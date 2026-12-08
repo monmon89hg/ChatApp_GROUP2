@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#000000</color>
+    <color name="white">#FFFFFF</color>
+    <color name="chat_primary">#FF8FB1</color>
+    <color name="chat_on_primary">#3B071A</color>
+    <color name="chat_background">#0F172A</color>
+    <color name="chat_surface">#1E293B</color>
+    <color name="chat_text_primary">#F8FAFC</color>
+    <color name="chat_text_secondary">#CBD5E1</color>
+    <color name="chat_text_tertiary">#94A3B8</color>
+    <color name="chat_divider">#334155</color>
+    <color name="chat_bubble_sent">#4A1D32</color>
+    <color name="chat_bubble_received">#334155</color>
+    <color name="chat_error">#FCA5A5</color>
+    <color name="chat_on_error">#450A0A</color>
+    <color name="chat_success">#86EFAC</color>
+    <color name="chat_outline">#94A3B8</color>
+</resources>

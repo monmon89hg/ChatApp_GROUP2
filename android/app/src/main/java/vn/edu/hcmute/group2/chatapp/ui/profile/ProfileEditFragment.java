@@ -1,0 +1,126 @@
+package vn.edu.hcmute.group2.chatapp.ui.profile;
+
+import android.os.Bundle;
+import android.view.View;
+import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.PickVisualMediaRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.fragment.NavHostFragment;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import vn.edu.hcmute.group2.chatapp.R;
+import vn.edu.hcmute.group2.chatapp.databinding.FragmentProfileEditBinding;
+import vn.edu.hcmute.group2.chatapp.ui.AccountUi;
+
+public final class ProfileEditFragment extends Fragment {
+    private FragmentProfileEditBinding binding;
+    private ProfileViewModel model;
+    private final ActivityResultLauncher<PickVisualMediaRequest> pickPhoto = registerForActivityResult(
+            new ActivityResultContracts.PickVisualMedia(), uri -> {
+                if (uri != null && model != null) {
+                    model.chooseAvatar(uri);
+                }
+            });
+
+    public ProfileEditFragment() { super(R.layout.fragment_profile_edit); }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        binding = FragmentProfileEditBinding.bind(view);
+        binding.avatarFrame.setClipToOutline(true);
+        model = new ViewModelProvider(this).get(ProfileViewModel.class);
+        if (model.draft() != null) {
+            binding.name.setText(model.draft());
+        }
+        AccountUi.watch(binding.name, name -> {
+            model.setDraft(name);
+            binding.nameLayout.setError(name.trim().isEmpty() && model.profile.getValue() != null
+                    ? getString(R.string.profile_name_error) : null);
+            updateControls();
+        });
+        binding.retry.setOnClickListener(v -> model.load());
+        binding.save.setOnClickListener(v -> model.save(AccountUi.text(binding.name)));
+        binding.pickAvatar.setOnClickListener(v -> pickPhoto.launch(new PickVisualMediaRequest.Builder()
+                .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE).build()));
+        binding.cancelAvatar.setOnClickListener(v -> model.discardAvatar());
+        model.profile.observe(getViewLifecycleOwner(), profile -> {
+            binding.avatar.setText(AccountUi.initials(profile.getDisplayName()));
+            if (model.draft() == null) {
+                binding.name.setText(profile.getDisplayName());
+            }
+            updateControls();
+        });
+        model.busy.observe(getViewLifecycleOwner(), busy -> {
+            binding.progress.setVisibility(busy ? View.VISIBLE : View.GONE);
+            updateControls();
+        });
+        model.notice.observe(getViewLifecycleOwner(), message -> {
+            AccountUi.notice(binding.status, message, true);
+            binding.retry.setVisibility(message != 0 && model.profile.getValue() == null
+                    ? View.VISIBLE : View.GONE);
+        });
+        model.preview.observe(getViewLifecycleOwner(), preview -> {
+            binding.preview.setImageBitmap(preview == null ? null : preview.bitmap);
+            binding.preview.setVisibility(preview == null ? View.GONE : View.VISIBLE);
+            binding.cancelAvatar.setVisibility(preview == null ? View.GONE : View.VISIBLE);
+            updateControls();
+            renderAvatarStatus();
+        });
+        model.avatarNotice.observe(getViewLifecycleOwner(), ignored -> renderAvatarStatus());
+        model.savedSuccessfully.observe(getViewLifecycleOwner(), saved -> {
+            if (saved) {
+                NavHostFragment.findNavController(this).popBackStack();
+            }
+        });
+        requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(),
+                new OnBackPressedCallback(true) {
+                    @Override public void handleOnBackPressed() { navigateBack(); }
+                });
+        if (model.profile.getValue() == null) {
+            model.load();
+        }
+    }
+
+    private void navigateBack() {
+        if (model.isBusy()) {
+            return;
+        }
+        if (!model.hasChanges(AccountUi.text(binding.name))) {
+            NavHostFragment.findNavController(this).popBackStack();
+            return;
+        }
+        new MaterialAlertDialogBuilder(requireContext())
+                .setMessage(R.string.profile_discard_question)
+                .setNegativeButton(R.string.profile_keep_editing, null)
+                .setPositiveButton(R.string.profile_discard,
+                        (dialog, which) -> NavHostFragment.findNavController(this).popBackStack())
+                .show();
+    }
+
+    private void updateControls() {
+        boolean writable = model.profile.getValue() != null && !model.isBusy();
+        binding.name.setEnabled(writable);
+        binding.pickAvatar.setEnabled(writable);
+        binding.cancelAvatar.setEnabled(writable);
+        binding.save.setEnabled(model.canSave(AccountUi.text(binding.name)));
+    }
+
+    private void renderAvatarStatus() {
+        Integer error = model.avatarNotice.getValue();
+        boolean hasError = error != null && error != 0;
+        int message = hasError ? error : !model.hasAvatarStorage() ? R.string.profile_avatar_unavailable
+                : model.preview.getValue() != null ? R.string.profile_avatar_pending : 0;
+        AccountUi.notice(binding.avatarStatus, message, hasError);
+    }
+
+    @Override
+    public void onDestroyView() {
+        binding = null;
+        super.onDestroyView();
+    }
+}

@@ -40,7 +40,7 @@
 | Thành viên phụ trách | MSSV | Phạm vi công việc | Review chính | Issue |
 | :--- | :---: | :--- | :--- | :---: |
 | **TV1 · Nhóm trưởng**<br>Trần Phạm Đình Hoàng · [@Hoangzno1](https://github.com/Hoangzno1) | `24162036` | Cấu hình Firebase, chốt cấu trúc dữ liệu, query và index. Viết Security Rules và test phân quyền. Điều phối tích hợp, CI, xuất APK và đóng gói ZIP cuối. | Nguyễn Anh Minh · [@monmon89hg](https://github.com/monmon89hg) | [#2](https://github.com/monmon89hg/ChatApp_GROUP2/issues/2) |
-| **TV2**<br>Nguyễn Anh Minh · [@monmon89hg](https://github.com/monmon89hg) | `24162074` | Khởi tạo dự án Android, Gradle, giao diện và điều hướng dùng chung. Phụ trách đăng nhập, phiên, hồ sơ và tìm/thêm người bằng số điện thoại; phương thức đăng nhập chưa chốt. | Nguyễn Quốc An · [@NguyenAn220206](https://github.com/NguyenAn220206) | [#3](https://github.com/monmon89hg/ChatApp_GROUP2/issues/3) |
+| **TV2**<br>Nguyễn Anh Minh · [@monmon89hg](https://github.com/monmon89hg) | `24162074` | Khởi tạo dự án Android, Gradle, giao diện và điều hướng dùng chung. Phụ trách đăng nhập OTP bằng số test, khôi phục phiên, hồ sơ và tìm/thêm người bằng số điện thoại. | Nguyễn Quốc An · [@NguyenAn220206](https://github.com/NguyenAn220206) | [#3](https://github.com/monmon89hg/ChatApp_GROUP2/issues/3) |
 | **TV3**<br>Nguyễn Quốc An · [@NguyenAn220206](https://github.com/NguyenAn220206) | `24110152` | Danh sách hội thoại, nhắn tin 1–1 realtime, tìm hội thoại và tin nhắn. Phụ trách màn chat dùng chung và giữ trạng thái như nháp, từ khóa và vị trí cuộn khi xoay màn hình. | Kiều Anh Quỳnh · [@anhquynhxnc-coder](https://github.com/anhquynhxnc-coder) | [#4](https://github.com/monmon89hg/ChatApp_GROUP2/issues/4) |
 | **TV4**<br>Trác Quốc Khang · [@qk236](https://github.com/qk236) | _Đang cập nhật_ | Tạo nhóm, đổi tên, quản lý quyền thành viên và tích hợp chat nhóm. Phụ trách gửi, mở và xử lý lỗi khi đính kèm ảnh, video, ghi âm và tệp. | Trần Phạm Đình Hoàng · [@Hoangzno1](https://github.com/Hoangzno1) | [#5](https://github.com/monmon89hg/ChatApp_GROUP2/issues/5) |
 | **TV5**<br>Kiều Anh Quỳnh · [@anhquynhxnc-coder](https://github.com/anhquynhxnc-coder) | `24162104` | Tích hợp giao diện Việt–Anh và gọi thoại 1–1, không làm gọi video. Tổng hợp báo cáo Word và ảnh chức năng từ cả nhóm, điều phối diễn tập và xác nhận APK demo. | Trác Quốc Khang · [@qk236](https://github.com/qk236) | [#6](https://github.com/monmon89hg/ChatApp_GROUP2/issues/6) |
@@ -49,7 +49,7 @@ Mỗi thành viên kiểm thử phân hệ của mình, đính kèm kết quả 
 
 ## 2. Các phân hệ chính
 
-- **Tài khoản và tìm người.** Đăng nhập, cập nhật hồ sơ và thêm liên hệ theo số điện thoại đã chuẩn hóa. Phương thức xác thực cụ thể chưa chốt.
+- **Tài khoản và tìm người.** Đăng nhập bằng OTP với số test, cập nhật hồ sơ và thêm liên hệ theo số điện thoại đã chuẩn hóa.
 - **Chat 1–1 và chat nhóm.** Danh sách hội thoại, nhắn tin realtime, tìm kiếm, quản lý thành viên và gửi ảnh, video, ghi âm hoặc tệp.
 - **Trải nghiệm Android.** Giao diện Việt–Anh, hỗ trợ xoay màn hình và lưu trạng thái đang thao tác.
 - **Gọi thoại 1–1.** Hỗ trợ thoại hai chiều giữa hai người dùng; không làm gọi video. Phân hệ được theo dõi tại issue [#6](https://github.com/monmon89hg/ChatApp_GROUP2/issues/6).
@@ -83,8 +83,8 @@ flowchart LR
 | Thành phần | Trạng thái |
 | :--- | :--- |
 | Kiến trúc và điều hướng | MVVM, ViewModel, Repository và Navigation là hướng dự kiến trước đó; chưa xác nhận chi tiết triển khai chung. |
-| Xác thực | Chưa chốt phương thức đăng nhập; chưa cam kết OTP SMS thật hoặc OTP bằng số test. |
-| Database | Cloud Firestore đang được đề xuất; chưa chốt lựa chọn database và cấu trúc dữ liệu. |
+| Xác thực | Firebase Phone Auth dùng số điện thoại test theo hợp đồng v1. |
+| Database | Cloud Firestore theo [hợp đồng dữ liệu v1](docs/DATA_CONTRACTS.md). |
 | Lưu trữ ảnh/video/file | Chưa chốt dịch vụ phù hợp điều kiện miễn phí, không liên kết thanh toán. |
 | Cuộc gọi | Chỉ gọi thoại 1–1; chưa chốt SDK hoặc dịch vụ. Không làm gọi video. |
 | Giao diện chung | Đã có [bản đề xuất quy ước giao diện](docs/UI_GUIDELINES.md) về theme, màu sắc, thành phần và từng màn; cần cả nhóm review trước khi áp dụng. |
@@ -116,7 +116,7 @@ ChatApp_GROUP2/
 
 ## 5. Cài đặt và kiểm thử
 
-Hướng dẫn này áp dụng sau khi project Android trong [#3](https://github.com/monmon89hg/ChatApp_GROUP2/issues/3) được tích hợp. Dùng Android Studio và JDK tương thích với Gradle Wrapper của nhóm.
+Dùng Android Studio, Gradle Wrapper trong project và JDK 21. Xem cách dùng Firebase project dev hoặc Firebase Emulator ở phần TV2 dưới đây.
 
 1. Clone repository.
 
@@ -125,7 +125,7 @@ Hướng dẫn này áp dụng sau khi project Android trong [#3](https://github
    ```
 
 2. Mở thư mục `android/` trong Android Studio.
-3. Đặt `google-services.json` của Firebase project dev vào `android/app/`. Dùng cấu hình khớp với `applicationId` theo hướng dẫn ở [#2](https://github.com/monmon89hg/ChatApp_GROUP2/issues/2).
+3. Chọn Firebase Emulator hoặc đặt `google-services.json` của Firebase project dev vào `android/app/` theo hướng dẫn TV2 bên dưới.
 4. Đồng bộ Gradle và chọn thiết bị thật hoặc emulator để chạy.
 
 Chạy build, unit test và lint từ thư mục `android/` trước khi mở PR.
@@ -141,6 +141,29 @@ Chạy build, unit test và lint từ thư mục `android/` trước khi mở PR
 ```bash
 ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 ```
+
+### Chạy phần TV2
+
+Phần Android của TV2 dùng Java, XML/ViewBinding, Firebase Phone Auth với **số test**, và schema Firestore v1 theo [hợp đồng dữ liệu](docs/DATA_CONTRACTS.md). Dùng JDK 21 cho Gradle daemon và giữ SDK của starter (compile/target 37, min 26). Mở thư mục `android/` trong Android Studio.
+
+**Firebase Emulator trên máy phát triển.** Khởi động Auth và Firestore từ thư mục `android/`. Dùng JDK 21 và Firebase CLI đã cài đặt.
+
+```bash
+firebase emulators:start --project demo-chatapp-group2 --only auth,firestore --config testing/tv2/firebase.json
+```
+
+Build và cài vào **Android Emulator**. Ứng dụng debug gọi Auth tại `10.0.2.2:19099` và Firestore tại `10.0.2.2:18080`. Trên Android 17 trở lên, chọn **Cho phép mạng cục bộ** khi mở bản này lần đầu. Nếu đã từ chối nhiều lần, mở quyền **Thiết bị ở gần** của ChatApp trong cài đặt Android. Nhập số giả như `+16505550101`, rồi lấy mã do Auth Emulator in trong terminal. Khi cần tài khoản thứ hai, dùng `+16505550102`. Rules ở `testing/tv2/` chỉ dùng kiểm thử cục bộ.
+
+```powershell
+.\gradlew.bat -PchatappEmulator=true :app:installDebug
+.\gradlew.bat -PchatappEmulator=true :app:testDebugUnitTest :app:lintDebug :app:connectedDebugAndroidTest
+```
+
+Trên macOS/Linux dùng `./gradlew` với cùng các đối số.
+
+**Firebase project dev của nhóm.** TV1 cung cấp `android/app/google-services.json` đúng package `vn.edu.hcmute.group2.chatapp`, bật Phone Auth, cấu hình số giả và OTP, đăng ký dấu vân tay SHA của bản build và triển khai Rules của nhóm. Build thông thường dùng danh sách số giả qua `-PchatappTestPhones=+16505550101,+16505550102`, thay bằng đúng số đã cấu hình trên Console. Mã OTP chỉ lấy từ cấu hình test của nhóm và không đưa vào repo. Giữ SMS thật tắt trên Firebase project demo.
+
+**Điểm nối bàn giao.** `ChatApplication.accounts()` cung cấp `UserRepository` và các thao tác hồ sơ/danh bạ. Màn thông tin người dùng chuyển `peerUid` qua `ChatApplication.registerDirectChat(...)` khi TV3 gắn `openDirect(peerUid)` và route chat. Sửa tên và xem trước ảnh chạy trong phần TV2. Lưu ảnh cần TV1/TV4 đăng ký triển khai `AvatarStorage` cho bucket riêng tư theo hợp đồng.
 
 ## 6. Quy trình làm việc trên GitHub
 
@@ -164,5 +187,5 @@ Chạy build, unit test và lint từ thư mục `android/` trước khi mở PR
 
 Nhóm cam kết không sao chép mã nguồn, cấu trúc dữ liệu hoặc thiết kế API của nhóm khác. Thành viên merge mã nguồn có sử dụng AI cần giải thích được phần đó khi vấn đáp.
 
-- **Phần đã dùng AI.** Đối chiếu rubric, lập 5 issue và biên tập README. Thành viên cập nhật khai báo tương ứng trong README hoặc báo cáo khi sử dụng AI cho công việc của mình.
+- **Phần đã dùng AI.** Đối chiếu rubric, lập 5 issue, biên tập README và hỗ trợ triển khai, kiểm thử phần TV2 gồm nền Android, OTP test, phiên, hồ sơ và danh bạ. Thành viên cập nhật khai báo tương ứng trong README hoặc báo cáo khi sử dụng AI cho công việc của mình.
 - **Nguồn logo.** [Bộ nhận diện thương hiệu chính thức của HCM-UTE](https://hcmute.edu.vn/gioi-thieu/bo-nhan-dien).

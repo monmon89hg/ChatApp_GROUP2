@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true" android:clipToPadding="false">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="@dimen/spacing_medium">
+        <com.google.android.material.progressindicator.CircularProgressIndicator
+            android:id="@+id/progress" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal" android:layout_marginTop="@dimen/spacing_medium"
+            android:indeterminate="true" android:visibility="gone" />
+        <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.ChatApp.Support" android:layout_marginTop="@dimen/spacing_small"
+            android:accessibilityLiveRegion="polite" android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/retry"
+            style="@style/Widget.ChatApp.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_small" android:text="@string/common_retry" android:visibility="gone" />
+        <FrameLayout android:id="@+id/avatar_frame" android:layout_width="@dimen/avatar_profile_size"
+            android:layout_height="@dimen/avatar_profile_size" android:layout_gravity="center_horizontal"
+            android:layout_marginTop="@dimen/spacing_medium" android:background="@drawable/bg_chat_avatar">
+            <TextView android:id="@+id/avatar" android:layout_width="match_parent"
+                android:layout_height="match_parent" android:gravity="center"
+                android:importantForAccessibility="no" android:textSize="32sp"
+                android:textColor="@color/chat_text_primary" />
+            <ImageView android:id="@+id/preview" android:layout_width="match_parent"
+                android:layout_height="match_parent" android:scaleType="centerCrop"
+                android:visibility="gone" android:contentDescription="@string/profile_avatar_pending" />
+        </FrameLayout>
+        <com.google.android.material.button.MaterialButton android:id="@+id/pick_avatar"
+            style="@style/Widget.ChatApp.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_small" android:text="@string/profile_change_avatar" android:enabled="false" />
+        <TextView android:id="@+id/avatar_status" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.ChatApp.Support" android:text="@string/profile_avatar_unavailable" android:layout_marginTop="@dimen/spacing_small" android:accessibilityLiveRegion="polite" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/cancel_avatar"
+            style="@style/Widget.ChatApp.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_small" android:text="@string/profile_discard" android:visibility="gone" />
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/name_layout"
+            style="@style/Widget.ChatApp.Input" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_medium" android:hint="@string/profile_name">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/name"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="@dimen/touch_target_min"
+                android:inputType="textPersonName" android:maxLines="1" android:imeOptions="actionDone" android:enabled="false" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.button.MaterialButton android:id="@+id/save"
+            style="@style/Widget.ChatApp.Button.Primary" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_small" android:text="@string/common_save" android:enabled="false" />
+    </LinearLayout>
+</ScrollView>

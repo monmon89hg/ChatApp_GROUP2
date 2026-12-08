@@ -2,6 +2,17 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
+if (file("google-services.json").isFile) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
+val emulator = providers.gradleProperty("chatappEmulator").orElse("false").get().toBooleanStrict()
+val cloudTestPhones = providers.gradleProperty("chatappTestPhones").orElse("").get()
+    .split(',').map(String::trim).filter(String::isNotEmpty)
+require(cloudTestPhones.all { it.matches(Regex("""\+[1-9][0-9]{7,14}""")) }) {
+    "chatappTestPhones must contain comma-separated fictional E.164 numbers configured in Firebase."
+}
+
 android {
     namespace = "vn.edu.hcmute.group2.chatapp"
     compileSdk {
@@ -16,9 +27,14 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("boolean", "USE_LOCAL_EMULATORS", "false")
+        buildConfigField("String", "CLOUD_TEST_PHONES", "\"${cloudTestPhones.joinToString(",")}\"")
     }
 
     buildTypes {
+        debug {
+            buildConfigField("boolean", "USE_LOCAL_EMULATORS", emulator.toString())
+        }
         release {
             optimization {
                 enable = true
@@ -32,6 +48,7 @@ android {
     }
     buildFeatures {
         viewBinding = true
+        buildConfig = true
     }
 }
 
@@ -40,6 +57,14 @@ dependencies {
     implementation(libs.appcompat)
     implementation(libs.constraintlayout)
     implementation(libs.material)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.navigation.fragment)
+    implementation(libs.navigation.ui)
+    implementation(libs.lifecycle.viewmodel.savedstate)
+    implementation(libs.lifecycle.livedata)
+    implementation(libs.recyclerview)
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)

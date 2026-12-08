@@ -1,19 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/main"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    tools:context=".MainActivity">
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/home_title"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
-</androidx.constraintlayout.widget.ConstraintLayout>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/main" android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout android:id="@+id/shell" android:layout_width="match_parent"
+        android:layout_height="match_parent" android:orientation="vertical" android:visibility="gone">
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/toolbar" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:minHeight="56dp"
+            android:background="@color/chat_surface" app:titleTextColor="@color/chat_text_primary" />
+        <androidx.fragment.app.FragmentContainerView
+            android:id="@+id/nav_host" android:name="androidx.navigation.fragment.NavHostFragment"
+            android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+            app:defaultNavHost="true" />
+        <com.google.android.material.bottomnavigation.BottomNavigationView
+            android:id="@+id/bottom_nav" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:background="@color/chat_surface" app:labelVisibilityMode="labeled" app:menu="@menu/main_tabs" />
+    </LinearLayout>
+    <ScrollView android:id="@+id/session_panel" android:layout_width="match_parent"
+        android:layout_height="match_parent" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:gravity="center"
+            android:padding="@dimen/spacing_large">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/app_name" android:textAppearance="@style/TextAppearance.ChatApp.Title" />
+            <com.google.android.material.progressindicator.CircularProgressIndicator
+                android:id="@+id/session_progress" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="@dimen/spacing_medium"
+                android:indeterminate="true" />
+            <TextView android:id="@+id/session_message" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="@dimen/spacing_medium"
+                android:gravity="center" android:text="@string/session_loading"
+                android:accessibilityLiveRegion="polite" android:textAppearance="@style/TextAppearance.ChatApp.Support" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/session_retry"
+                style="@style/Widget.ChatApp.Button.Primary" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="@dimen/spacing_medium"
+                android:text="@string/common_retry" android:visibility="gone" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/session_logout"
+                style="@style/Widget.ChatApp.Button.Secondary" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="@string/session_logout" android:visibility="gone" />
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>
