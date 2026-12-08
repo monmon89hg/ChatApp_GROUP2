@@ -1,8 +1,10 @@
 # Hợp đồng dữ liệu và phạm vi ChatApp nhóm 02
 
-Phiên bản: 0.1 — 08/12/2026.
+Phiên bản: 1.0 — 08/12/2026.
 
-**Trạng thái:** ghi nhận hướng đã thống nhất và đề xuất chi tiết triển khai để cả nhóm review. Đây là tài liệu thiết kế; chưa có nghĩa database, Rules hoặc dịch vụ lưu file đã được cấu hình và kiểm thử.
+**Trạng thái: chuẩn triển khai v1.** Các tên trường, kiểu dữ liệu, giới hạn, model và interface trong tài liệu này là chuẩn chung để các thành viên bắt đầu code. Không cần mở thêm bước chốt lại thiết kế trước khi thực hiện. Việc review PR kiểm tra code có tuân thủ chuẩn và hoạt động đúng hay không.
+
+Chốt thiết kế không đồng nghĩa code đã hoàn thành: Firebase, Rules, lưu cục bộ và tích hợp media vẫn phải được triển khai và kiểm thử. Các checklist cuối tài liệu là việc nghiệm thu, không phải danh sách quyết định giao lại cho nhóm.
 
 README hiện còn một số thông tin trước khi chốt công nghệ. Tài liệu này ghi nhận các quyết định mới trong buổi trao đổi; việc cập nhật README và issue thực hiện riêng.
 
@@ -32,9 +34,9 @@ Các hành vi đã thống nhất:
 
 ## 2. Cách sử dụng tài liệu
 
-Tên collection, trường, kiểu tin và giao diện Repository bên dưới là **đề xuất hợp đồng v1**, cần TV1 cùng người phụ trách review trước khi viết code phụ thuộc. Không tự đổi tên trường trong một phân hệ mà bỏ qua những phân hệ đang dùng nó.
+Tên collection, trường, kiểu tin và giao diện Repository bên dưới là **hợp đồng v1 áp dụng chung**. Không tự đổi tên trường trong một phân hệ mà bỏ qua những phân hệ đang dùng nó. Nếu triển khai phát hiện vấn đề cụ thể, sửa tài liệu và các thành phần liên quan trong cùng PR; không yêu cầu mỗi người tự thiết kế lại.
 
-Các giới hạn dung lượng, độ dài, số thành viên và kích thước trang là giá trị đề xuất cho đồ án, không phải hạn mức của nhà cung cấp. Khi duyệt, áp dụng cùng giá trị trong UI, validation và Rules/dịch vụ cấp quyền.
+Các giới hạn dung lượng, độ dài, số thành viên và kích thước trang là giới hạn của app v1, không phải hạn mức của nhà cung cấp. Áp dụng cùng giá trị trong UI, validation và Rules/dịch vụ cấp quyền.
 
 Phân biệt ba lớp dữ liệu:
 
@@ -42,11 +44,11 @@ Phân biệt ba lớp dữ liệu:
 | --- | --- | --- |
 | Dữ liệu dùng chung | Hồ sơ, hội thoại, tin nhắn, liên hệ | Firestore |
 | Nội dung nhị phân | Ảnh, video, ghi âm, tệp | Supabase Storage |
-| Trạng thái trên máy | Nháp, vị trí cuộn, từ khóa, tin đang chờ gửi | ViewModel và cơ chế lưu cục bộ phù hợp |
+| Trạng thái trên máy | Nháp, vị trí cuộn, từ khóa, tin đang chờ gửi | ViewModel/SavedStateHandle; Room cho nháp và hàng đợi gửi bền |
 
 Không lưu mật khẩu hoặc mã OTP trong Firestore. Không đưa khóa quản trị Firebase/Supabase vào app hoặc repository.
 
-## 3. Cấu trúc Firestore đề xuất
+## 3. Cấu trúc Firestore
 
 ```text
 users/{uid}
@@ -91,7 +93,7 @@ Không lưu chuỗi tiếng Việt như `Đang gửi` làm trạng thái dữ li
 | `updatedAt` | Timestamp | Thời gian cập nhật từ server |
 | `schemaVersion` | Integer | `1` |
 
-Không đặt số điện thoại ở đây vì người được đọc document sẽ đọc được toàn bộ các trường. Đề xuất chỉ cho tài khoản đã đăng nhập đọc hồ sơ bằng UID cụ thể, không cho liệt kê toàn bộ `users`.
+Không đặt số điện thoại ở đây vì người được đọc document sẽ đọc được toàn bộ các trường. Chỉ cho tài khoản đã đăng nhập đọc hồ sơ bằng UID cụ thể, không cho liệt kê toàn bộ `users`.
 
 ### 5.2. `userPrivate/{uid}` — thông tin cá nhân
 
@@ -149,16 +151,16 @@ Chỉ chủ danh bạ được đọc/thêm/xóa. `peerUid` phải tồn tại v
 
 - `memberIds` không được thay đổi sau khi tạo; không cho tự chat trong v1.
 - Không lấy tên người đối diện làm ID hoặc tên cố định của hội thoại.
-- Đề xuất ID: `dm_` + SHA-256 của mảng JSON hai UID đã sắp xếp bằng thứ tự chuỗi thống nhất, mã hóa UTF-8, không thêm khoảng trắng.
+- ID: `dm_` + SHA-256 dạng hex chữ thường của mảng JSON hai UID sắp xếp bằng Java `String.compareTo`, mã hóa UTF-8, không thêm khoảng trắng. Chuỗi UID được escape bằng bộ mã hóa JSON, không nối JSON thủ công.
 - Hai máy phải dùng cùng một hàm tạo ID. Mở chat bằng transaction đọc ID này: có thì dùng lại, chưa có mới tạo.
 - Cần kiểm thử A và B cùng mở chat một lúc.
 
-**Giới hạn cần TV1 giải quyết:** ID băm thống nhất giúp các client hợp lệ không tạo trùng. Chưa được coi là bảo đảm duy nhất trước client cố tình tạo ID khác khi Rules chưa chứng minh được ID khớp cặp UID. Nếu cần bảo đảm tuyệt đối, phải duyệt cách tạo ID có thể kiểm tra bằng Rules hoặc cơ chế tạo đáng tin cậy trước khi triển khai.
+**Mức bảo đảm v1:** tất cả client của app bắt buộc dùng thuật toán này, bảo đảm A/B mở chat cùng lúc dùng cùng document. Không tuyên bố chống được client cố tình tạo một ID khác chỉ nhờ thuật toán phía app; Rules vẫn bắt buộc kiểm tra đúng hai thành viên, người tạo và quyền truy cập. Test chuẩn v1 kiểm tra tính duy nhất qua Repository của app và kiểm tra độc lập việc không đọc/gửi vào hội thoại không thuộc quyền mình.
 
 ### 6.2. Hội thoại nhóm
 
-- ID ngẫu nhiên với tiền tố `group_`; tạo ban đầu 2–20 người, tính cả người tạo.
-- Chủ nhóm nằm trong `memberIds`. Mỗi lần thêm/xóa nên xử lý một thành viên để đơn giản hóa kiểm tra quyền và giới hạn đọc trong Rules.
+- ID `group_` + UUID v4 dạng chữ thường; tạo ban đầu 2–20 người, tính cả người tạo.
+- Chủ nhóm nằm trong `memberIds`. Mỗi lần thêm/xóa xử lý một thành viên để đơn giản hóa kiểm tra quyền và giới hạn đọc trong Rules.
 - Chủ nhóm được đổi tên/ảnh, thêm/xóa người khác và chuyển quyền cho thành viên hiện có.
 - Thành viên thường chỉ được tự rời nhóm; không được tự thêm mình vào nhóm khác.
 - Chủ nhóm muốn rời phải chuyển quyền trong cùng thao tác hợp lệ hoặc trước đó. Nếu chỉ còn một mình, v1 chưa cho rời; xóa/giải tán nhóm làm sau.
@@ -177,9 +179,9 @@ Chỉ chủ danh bạ được đọc/thêm/xóa. `peerUid` phải tồn tại v
 | `createdAt` | Timestamp | Thời gian server khi ghi thành công |
 | `schemaVersion` | Integer | `1` |
 
-`messageId` sinh một lần bằng UUID hoặc Firestore auto-ID trước khi gửi và được giữ nguyên khi retry. Không dùng nội dung hay thời gian máy làm ID. Tin đã ghi thành công không được sửa/xóa từ client trong v1.
+`messageId` sinh một lần bằng UUID v4 dạng chữ thường trước khi gửi và được giữ nguyên khi retry. Không dùng nội dung hay thời gian máy làm ID. Tin đã ghi thành công không được sửa/xóa từ client trong v1.
 
-`sequence` quyết định thứ tự; `createdAt` dùng hiển thị. Cách này tránh phụ thuộc đồng hồ máy và thứ tự các tin có cùng timestamp. Đây là đề xuất có chi phí cập nhật document hội thoại mỗi lần gửi, phù hợp quy mô demo nhóm nhỏ.
+`sequence` quyết định thứ tự; `createdAt` dùng hiển thị. Cách này tránh phụ thuộc đồng hồ máy và thứ tự các tin có cùng timestamp. Thiết kế cập nhật document hội thoại mỗi lần gửi, áp dụng cho quy mô demo nhóm nhỏ.
 
 ### 7.1. Gửi tin và cập nhật preview
 
@@ -207,21 +209,23 @@ Rules phải kiểm tra cả hai chiều: tin mới có cập nhật hội tho�
 
 Các trạng thái này nằm trong model cục bộ, không phải trường để người gửi tự khai trên tin Firestore. Gộp tin chờ và tin server theo `messageId` để không hiện hai bong bóng.
 
-Để giữ tin chờ sau khi app bị đóng, cần lưu bền hàng đợi gồm tối thiểu UID, conversationId, messageId, nội dung, trạng thái, đường dẫn file cục bộ, object đã upload và lần lỗi gần nhất. ViewModel chỉ đủ cho một phần vòng đời; công cụ lưu bền cụ thể chưa chốt. Nếu chưa có, UI phải thể hiện giới hạn thay vì hứa gửi offline sau khi đóng app.
+Lưu hàng đợi trong Room trước khi gửi. Khóa chính ghép `(uid, conversationId, messageId)`; các cột gồm `type`, `text`, `attachmentJson`, `localFilePath`, `state`, `localCreatedAtMs`, `attemptCount`, `lastErrorCode`. Trường không áp dụng nhận null; `attachmentJson` chứa metadata object đã upload để dùng lại. File chờ gửi được sao chép vào vùng riêng của app, không phụ thuộc URI tạm.
+
+V1 gửi khi app đang hoạt động và có kết nối. Khi mở lại app, đối chiếu Auth UID rồi tiếp tục hàng đợi của UID đó; tin SENDING bị gián đoạn chuyển về QUEUED, kiểm tra cùng messageId trước khi gửi lại. Lỗi NETWORK tạm thời về QUEUED; lỗi quyền/validation thành FAILED, không tự retry vô hạn. Không cam kết gửi nền khi app đã đóng và không thêm WorkManager trong v1.
 
 Đổi tài khoản phải hủy listener và dừng xử lý hàng đợi của UID cũ. Không gửi tin đang chờ dưới tài khoản mới.
 
 ## 8. File đính kèm và Supabase Storage
 
-### 8.1. Metadata đề xuất
+### 8.1. Metadata
 
 `attachment` có cấu trúc:
 
 | Trường | Kiểu | Ý nghĩa |
 | --- | --- | --- |
 | `provider` | String | `SUPABASE` |
-| `bucket` | String | Bucket được cấu hình chung; đề xuất `chat-media` riêng tư |
-| `objectPath` | String | Đường dẫn ổn định, đề xuất `{conversationId}/{messageId}/{fileId}` |
+| `bucket` | String | `chat-media`, bucket riêng tư |
+| `objectPath` | String | `{conversationId}/{messageId}/{senderId}/{fileId}`; fileId là UUID v4 chữ thường |
 | `fileName` | String | Tên hiển thị đã làm sạch; không dùng trực tiếp làm đường dẫn |
 | `mimeType` | String | Loại nội dung đã kiểm tra |
 | `sizeBytes` | Integer | Dung lượng dương |
@@ -229,19 +233,19 @@ Các trạng thái này nằm trong model cục bộ, không phải trường đ
 | `width` | Integer hoặc null | Chiều rộng IMAGE/VIDEO khi có |
 | `height` | Integer hoặc null | Chiều cao IMAGE/VIDEO khi có |
 
-`avatar` dùng các trường tham chiếu `provider`, `bucket`, `objectPath`; thiết kế quyền đọc avatar cần duyệt riêng với quyền đọc hồ sơ. Không đưa avatar vào bucket công khai chỉ vì tích hợp chưa xong.
+`avatar` dùng các trường `provider`, `bucket`, `objectPath`. Avatar người dùng đặt trong bucket riêng tư `avatars-private`, đường dẫn `users/{uid}/{fileId}`; chỉ chính chủ upload, tài khoản đăng nhập được xin quyền đọc theo quyền hồ sơ. Ảnh nhóm nằm cùng bucket với đường dẫn `groups/{conversationId}/{fileId}`; chỉ chủ nhóm upload, thành viên hiện tại được đọc. Mỗi lần đổi ảnh tạo object mới; không ghi đè object đã được tham chiếu.
 
-Giới hạn đầu vào đề xuất:
+Giới hạn đầu vào v1:
 
 | Loại | Dung lượng tối đa | Ghi chú |
 | --- | --- | --- |
 | Avatar | 2 MiB | JPEG/PNG/WebP |
 | Ảnh chat | 5 MiB | JPEG/PNG/WebP |
-| Video | 20 MiB | Chốt định dạng phát được trên thiết bị demo trước khi tích hợp |
-| Ghi âm | 5 MiB và 60 giây | Định dạng ghi/phát phải thống nhất |
+| Video | 20 MiB | MP4, H.264 + AAC; từ chối định dạng không hỗ trợ trong v1 |
+| Ghi âm | 5 MiB và 60 giây | M4A, AAC; ghi và phát cùng định dạng |
 | Tệp | 10 MiB | PDF/TXT/ZIP trong v1; không tự chạy nội dung tải về |
 
-Không chỉ tin phần mở rộng. Kiểm tra loại file, kích thước và khả năng mở; các giá trị này phải nằm trong cấu hình chung sau khi duyệt.
+Không chỉ tin phần mở rộng. Kiểm tra loại file, kích thước và khả năng mở; các giá trị này đặt trong cấu hình chung, không khai báo lại khác nhau ở từng màn.
 
 ### 8.2. Luồng upload và tải xuống
 
@@ -252,7 +256,16 @@ Không chỉ tin phần mở rộng. Kiểm tra loại file, kích thước và 
 5. Khi mở file, xin URL tải có hạn sau khi kiểm tra quyền hiện tại. Không lưu URL ký có hạn làm địa chỉ vĩnh viễn trong Firestore.
 6. Object upload thành công nhưng chưa có tin là file mồ côi; bản demo cần quy trình kiểm tra/dọn thủ công, chưa coi tác vụ dọn tự động là đã có.
 
-**Phần tích hợp còn phải duyệt:** bucket riêng tư không tự hiểu UID Firebase hoặc `memberIds` trên Firestore. Cần cơ chế xác minh Firebase ID token, kiểm tra quyền hội thoại và cấp quyền upload/download tương ứng. Một hướng là hàm serverless quản lý sẵn để cấp URL có hạn; đây mới là phương án kỹ thuật, chưa được xem là đã triển khai hoặc đã kiểm chứng hạn mức miễn phí.
+**Thiết kế tích hợp:** dùng Supabase Edge Function `media-access` để kiểm tra danh tính Firebase và cấp quyền file. Firebase vẫn lưu toàn bộ dữ liệu nghiệp vụ; không tạo bản sao thành viên trên Supabase và không thêm Supabase Auth cho người dùng.
+
+- App gửi Firebase ID token trong `Authorization: Bearer ...`. Function dùng xác thực Firebase trong handler, không dựa vào việc giải mã JWT mà bỏ qua chữ ký. Nếu tắt gateway verify JWT của Supabase để nhận token ngoài, handler vẫn bắt buộc xác minh chữ ký, issuer, audience, thời hạn và UID; lỗi xác thực dừng ngay.
+- Function đọc Firestore bằng REST với chính Firebase ID token của người gọi để Rules được áp dụng, không dùng Firebase Admin để bỏ qua quyền. Request không đọc được document bảo vệ tương ứng thì không cấp quyền file.
+- Upload chat: kiểm tra membership, người gửi và path thuộc UID đang đăng nhập; tạo quyền upload object mới, không cho ghi đè. Giới hạn kích thước/MIME được kiểm tra cả ở cấu hình bucket và luồng xác nhận metadata.
+- Download chat: đọc document message, kiểm tra attachment trỏ đúng bucket/path và membership hiện tại; sau đó cấp signed download URL hạn 300 giây.
+- Avatar: kiểm tra quyền hồ sơ hoặc nhóm như mục 8.1 trước khi cấp quyền. Quyền upload avatar nhóm chỉ dành cho chủ nhóm.
+- Khóa quản trị Supabase chỉ đặt trong secret của Function. App không được truy cập bucket qua chính sách public hoặc quyền ghi trực tiếp bỏ qua Function.
+
+Đây là lựa chọn kiến trúc, chưa phải dịch vụ đã được deploy/test. TV1 và TV4 triển khai ở giai đoạn media, kiểm tra dịch vụ sử dụng được trong gói Free không liên kết thanh toán; nếu có yêu cầu nâng gói thì dừng tích hợp media, giữ text chat hoạt động và báo đúng trở ngại, không tự bật thanh toán. Tham khảo [xác thực Edge Functions](https://supabase.com/docs/guides/functions/auth) và [Firestore REST với Firebase ID token](https://firebase.google.com/docs/firestore/use-rest-api).
 
 Không đặt `service_role`/khóa bí mật trong APK. Không mở public bucket hoặc bỏ kiểm tra quyền để giải quyết lỗi tích hợp. Trước khi hoàn thiện cơ chế này, tiếp tục làm text chat, dùng dữ liệu giả cho UI media và không upload dữ liệu riêng tư thật.
 
@@ -260,9 +273,9 @@ URL đã cấp có thể còn dùng được đến khi hết hạn dù thành v
 
 ## 9. Query, phân trang và realtime
 
-Kích thước trang đề xuất: 30 document.
+Kích thước trang: 30 document.
 
-| Mục đích | Query đề xuất |
+| Mục đích | Query |
 | --- | --- |
 | Danh sách hội thoại | `conversations` lọc `memberIds array-contains uid`, sắp `lastMessageAt DESC`, limit 30 |
 | Tin gần nhất | Subcollection `messages`, `sequence DESC`, limit 30 |
@@ -271,7 +284,7 @@ Kích thước trang đề xuất: 30 document.
 | Danh bạ | Contacts của chính chủ, `addedAt DESC`, limit 30; đọc hồ sơ theo UID |
 | Tìm người bằng số | Get đúng `phoneLookup/{phoneE164}` sau chuẩn hóa |
 
-- Composite index dự kiến: collection `conversations`, `memberIds` dạng ARRAY_CONTAINS và `lastMessageAt` DESC. TV1 kiểm tra query thực tế và lưu cấu hình index vào Git.
+- Composite index bắt buộc: collection `conversations`, `memberIds` dạng ARRAY_CONTAINS và `lastMessageAt` DESC. TV1 tạo và lưu cấu hình index vào Git, kiểm thử với query đã quy định.
 - Danh sách tin tải DESC nhưng hiển thị ASC. Cursor lấy từ snapshot thật, không từ chuỗi ngày hiển thị.
 - Mỗi màn có một nguồn dữ liệu và một vòng đời listener rõ ràng. Xoay màn hình không tạo listener chồng hoặc gửi lại sự kiện đã xử lý.
 - Tin rời khỏi cửa sổ listener có limit không đồng nghĩa bị xóa khỏi database. Gộp các trang và cập nhật theo ID.
@@ -283,10 +296,10 @@ Kích thước trang đề xuất: 30 document.
 - Tìm hội thoại theo tên người/nhóm trong tập hội thoại đã tải.
 - Tìm nội dung TEXT trong các tin đã tải của hội thoại đang mở.
 - Chuẩn hóa khoảng trắng, chữ hoa/thường và tiếng Việt có/không dấu theo cùng một hàm; không thay đổi nội dung gốc đã lưu.
-- Debounce đề xuất 300 ms; bỏ kết quả truy vấn cũ nếu từ khóa đã thay đổi.
+- Debounce 300 ms; bỏ kết quả truy vấn cũ nếu từ khóa đã thay đổi.
 - Khi chọn kết quả, mở đúng `conversationId` và cuộn tới `messageId`.
 - Hiển thị “Tìm trong dữ liệu đã tải”; không gọi đây là tìm toàn bộ lịch sử trên server.
-- Giữ conversationId, nháp, từ khóa và mốc cuộn theo ID qua ViewModel/SavedStateHandle phù hợp; nếu muốn giữ nháp sau khi đóng app phải có lưu bền riêng.
+- Giữ conversationId, từ khóa và mốc cuộn theo ID qua ViewModel/SavedStateHandle. Nháp lưu Room với khóa `(uid, conversationId)` và các cột `text`, `updatedAtMs`; lưu sau 300 ms không nhập thêm và trước khi rời màn. Chỉ xóa nháp khi nội dung tương ứng đã vào hàng đợi gửi hoặc người dùng xóa nháp.
 - Không đưa danh sách tin lớn, file nhị phân hoặc token vào saved state.
 
 ## 11. Ma trận phân quyền bắt buộc
@@ -301,7 +314,7 @@ Tất cả yêu cầu chưa được cho phép rõ ràng đều bị từ chối
 | Get số điện thoại chính xác | Tài khoản đăng nhập | Không list; chỉ trả ánh xạ UID |
 | Tạo ánh xạ số | Chính chủ sở hữu claim | UID và phone_number khớp; không tự chiếm số |
 | Danh bạ | Chủ danh bạ | Không sửa danh bạ người khác |
-| Tạo DIRECT | Một trong hai người | Hai UID khác nhau, hồ sơ tồn tại, đúng hợp đồng ID sau review |
+| Tạo DIRECT | Một trong hai người | Hai UID khác nhau, hồ sơ tồn tại; Repository bắt buộc dùng thuật toán ID mục 6.1 |
 | Tạo GROUP | Người tạo/chủ nhóm | Chủ nhóm nằm trong danh sách, số lượng hợp lệ |
 | Đọc hội thoại/tin | Thành viên hiện tại | Kiểm tra membership trên server |
 | Gửi tin | Thành viên hiện tại | senderId khớp Auth, transaction và preview hợp lệ |
@@ -314,14 +327,14 @@ Không dùng Rules `allow read, write: if true` cho môi trường dùng chung. 
 
 ## 12. Hợp đồng bàn giao giữa các thành viên
 
-Các tên hàm dưới đây là đề xuất API nội bộ Java, không phải yêu cầu tự viết REST API/backend. Chữ ký callback, Task hoặc kiểu quan sát dữ liệu sẽ được chọn chung trước khi tạo interface.
+Các hàm dưới đây là API nội bộ Java dùng chung. Tác vụ một lần trả `com.google.android.gms.tasks.Task<T>`. Theo dõi realtime nhận `DataObserver<T>` và trả `Subscription`; gọi `close()` để hủy. Repository nhận UID từ phiên Auth, không nhận UID người gửi do UI tự truyền.
 
 | Phụ trách | Hợp đồng bàn giao |
 | --- | --- |
 | TV1 | Schema v1, Rules, index, cấu hình test và kết quả test quyền |
 | TV2 | UID phiên hiện tại; `getProfile(uid)`, `findUserByPhone(phoneE164)`, `addContact(peerUid)`; điều hướng bàn giao peerUid |
 | TV3 | `openDirect(peerUid)` trả conversationId; `observeConversations()`, `observeMessages(conversationId)`, `loadOlder(conversationId, cursor)`, `sendText(conversationId, messageId, text)` |
-| TV4 | `createGroup(...)`, `addMember(...)`, `removeMember(...)`, `leaveGroup(...)`, `transferOwnership(...)`; upload và `sendMedia(conversationId, messageId, attachment)` |
+| TV4 | `createGroup(title, memberIds)`, `addMember(conversationId, peerUid)`, `removeMember(conversationId, peerUid)`, `leaveGroup(conversationId)`, `transferOwnership(conversationId, newOwnerUid)`; upload và `sendMedia(conversationId, messageId, type, attachment)` |
 | TV5 | Chuỗi Việt/Anh, checklist demo và báo cáo; gọi thoại tích hợp sau qua conversationId, không sửa hợp đồng tin text để gắn SDK |
 
 Quy định chung:
@@ -329,14 +342,89 @@ Quy định chung:
 - Fragment/Activity không tự ghi Firestore song song với Repository của cùng phân hệ.
 - Màn chat nhận `conversationId`, đọc `type` để dùng chung cho DIRECT/GROUP; không tạo hai hệ lưu tin riêng.
 - Model dùng chung tối thiểu: `UserProfile`, `Conversation`, `Message`, `Attachment`, `SendState`, `AppError`.
-- Observer/listener phải có cơ chế hủy; chọn một cách xử lý bất đồng bộ chung khi chốt interface.
+- Observer phát callback trên main thread; close có thể gọi nhiều lần an toàn và chặn callback phát về sau khi hủy. ViewModel sở hữu Subscription, hủy khi đổi hội thoại, đổi phiên hoặc onCleared.
 - Lỗi có mã: `UNAUTHENTICATED`, `PERMISSION_DENIED`, `NOT_FOUND`, `VALIDATION`, `CONFLICT`, `NETWORK`, `QUOTA`, `UNKNOWN`; UI ánh xạ sang chuỗi tài nguyên.
 - Khi đổi schema, PR phải ghi người bị ảnh hưởng, query/index/Rules cần đổi và cách xử lý dữ liệu demo cũ.
+
+### 12.1. Model Java dùng chung
+
+Model nghiệp vụ bất biến, khai báo bằng Java class với constructor/getter; không dùng Kotlin data class. DTO Firestore và Room entity là lớp riêng, mapper chuyển sang các model này. `String`/`Long`/tham chiếu được ghi nullable bên dưới mới được null; các trường khác bắt buộc có. Danh sách rỗng dùng list rỗng, không dùng null.
+
+| Model | Các thuộc tính |
+| --- | --- |
+| `UserProfile` | `String uid`, `String displayName`, nullable `AvatarRef avatar`, `long createdAtMs`, `long updatedAtMs` |
+| `AvatarRef` | `String provider`, `String bucket`, `String objectPath` |
+| `Conversation` | `String id`, `ConversationType type`, `List<String> memberIds`, nullable `String ownerId`, nullable `String title`, nullable `AvatarRef avatar`, `String createdBy`, `long createdAtMs`, `long updatedAtMs`, `long nextSequence`, nullable `MessagePreview lastMessage`, `long lastMessageAtMs` |
+| `MessagePreview` | `String messageId`, `long sequence`, `String senderId`, `MessageType type`, nullable `String text`, `long createdAtMs` |
+| `Message` | `String id`, `String conversationId`, `String senderId`, `MessageType type`, nullable `String text`, nullable `Attachment attachment`, `long sequence`, `long createdAtMs` |
+| `Attachment` | `String provider`, `String bucket`, `String objectPath`, `String fileName`, `String mimeType`, `long sizeBytes`, nullable `Long durationMs`, nullable `Long width`, nullable `Long height` |
+| `PendingMessage` | `String uid`, `String conversationId`, `String messageId`, `MessageType type`, nullable `String text`, nullable `Attachment attachment`, nullable `String localFilePath`, `SendState state`, `long localCreatedAtMs`, `int attemptCount`, nullable `ErrorCode lastErrorCode` |
+| `MessageCursor` | `String conversationId`, `long beforeSequence` |
+| `MessagePage` | `List<Message> items`, nullable `MessageCursor nextCursor`, `boolean hasMore` |
+| `AppError` | `ErrorCode code`, nullable `Throwable cause`; không chứa chuỗi thông báo đã dịch |
+
+`Message` chỉ biểu diễn tin đã xác nhận trên server. Tin chờ nằm trong `PendingMessage`; UI ghép hai loại theo messageId. Nhờ vậy tin chờ không cần giả sequence hoặc timestamp server. Timestamp Firestore chuyển sang epoch milliseconds trong mapper; không ghi các trường `...Ms` trở lại document Firestore thay cho Timestamp.
+
+Enum dùng đúng giá trị: `ConversationType { DIRECT, GROUP }`, `MessageType { TEXT, IMAGE, VIDEO, AUDIO, FILE }`, `SendState` theo mục 7.2, `ErrorCode` theo mục 12. Lỗi Task được bọc trong `AppException extends Exception` chứa `AppError`.
+
+### 12.2. Chữ ký interface Java
+
+```java
+public interface Subscription {
+    void close();
+}
+
+public interface DataObserver<T> {
+    void onData(T data);
+    void onError(AppError error);
+}
+
+public interface UserRepository {
+    Task<UserProfile> getProfile(String uid);
+    Task<UserProfile> findUserByPhone(String phoneE164);
+    Task<Void> addContact(String peerUid);
+    Task<Void> removeContact(String peerUid);
+}
+
+public interface ChatRepository {
+    Task<String> openDirect(String peerUid);
+    Subscription observeConversations(DataObserver<List<Conversation>> observer);
+    Subscription observeMessages(
+        String conversationId, DataObserver<List<Message>> observer);
+    Task<MessagePage> loadOlder(
+        String conversationId, MessageCursor cursor);
+    Task<Message> sendText(
+        String conversationId, String messageId, String text);
+    Task<Message> sendMedia(
+        String conversationId, String messageId,
+        MessageType type, Attachment attachment);
+}
+
+public interface GroupRepository {
+    Task<String> createGroup(String title, List<String> memberIds);
+    Task<Void> renameGroup(String conversationId, String title);
+    Task<Void> addMember(String conversationId, String peerUid);
+    Task<Void> removeMember(String conversationId, String peerUid);
+    Task<Void> leaveGroup(String conversationId);
+    Task<Void> transferOwnership(String conversationId, String newOwnerUid);
+}
+```
+
+Mỗi public interface nằm trong file Java cùng tên. Cả app đặt model và interface tại `vn.edu.hcmute.group2.chatapp.domain.model` và `vn.edu.hcmute.group2.chatapp.domain.repository`; implementation Firebase tại `data.repository`, mapper tại `data.mapper`, Room tại `data.local`. Đây là đường dẫn package tính từ package gốc `vn.edu.hcmute.group2.chatapp`.
+
+- `findUserByPhone` không tìm thấy trả Task lỗi `NOT_FOUND`, không trả UserProfile null.
+- `createGroup` nhận danh sách gồm cả UID chủ nhóm; loại UID trùng trước khi kiểm tra giới hạn. Hồ sơ chưa tồn tại gây `VALIDATION`.
+- `observeConversations` phát cửa sổ 30 hội thoại mới nhất, sắp `lastMessageAt DESC`; không quảng cáo đã tải hết danh sách. `observeMessages` phát cửa sổ 30 tin mới nhất, đã sắp ASC cho UI. Mỗi callback là snapshot cửa sổ hiện tại, không phải delta; ViewModel gộp theo ID với lịch sử đã tải.
+- `loadOlder` nhận cursor của tin cũ nhất đã có. Query lọc `sequence < beforeSequence`, sắp DESC, limit 30 rồi đảo ASC. Cursor không được dùng chéo conversationId. Trả trang rỗng, nextCursor null và hasMore false khi hết; khi nhận đủ 30 tin có thể cần thêm một request để xác định hết dữ liệu.
+- `sendText`/`sendMedia` trả Task thành công khi server xác nhận; mất mạng không được trả thành công giả. Lớp hàng đợi Room gọi Repository và cập nhật trạng thái tương ứng.
+- `sendMedia` chỉ nhận loại IMAGE/VIDEO/AUDIO/FILE và metadata sau khi upload thành công. Gửi TEXT qua hàm này là `VALIDATION`.
+- Các hàm kiểm tra chuỗi/enum/quyền trước khi ghi, không tự đổi UID phiên hoặc sinh lại messageId do UI đã cấp.
+- UI dùng fake implementation cùng interface để làm trước; thay bằng Firebase implementation không đổi chữ ký hàm.
 
 ## 13. Thứ tự triển khai
 
 1. TV1 và TV2 tạo môi trường Firebase test, đăng nhập số test, hồ sơ và kiểm tra phiên.
-2. TV1/TV2/TV3 duyệt schema, cơ chế ID DIRECT và Rules; tạo danh bạ, mở một DM chung.
+2. TV1/TV2/TV3 triển khai schema, thuật toán ID DIRECT và Rules theo tài liệu; tạo danh bạ, mở một DM chung.
 3. TV3 làm gửi text realtime trên hai thiết bị và cập nhật danh sách hội thoại.
 4. Bổ sung retry cùng ID, phân trang, bù tin sau mất mạng, giữ trạng thái khi xoay.
 5. TV4 tích hợp nhóm trên cùng màn chat và cùng schema messages.
@@ -344,15 +432,15 @@ Quy định chung:
 7. Hoàn thiện tìm kiếm dữ liệu đã tải, Việt/Anh, lỗi và demo toàn luồng.
 8. Sau khi nhắn tin ổn định mới đánh giá SDK gọi thoại và phần mở rộng cần thiết.
 
-## 14. Checklist duyệt và nghiệm thu
+## 14. Checklist triển khai và nghiệm thu
 
-### Trước khi code phụ thuộc schema
+### Nền tảng cần triển khai
 
-- [ ] TV1/TV2/TV3/TV4 duyệt tên trường, kiểu dữ liệu, enum, giá trị null và giới hạn v1.
-- [ ] Chứng minh cách tạo ID DIRECT và mức bảo đảm duy nhất; ghi rõ giới hạn nếu chỉ bảo đảm với client hợp lệ.
-- [ ] Chốt interface Java, cơ chế listener và cách lưu bền tin chờ/nháp nếu có.
+- [ ] Tạo model/mapper theo đúng tên trường, kiểu dữ liệu, enum, giá trị null và giới hạn v1.
+- [ ] Viết hàm tạo ID DIRECT dùng chung theo mục 6.1, có test cùng đầu vào đảo thứ tự.
+- [ ] Tạo interface Java theo mục 12 và Room cho tin chờ/nháp theo mục 7 và 10.
 - [ ] Kiểm thử gửi transaction cùng Rules trước khi xây nhiều màn phụ thuộc.
-- [ ] Trước giai đoạn media: duyệt và kiểm chứng cơ chế quyền Firebase → Supabase, avatar và file chat.
+- [ ] Giai đoạn media: triển khai và kiểm chứng Edge Function, quyền Firebase → Supabase, avatar và file chat theo mục 8.
 
 ### Trước khi ghép tính năng
 
