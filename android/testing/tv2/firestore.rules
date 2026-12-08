@@ -1,0 +1,54 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Local TV2 test fixture. The team maintains deployment rules separately.
+    function signedIn() { return request.auth != null; }
+    function owns(uid) { return signedIn() && request.auth.uid == uid; }
+    function hasPhone(phone) {
+      return signedIn() && request.auth.token.get('phone_number', '') == phone;
+    }
+    function validProfile(uid) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['displayName', 'avatar', 'createdAt', 'updatedAt', 'schemaVersion'])
+          && d.displayName is string && d.displayName.size() >= 1 && d.displayName.size() <= 50
+          && d.schemaVersion == 1 && d.updatedAt == request.time
+          && (d.avatar == null || (d.avatar is map
+            && d.avatar.keys().hasOnly(['provider', 'bucket', 'objectPath'])
+            && d.avatar.provider == 'SUPABASE' && d.avatar.bucket == 'avatars-private'
+            && d.avatar.objectPath.matches('^users/' + uid + '/[0-9a-f-]{36}$')));
+    }
+    function validPrivate() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['phoneE164', 'locale', 'createdAt', 'updatedAt', 'schemaVersion'])
+          && d.phoneE164 is string && hasPhone(d.phoneE164)
+          && d.locale in ['vi', 'en'] && d.schemaVersion == 1 && d.updatedAt == request.time;
+    }
+    match /users/{uid} {
+      allow get: if signedIn();
+      allow create: if owns(uid) && validProfile(uid) && request.resource.data.createdAt == request.time;
+      allow update: if owns(uid) && validProfile(uid)
+          && request.resource.data.createdAt == resource.data.createdAt;
+
+      match /contacts/{peerUid} {
+        allow get, list: if owns(uid);
+        allow create: if owns(uid) && peerUid != uid
+            && exists(/databases/$(database)/documents/users/$(peerUid))
+            && request.resource.data.keys().hasOnly(['addedAt', 'schemaVersion'])
+            && request.resource.data.addedAt == request.time && request.resource.data.schemaVersion == 1;
+        allow delete: if owns(uid);
+      }
+    }
+    match /userPrivate/{uid} {
+      allow get: if owns(uid);
+      allow create: if owns(uid) && validPrivate() && request.resource.data.createdAt == request.time;
+      allow update: if owns(uid) && validPrivate()
+          && request.resource.data.createdAt == resource.data.createdAt;
+    }
+    match /phoneLookup/{phone} {
+      allow get: if signedIn();
+      allow create: if hasPhone(phone) && owns(request.resource.data.uid)
+          && request.resource.data.keys().hasOnly(['uid', 'createdAt', 'schemaVersion'])
+          && request.resource.data.createdAt == request.time && request.resource.data.schemaVersion == 1;
+    }
+  }
+}

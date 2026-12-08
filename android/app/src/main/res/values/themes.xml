@@ -1,9 +1,19 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.ChatApp" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+<resources>
+    <style name="Theme.ChatApp" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/chat_primary</item>
+        <item name="colorOnPrimary">@color/chat_on_primary</item>
+        <item name="colorPrimaryContainer">@color/chat_bubble_sent</item>
+        <item name="colorOnPrimaryContainer">@color/chat_text_primary</item>
+        <item name="colorSecondaryContainer">@color/chat_bubble_sent</item>
+        <item name="colorOnSecondaryContainer">@color/chat_text_primary</item>
+        <item name="colorSurface">@color/chat_surface</item>
+        <item name="colorOnSurface">@color/chat_text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/chat_text_secondary</item>
+        <item name="colorOutline">@color/chat_outline</item>
+        <item name="colorError">@color/chat_error</item>
+        <item name="colorOnError">@color/chat_on_error</item>
+        <item name="android:colorBackground">@color/chat_background</item>
+        <item name="android:windowBackground">@color/chat_background</item>
+        <item name="android:windowLightStatusBar">@bool/chat_light_system_bars</item>
     </style>
-
-    <style name="Theme.ChatApp" parent="Base.Theme.ChatApp" />
 </resources>
