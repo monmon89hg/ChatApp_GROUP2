@@ -36,6 +36,9 @@ public final class ChatApplication extends Application {
             return;
         }
         auth = FirebaseAuth.getInstance(app);
+        if (BuildConfig.DEBUG && !BuildConfig.CLOUD_TEST_PHONES.isEmpty()) {
+            auth.getFirebaseAuthSettings().setAppVerificationDisabledForTesting(true);
+        }
         FirebaseFirestore firestore = FirebaseFirestore.getInstance(app);
         if (BuildConfig.USE_LOCAL_EMULATORS) {
             auth.useEmulator("10.0.2.2", 19099);
