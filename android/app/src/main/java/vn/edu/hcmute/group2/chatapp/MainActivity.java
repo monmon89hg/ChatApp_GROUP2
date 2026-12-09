@@ -49,6 +49,7 @@ public class MainActivity extends AppCompatActivity {
             return WindowInsetsCompat.CONSUMED;
         });
 
+        setSupportActionBar(binding.toolbar);
         NavHostFragment host = (NavHostFragment) getSupportFragmentManager().findFragmentById(R.id.nav_host);
         navigation = Objects.requireNonNull(host).getNavController();
         NavigationUI.setupWithNavController(binding.bottomNav, navigation);
@@ -114,5 +115,14 @@ public class MainActivity extends AppCompatActivity {
         binding.sessionLogout.setVisibility(error ? View.VISIBLE : View.GONE);
         binding.sessionMessage.setText(loading ? R.string.session_loading
                 : error ? session.error : R.string.session_setup);
+    }
+
+    public void openConversation(String conversationId) {
+        if (navigation == null || graph != R.navigation.main_graph || conversationId == null) {
+            return;
+        }
+        Bundle args = new Bundle();
+        args.putString(vn.edu.hcmute.group2.chatapp.ui.chat.ChatFragment.ARG_CONVERSATION_ID, conversationId);
+        navigation.navigate(R.id.chat_detail, args);
     }
 }
