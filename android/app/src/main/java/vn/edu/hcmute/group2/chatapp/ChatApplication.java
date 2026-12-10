@@ -6,15 +6,22 @@ import com.google.android.gms.tasks.Task;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
+import vn.edu.hcmute.group2.chatapp.data.local.ChatDatabase;
+import vn.edu.hcmute.group2.chatapp.data.local.OutboxManager;
 import vn.edu.hcmute.group2.chatapp.data.repository.FirestoreAccountRepository;
+import vn.edu.hcmute.group2.chatapp.data.repository.FirestoreChatRepository;
 import vn.edu.hcmute.group2.chatapp.domain.repository.AccountRepository;
 import vn.edu.hcmute.group2.chatapp.domain.repository.AvatarStorage;
+import vn.edu.hcmute.group2.chatapp.domain.repository.ChatRepository;
 
 public final class ChatApplication extends Application {
     private static final String DEMO_PROJECT = "demo-chatapp-group2";
     private FirebaseAuth auth;
     private AccountRepository accounts;
+    private FirestoreChatRepository chatRepository;
+    private OutboxManager outbox;
     private DirectChatNavigation directChat;
     private AvatarStorage avatarStorage;
 
@@ -46,10 +53,34 @@ public final class ChatApplication extends Application {
             firestore.useEmulator("10.0.2.2", 18080);
         }
         accounts = new FirestoreAccountRepository(auth, firestore);
+        chatRepository = new FirestoreChatRepository(auth, firestore);
+        ChatDatabase db = ChatDatabase.create(this);
+        outbox = new OutboxManager(db, chatRepository);
+        auth.addAuthStateListener(firebaseAuth -> {
+            FirebaseUser user = firebaseAuth.getCurrentUser();
+            outbox.onSessionChanged(user == null ? null : user.getUid());
+        });
+        FirebaseUser initial = auth.getCurrentUser();
+        outbox.onSessionChanged(initial == null ? null : initial.getUid());
+
+        registerDirectChat(new DirectChatNavigation() {
+            @Override
+            public Task<String> openDirect(String peerUid) {
+                return chatRepository.openDirect(peerUid);
+            }
+
+            @Override
+            public void showConversation(MainActivity activity, String conversationId) {
+                activity.openConversation(conversationId);
+            }
+        });
     }
 
     @Nullable public FirebaseAuth auth() { return auth; }
     @Nullable public AccountRepository accounts() { return accounts; }
+    @Nullable public ChatRepository chats() { return chatRepository; }
+    @Nullable public FirestoreChatRepository chatRepository() { return chatRepository; }
+    @Nullable public OutboxManager outbox() { return outbox; }
     @Nullable public DirectChatNavigation directChat() { return directChat; }
     @Nullable public AvatarStorage avatarStorage() { return avatarStorage; }
 
