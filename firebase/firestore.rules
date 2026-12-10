@@ -1,7 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Account and contacts rules; conversation and message rules are not yet implemented.
+    // Accounts and direct text chat. Group and media operations remain denied.
     function signedIn() { return request.auth != null; }
     function owns(uid) { return signedIn() && request.auth.uid == uid; }
     function hasPhone(phone) {
@@ -45,6 +45,111 @@ service cloud.firestore {
       allow update: if owns(uid) && validPrivate()
           && request.resource.data.createdAt == resource.data.createdAt;
     }
+
+    match /conversations/{conversationId} {
+      function isMember() {
+        return signedIn() && request.auth.uid in resource.data.memberIds;
+      }
+
+      function validTextMessage(d, messageId, seq) {
+        return messageId.matches('^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')
+            && d.keys().hasAll(['senderId', 'type', 'text', 'attachment', 'sequence', 'createdAt', 'schemaVersion'])
+            && d.keys().hasOnly(['senderId', 'type', 'text', 'attachment', 'sequence', 'createdAt', 'schemaVersion'])
+            && d.senderId == request.auth.uid
+            && d.type == 'TEXT' && d.text is string
+            && d.text.size() >= 1 && d.text.size() <= 2000
+            && d.text.matches('^\\S([\\s\\S]*\\S)?$')
+            && d.attachment == null && d.sequence is int && d.sequence == seq
+            && d.createdAt == request.time && d.schemaVersion == 1;
+      }
+
+      function matchesPreview(preview, msg, messageId) {
+        return preview is map
+            && preview.keys().hasAll(['messageId', 'sequence', 'senderId', 'type', 'text', 'createdAt'])
+            && preview.keys().hasOnly(['messageId', 'sequence', 'senderId', 'type', 'text', 'createdAt'])
+            && preview.messageId == messageId && preview.sequence == msg.sequence
+            && preview.senderId == msg.senderId && preview.type == msg.type
+            && preview.text == msg.text && preview.createdAt == msg.createdAt;
+      }
+
+      function validSendUpdate() {
+        let d = request.resource.data;
+        let preview = d.lastMessage;
+        let messageId = preview.messageId;
+        let msgPath = /databases/$(database)/documents/conversations/$(conversationId)/messages/$(messageId);
+        let msg = getAfter(msgPath).data;
+        return isMember() && resource.data.type == 'DIRECT'
+            && d.diff(resource.data).affectedKeys().hasOnly(['nextSequence', 'lastMessage', 'lastMessageAt', 'updatedAt'])
+            && resource.data.nextSequence is int && d.nextSequence == resource.data.nextSequence + 1
+            && d.updatedAt == request.time && d.lastMessageAt == request.time
+            && !exists(msgPath) && validTextMessage(msg, messageId, resource.data.nextSequence)
+            && matchesPreview(preview, msg, messageId);
+      }
+
+      function validDirectCreate() {
+        let d = request.resource.data;
+
+        return d.keys().hasAll([
+              'type', 'memberIds', 'ownerId', 'title', 'avatar',
+              'createdBy', 'createdAt', 'updatedAt', 'nextSequence',
+              'lastMessage', 'lastMessageAt', 'schemaVersion'
+            ])
+            && d.keys().hasOnly([
+              'type', 'memberIds', 'ownerId', 'title', 'avatar',
+              'createdBy', 'createdAt', 'updatedAt', 'nextSequence',
+              'lastMessage', 'lastMessageAt', 'schemaVersion'
+            ])
+            && conversationId.matches('^dm_[0-9a-f]{64}$')
+            && d.type == 'DIRECT'
+            && d.memberIds is list
+            && d.memberIds.size() == 2
+            && d.memberIds[0] is string
+            && d.memberIds[1] is string
+            && d.memberIds[0] != d.memberIds[1]
+            && request.auth.uid in d.memberIds
+            && exists(/databases/$(database)/documents/users/$(d.memberIds[0]))
+            && exists(/databases/$(database)/documents/users/$(d.memberIds[1]))
+            && d.ownerId == null
+            && d.title == null
+            && d.avatar == null
+            && d.createdBy == request.auth.uid
+            && d.createdAt == request.time
+            && d.updatedAt == request.time
+            && d.nextSequence == 1
+            && d.lastMessage == null
+            && d.lastMessageAt == request.time
+            && d.schemaVersion == 1;
+      }
+
+      allow get: if signedIn()
+          && (resource == null || request.auth.uid in resource.data.memberIds);
+
+      allow list: if signedIn()
+          && request.auth.uid in resource.data.memberIds;
+
+      allow create: if signedIn() && validDirectCreate();
+      allow update: if signedIn() && validSendUpdate();
+
+      match /messages/{messageId} {
+        function conversationPath() {
+          return /databases/$(database)/documents/conversations/$(conversationId);
+        }
+
+        function memberOfConversation() {
+          return signedIn() && request.auth.uid in get(conversationPath()).data.memberIds;
+        }
+
+        allow get, list: if memberOfConversation();
+        allow create: if memberOfConversation()
+            && get(conversationPath()).data.type == 'DIRECT'
+            && validTextMessage(request.resource.data, messageId, get(conversationPath()).data.nextSequence)
+            && getAfter(conversationPath()).data.nextSequence == get(conversationPath()).data.nextSequence + 1
+            && matchesPreview(getAfter(conversationPath()).data.lastMessage, request.resource.data, messageId)
+            && getAfter(conversationPath()).data.lastMessageAt == request.time
+            && getAfter(conversationPath()).data.updatedAt == request.time;
+      }
+    }
+
     match /phoneLookup/{phone} {
       allow get: if signedIn();
       allow create: if hasPhone(phone) && owns(request.resource.data.uid)
