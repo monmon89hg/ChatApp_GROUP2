@@ -106,4 +106,12 @@
     <string name="profile_discard_question">Bỏ thay đổi chưa lưu?</string>
     <string name="profile_discard">Bỏ thay đổi</string>
     <string name="profile_keep_editing">Tiếp tục sửa</string>
+    <!-- TV5 - Language settings -->
+    <string name="language_title">Ngôn ngữ</string>
+    <string name="language_description">Thay đổi ngôn ngữ ứng dụng</string>
+    <string name="language_select">Chọn ngôn ngữ</string>
+    <string name="language_vietnamese">Tiếng Việt</string>
+    <string name="language_english">English</string>
+    <string name="language_changed">Đã thay đổi ngôn ngữ</string>
 </resources>
+

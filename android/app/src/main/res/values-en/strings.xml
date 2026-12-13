@@ -106,4 +106,13 @@
     <string name="profile_discard_question">Discard unsaved changes?</string>
     <string name="profile_discard">Discard</string>
     <string name="profile_keep_editing">Keep editing</string>
+
+    <!-- TV5 - Language settings -->
+    <string name="language_title">Language</string>
+    <string name="language_description">Change application language</string>
+    <string name="language_select">Select language</string>
+    <string name="language_vietnamese">Tiếng Việt</string>
+    <string name="language_english">English</string>
+    <string name="language_changed">Language changed successfully</string>
+
 </resources>
