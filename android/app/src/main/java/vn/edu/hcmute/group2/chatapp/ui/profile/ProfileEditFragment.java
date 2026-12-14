@@ -14,6 +14,7 @@ import androidx.navigation.fragment.NavHostFragment;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import vn.edu.hcmute.group2.chatapp.R;
 import vn.edu.hcmute.group2.chatapp.databinding.FragmentProfileEditBinding;
+import vn.edu.hcmute.group2.chatapp.domain.AccountInput;
 import vn.edu.hcmute.group2.chatapp.ui.AccountUi;
 
 public final class ProfileEditFragment extends Fragment {
@@ -39,8 +40,6 @@ public final class ProfileEditFragment extends Fragment {
         }
         AccountUi.watch(binding.name, name -> {
             model.setDraft(name);
-            binding.nameLayout.setError(name.trim().isEmpty() && model.profile.getValue() != null
-                    ? getString(R.string.profile_name_error) : null);
             updateControls();
         });
         binding.retry.setOnClickListener(v -> model.load());
@@ -49,7 +48,6 @@ public final class ProfileEditFragment extends Fragment {
                 .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE).build()));
         binding.cancelAvatar.setOnClickListener(v -> model.discardAvatar());
         model.profile.observe(getViewLifecycleOwner(), profile -> {
-            binding.avatar.setText(AccountUi.initials(profile.getDisplayName()));
             if (model.draft() == null) {
                 binding.name.setText(profile.getDisplayName());
             }
@@ -104,17 +102,34 @@ public final class ProfileEditFragment extends Fragment {
 
     private void updateControls() {
         boolean writable = model.profile.getValue() != null && !model.isBusy();
+        String draft = AccountUi.text(binding.name);
+        String trimmed = AccountInput.trimmedName(draft);
+        binding.avatar.setText(AccountUi.initials(trimmed));
+        binding.nameCount.setText(getString(R.string.profile_name_count,
+                trimmed.codePointCount(0, trimmed.length()), AccountInput.NAME_LIMIT));
+        if (model.profile.getValue() != null) {
+            try {
+                AccountInput.displayName(draft);
+                binding.nameLayout.setError(null);
+            } catch (IllegalArgumentException ex) {
+                binding.nameLayout.setError(getString(R.string.profile_name_error));
+            }
+        }
         binding.name.setEnabled(writable);
         binding.pickAvatar.setEnabled(writable);
         binding.cancelAvatar.setEnabled(writable);
-        binding.save.setEnabled(model.canSave(AccountUi.text(binding.name)));
+        binding.save.setEnabled(model.canSave(draft));
+        binding.save.setText(!model.hasAvatarStorage() && model.preview.getValue() != null
+                ? R.string.profile_save_name : R.string.common_save);
+        binding.pickAvatar.setText(model.hasAvatarStorage()
+                ? R.string.profile_change_avatar : R.string.profile_preview);
     }
 
     private void renderAvatarStatus() {
         Integer error = model.avatarNotice.getValue();
         boolean hasError = error != null && error != 0;
-        int message = hasError ? error : !model.hasAvatarStorage() ? R.string.profile_avatar_unavailable
-                : model.preview.getValue() != null ? R.string.profile_avatar_pending : 0;
+        int message = hasError ? error : model.preview.getValue() == null ? 0
+                : model.hasAvatarStorage() ? R.string.profile_avatar_pending : R.string.profile_avatar_unavailable;
         AccountUi.notice(binding.avatarStatus, message, hasError);
     }
 

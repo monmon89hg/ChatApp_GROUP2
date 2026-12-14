@@ -2,11 +2,11 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
-if (file("google-services.json").isFile) {
+val emulator = providers.gradleProperty("chatappEmulator").orElse("false").get().toBooleanStrict()
+if (!emulator && file("google-services.json").isFile) {
     apply(plugin = "com.google.gms.google-services")
 }
 
-val emulator = providers.gradleProperty("chatappEmulator").orElse("false").get().toBooleanStrict()
 val cloudTestPhones = providers.gradleProperty("chatappTestPhones").orElse("").get()
     .split(',').map(String::trim).filter(String::isNotEmpty)
 require(cloudTestPhones.all { it.matches(Regex("""\+[1-9][0-9]{7,14}""")) }) {
@@ -33,6 +33,9 @@ android {
 
     buildTypes {
         debug {
+            // Keep the test database, outbox and auth session separate from the team's dev app.
+            if (emulator) applicationIdSuffix = ".local"
+            manifestPlaceholders["debugLabel"] = if (emulator) "ChatApp Local" else "@string/app_name"
             buildConfigField("boolean", "USE_LOCAL_EMULATORS", emulator.toString())
         }
         release {

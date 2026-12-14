@@ -152,7 +152,7 @@ Phần Android của TV2 dùng Java, XML/ViewBinding, Firebase Phone Auth với 
 firebase emulators:start --project demo-chatapp-group2 --only auth,firestore --config testing/tv2/firebase.json
 ```
 
-Build và cài vào **Android Emulator**. Ứng dụng debug gọi Auth tại `10.0.2.2:19099` và Firestore tại `10.0.2.2:18080`. Trên Android 17 trở lên, chọn **Cho phép mạng cục bộ** khi mở bản này lần đầu. Nếu đã từ chối nhiều lần, mở quyền **Thiết bị ở gần** của ChatApp trong cài đặt Android. Nhập số giả như `+16505550101`, rồi lấy mã do Auth Emulator in trong terminal. Khi cần tài khoản thứ hai, dùng `+16505550102`. Rules ở `testing/tv2/` chỉ dùng kiểm thử cục bộ.
+Build và cài **ChatApp Local** vào máy ảo Android. Bản này có mã ứng dụng `vn.edu.hcmute.group2.chatapp.local`, tách riêng phiên đăng nhập và bộ nhớ với **ChatApp** dùng Firebase dev. Ứng dụng debug gọi Auth tại `10.0.2.2:19099` và Firestore tại `10.0.2.2:18080`. Trên Android 17 trở lên, chọn **Cho phép mạng cục bộ** khi mở bản này lần đầu. Nếu đã từ chối nhiều lần, mở quyền **Thiết bị ở gần** của ChatApp trong cài đặt Android. Nhập số giả như `+16505550101`, rồi lấy mã do Auth Emulator in trong terminal. Khi cần tài khoản thứ hai, dùng `+16505550102`. Rules ở `testing/tv2/` chỉ dùng kiểm thử cục bộ.
 
 ```powershell
 .\gradlew.bat -PchatappEmulator=true :app:installDebug
@@ -163,7 +163,15 @@ Trên macOS/Linux dùng `./gradlew` với cùng các đối số.
 
 **Firebase project dev của nhóm.** TV1 cung cấp `android/app/google-services.json` đúng package `vn.edu.hcmute.group2.chatapp`, bật Phone Auth, cấu hình số giả và OTP, đăng ký dấu vân tay SHA của bản build và triển khai Rules của nhóm. Build thông thường dùng danh sách số giả qua `-PchatappTestPhones=+16505550101,+16505550102`, thay bằng đúng số đã cấu hình trên Console. Mã OTP chỉ lấy từ cấu hình test của nhóm và không đưa vào repo. Giữ SMS thật tắt trên Firebase project demo.
 
-**Điểm nối bàn giao.** `ChatApplication.accounts()` cung cấp `UserRepository` và các thao tác hồ sơ/danh bạ. Màn thông tin người dùng chuyển `peerUid` qua `ChatApplication.registerDirectChat(...)` khi TV3 gắn `openDirect(peerUid)` và route chat. Sửa tên và xem trước ảnh chạy trong phần TV2. Lưu ảnh cần TV1/TV4 đăng ký triển khai `AvatarStorage` cho bucket riêng tư theo hợp đồng.
+**Chạy bản dev trên máy ảo.** Tại thư mục `android/`, thay danh sách bên dưới bằng các số thử nghiệm của nhóm. Nếu chạy trực tiếp trong Android Studio, truyền cùng thuộc tính `chatappTestPhones` cho Gradle. Không đưa mã OTP, file cấu hình và khóa ký vào Git.
+
+```powershell
+.\gradlew.bat "-PchatappEmulator=false" "-PchatappTestPhones=+16505550101,+16505550102" :app:installDebug
+```
+
+**Điểm nối bàn giao.** `ChatApplication.accounts()` cung cấp thao tác hồ sơ và danh bạ. Màn chi tiết chuyển `peerUid` sang `openDirect` của TV3 rồi mở chat theo `conversationId`. TV2 hỗ trợ sửa tên và xem trước ảnh. Khi chưa có `AvatarStorage` do TV1 và TV4 tích hợp, người dùng vẫn lưu được tên mà không ghi đè ảnh đại diện.
+
+Xem [ảnh chụp, kịch bản demo và hướng dẫn kiểm thử TV2](docs/screenshots/tv2/README.md).
 
 ## 6. Quy trình làm việc trên GitHub
 

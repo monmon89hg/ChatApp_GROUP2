@@ -33,14 +33,16 @@ public final class ProfileFragment extends Fragment {
                 .setPositiveButton(R.string.session_logout, (dialog, which) -> new ViewModelProvider(requireActivity())
                         .get(SessionViewModel.class).signOut())
                 .show());
-        binding.version.setText(BuildConfig.VERSION_NAME);
+        binding.version.setText(getString(R.string.profile_version, BuildConfig.VERSION_NAME));
         model.profile.observe(getViewLifecycleOwner(), profile -> {
+            binding.profileCard.setVisibility(View.VISIBLE);
             binding.avatar.setText(AccountUi.initials(profile.getDisplayName()));
             binding.avatar.setVisibility(View.VISIBLE);
             binding.name.setText(profile.getDisplayName());
             binding.edit.setVisibility(View.VISIBLE);
             String phone = model.phone();
             binding.phoneLabel.setVisibility(phone == null ? View.GONE : View.VISIBLE);
+            binding.phone.setVisibility(phone == null ? View.GONE : View.VISIBLE);
             binding.phone.setText(phone);
         });
         model.busy.observe(getViewLifecycleOwner(),

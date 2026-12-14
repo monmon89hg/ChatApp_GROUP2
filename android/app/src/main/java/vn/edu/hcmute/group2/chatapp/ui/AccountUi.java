@@ -3,6 +3,9 @@ package vn.edu.hcmute.group2.chatapp.ui;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import android.widget.EditText;
 import android.widget.TextView;
 import androidx.annotation.StringRes;
@@ -34,6 +37,11 @@ public final class AccountUi {
             view.setTextColor(ContextCompat.getColor(view.getContext(),
                     error ? R.color.chat_error : R.color.chat_text_secondary));
         }
+    }
+
+    public static void hideKeyboard(View view) {
+        WindowInsetsControllerCompat controller = ViewCompat.getWindowInsetsController(view);
+        if (controller != null) controller.hide(WindowInsetsCompat.Type.ime());
     }
 
     public static String initials(String name) {

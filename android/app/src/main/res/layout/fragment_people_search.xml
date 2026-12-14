@@ -7,14 +7,16 @@
             android:textAppearance="@style/TextAppearance.ChatApp.Title" android:text="@string/people_search_phone" />
         <com.google.android.material.textfield.TextInputLayout android:id="@+id/phone_layout"
             style="@style/Widget.ChatApp.Input" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_medium" android:hint="@string/auth_phone">
+            android:layout_marginTop="@dimen/spacing_medium" android:hint="@string/auth_phone"
+            app:startIconDrawable="@drawable/ic_account_phone" app:endIconMode="clear_text">
             <com.google.android.material.textfield.TextInputEditText android:id="@+id/phone"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="@dimen/touch_target_min"
-                android:inputType="phone" android:maxLines="1" android:imeOptions="actionSearch" />
+                android:textDirection="ltr" android:inputType="phone" android:maxLines="1" android:imeOptions="actionSearch" />
         </com.google.android.material.textfield.TextInputLayout>
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
             android:textAppearance="@style/TextAppearance.ChatApp.Support" android:text="@string/auth_phone_hint" android:layout_marginTop="@dimen/spacing_small" />
         <com.google.android.material.button.MaterialButton android:id="@+id/search"
+            app:icon="@drawable/ic_search" app:iconGravity="textStart" android:minHeight="56dp"
             style="@style/Widget.ChatApp.Button.Primary" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_small" android:text="@string/people_search_action" />
         <com.google.android.material.progressindicator.CircularProgressIndicator
@@ -24,15 +26,22 @@
         <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:textAppearance="@style/TextAppearance.ChatApp.Support" android:layout_marginTop="@dimen/spacing_small"
             android:accessibilityLiveRegion="polite" android:visibility="gone" />
-        <TextView android:id="@+id/avatar" android:layout_width="@dimen/avatar_profile_size"
-            android:layout_height="@dimen/avatar_profile_size" android:layout_gravity="center_horizontal"
-            android:layout_marginTop="@dimen/spacing_medium" android:gravity="center"
-            android:importantForAccessibility="no" android:background="@drawable/bg_chat_avatar"
-            android:textColor="@color/chat_text_primary" android:textSize="32sp" android:visibility="gone" />
-        <TextView android:id="@+id/result_name" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:textAppearance="@style/TextAppearance.ChatApp.Title" android:gravity="center" android:layout_marginTop="@dimen/spacing_small" android:visibility="gone" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/details"
-            style="@style/Widget.ChatApp.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_small" android:text="@string/people_view_details" android:visibility="gone" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:background="@drawable/bg_account_panel"
+            android:layout_marginTop="@dimen/spacing_small" android:layout_marginBottom="@dimen/spacing_medium"
+            android:padding="@dimen/spacing_medium"
+            android:id="@+id/result_card" android:visibility="gone">
+            <TextView android:id="@+id/avatar" android:layout_width="@dimen/avatar_profile_size"
+                android:layout_height="@dimen/avatar_profile_size" android:layout_gravity="center_horizontal"
+                android:layout_marginTop="@dimen/spacing_medium" android:gravity="center"
+                android:importantForAccessibility="no" android:background="@drawable/bg_account_portrait"
+                android:textColor="@color/chat_primary" android:textStyle="bold" android:textSize="32sp" />
+            <TextView android:id="@+id/result_name" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.ChatApp.Title" android:gravity="center" android:layout_marginTop="@dimen/spacing_small" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/details"
+                app:icon="@drawable/ic_account_next" app:iconGravity="textEnd"
+                style="@style/Widget.ChatApp.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_small" android:text="@string/people_view_details" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>
