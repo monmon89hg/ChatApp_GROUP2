@@ -23,6 +23,7 @@ public final class PeopleViewModel extends AndroidViewModel {
     final MutableLiveData<Result> listState = new MutableLiveData<>(Result.ready());
     final MutableLiveData<Result> searchState = new MutableLiveData<>(Result.ready());
     final MutableLiveData<Result> detailState = new MutableLiveData<>();
+    final MutableLiveData<String> conversation = new MutableLiveData<>();
     private final ChatApplication app;
     private final AccountRepository repo;
     private final String owner;
@@ -57,6 +58,7 @@ public final class PeopleViewModel extends AndroidViewModel {
 
     void searchInputChanged(String input) {
         if (requestedPhone == null) {
+            if (searchState.getValue().error) searchState.setValue(Result.ready());
             return;
         }
         try {
@@ -106,6 +108,29 @@ public final class PeopleViewModel extends AndroidViewModel {
         });
     }
 
+    void contactAdded(String peerUid) {
+        Result state = searchState.getValue();
+        if (sameSession() && state.profile != null && state.profile.getUid().equals(peerUid)) {
+            searchState.setValue(new Result(state.profile, true, false, 0, false));
+        }
+    }
+
+    void openChat() {
+        Result state = detailState.getValue();
+        ChatApplication.DirectChatNavigation chat = app.directChat();
+        if (state == null || state.profile == null || state.busy || chat == null || !sameSession()) return;
+        detailState.setValue(Result.loading(state.profile, state.added));
+        chat.openDirect(state.profile.getUid()).addOnCompleteListener(task -> {
+            if (!sameSession()) return;
+            if (task.isSuccessful()) {
+                detailState.setValue(new Result(state.profile, state.added, false, 0, false));
+                conversation.setValue(task.getResult());
+            } else {
+                detailState.setValue(Result.error(state.profile, state.added, AccountUi.errorText(task.getException())));
+            }
+        });
+    }
+
     void loadDetail(String peerUid) {
         if (Objects.equals(owner, peerUid)) {
             detailState.setValue(new Result(null, false, false, R.string.people_self, false));
@@ -125,7 +150,7 @@ public final class PeopleViewModel extends AndroidViewModel {
 
     void add() {
         Result state = detailState.getValue();
-        if (state == null || state.profile == null || state.busy || state.added) {
+        if (state == null || state.profile == null || state.busy || state.added || !sameSession()) {
             return;
         }
         detailState.setValue(Result.loading(state.profile, false));

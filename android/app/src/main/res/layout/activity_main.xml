@@ -13,13 +13,16 @@
             app:defaultNavHost="true" />
         <com.google.android.material.bottomnavigation.BottomNavigationView
             android:id="@+id/bottom_nav" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:background="@color/chat_surface" app:labelVisibilityMode="labeled" app:menu="@menu/main_tabs" />
+            android:background="@color/chat_surface" app:elevation="0dp" app:labelVisibilityMode="labeled" app:menu="@menu/main_tabs" />
     </LinearLayout>
     <ScrollView android:id="@+id/session_panel" android:layout_width="match_parent"
         android:layout_height="match_parent" android:fillViewport="true">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="vertical" android:gravity="center"
             android:padding="@dimen/spacing_large">
+            <ImageView android:layout_width="56dp" android:layout_height="56dp"
+                android:src="@drawable/ic_account_brand" android:importantForAccessibility="no"
+                android:layout_marginBottom="@dimen/spacing_small" />
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:text="@string/app_name" android:textAppearance="@style/TextAppearance.ChatApp.Title" />
             <com.google.android.material.progressindicator.CircularProgressIndicator

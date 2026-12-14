@@ -28,11 +28,24 @@ public final class AccountInput {
     }
 
     public static String displayName(String input) {
-        String name = input.trim();
-        if (name.isEmpty() || name.codePoints().allMatch(Character::isWhitespace)
+        String name = trimmedName(input);
+        if (name.isEmpty() || name.codePoints().anyMatch(Character::isISOControl)
+                || name.codePoints().allMatch(cp -> isSpace(cp) || Character.getType(cp) == Character.FORMAT)
                 || name.codePointCount(0, name.length()) > NAME_LIMIT) {
             throw new IllegalArgumentException("Invalid display name");
         }
         return name;
+    }
+
+    public static String trimmedName(String input) {
+        int start = 0;
+        int end = input.length();
+        while (start < end && isSpace(input.charAt(start))) start++;
+        while (end > start && isSpace(input.charAt(end - 1))) end--;
+        return input.substring(start, end);
+    }
+
+    private static boolean isSpace(int c) {
+        return Character.isWhitespace(c) || Character.isSpaceChar(c);
     }
 }

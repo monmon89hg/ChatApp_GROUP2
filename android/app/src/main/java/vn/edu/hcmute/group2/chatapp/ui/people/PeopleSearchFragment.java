@@ -30,6 +30,8 @@ public final class PeopleSearchFragment extends Fragment {
             }
             return false;
         });
+        getParentFragmentManager().setFragmentResultListener(PeopleDetailFragment.CONTACT_ADDED,
+                getViewLifecycleOwner(), (key, data) -> model.contactAdded(data.getString("peerUid")));
         model.searchState.observe(getViewLifecycleOwner(), this::render);
     }
 
@@ -40,6 +42,7 @@ public final class PeopleSearchFragment extends Fragment {
     }
 
     private void search() {
+        AccountUi.hideKeyboard(binding.phone);
         model.search(AccountUi.text(binding.phone));
     }
 
@@ -54,9 +57,7 @@ public final class PeopleSearchFragment extends Fragment {
         }
         AccountUi.notice(binding.status, notice, state.error);
         int resultVisibility = state.profile == null ? View.GONE : View.VISIBLE;
-        binding.avatar.setVisibility(resultVisibility);
-        binding.resultName.setVisibility(resultVisibility);
-        binding.details.setVisibility(resultVisibility);
+        binding.resultCard.setVisibility(resultVisibility);
         if (state.profile != null) {
             String name = state.profile.getDisplayName();
             binding.resultName.setText(name);

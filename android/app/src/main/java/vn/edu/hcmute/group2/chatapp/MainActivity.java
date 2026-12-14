@@ -59,10 +59,11 @@ public class MainActivity extends AppCompatActivity {
             boolean root = id == R.id.chat_list || id == R.id.people_list || id == R.id.profile;
             binding.toolbar.setVisibility(login ? View.GONE : View.VISIBLE);
             binding.bottomNav.setVisibility(root ? View.VISIBLE : View.GONE);
-            binding.toolbar.setTitle(destination.getLabel());
+            // Keep AppCompat from restoring the application label over the destination after rotation.
+            Objects.requireNonNull(getSupportActionBar()).setTitle(destination.getLabel());
             binding.toolbar.setNavigationIcon(root || login ? null
                     : AppCompatResources.getDrawable(this, R.drawable.ic_back));
-            binding.toolbar.setNavigationContentDescription(R.string.common_back);
+            binding.toolbar.setNavigationContentDescription(root || login ? null : getString(R.string.common_back));
         });
         binding.toolbar.setNavigationOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
 

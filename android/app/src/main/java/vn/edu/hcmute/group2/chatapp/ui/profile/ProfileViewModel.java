@@ -84,16 +84,15 @@ public final class ProfileViewModel extends AndroidViewModel {
 
     boolean hasChanges(String draft) {
         UserProfile original = profile.getValue();
-        return original != null && (!original.getDisplayName().equals(draft.trim()) || preview.getValue() != null);
+        return original != null && (!original.getDisplayName().equals(AccountInput.trimmedName(draft)) || preview.getValue() != null);
     }
 
     boolean canSave(String draft) {
-        if (!hasChanges(draft) || isBusy() || preview.getValue() != null && app.avatarStorage() == null) {
-            return false;
-        }
+        UserProfile original = profile.getValue();
+        if (original == null || isBusy()) return false;
         try {
-            AccountInput.displayName(draft);
-            return true;
+            String name = AccountInput.displayName(draft);
+            return !original.getDisplayName().equals(name) || (preview.getValue() != null && hasAvatarStorage());
         } catch (IllegalArgumentException e) {
             return false;
         }
@@ -138,8 +137,9 @@ public final class ProfileViewModel extends AndroidViewModel {
         notice.setValue(0);
         AvatarPreview selected = preview.getValue();
         AvatarStorage storage = app.avatarStorage();
-        Task<AvatarRef> upload = selected != null && uploadedAvatar == null
-                ? Objects.requireNonNull(storage).uploadUserAvatar(selected.uri) : Tasks.forResult(uploadedAvatar);
+        // A local preview must never prevent the user saving their display name.
+        Task<AvatarRef> upload = storage != null && selected != null && uploadedAvatar == null
+                ? storage.uploadUserAvatar(selected.uri) : Tasks.forResult(uploadedAvatar);
         upload.onSuccessTask(avatar -> {
             if (!sameSession()) {
                 return Tasks.forException(new IllegalStateException("Session ended"));
