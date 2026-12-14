@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="group_create">Tạo nhóm</string>
+    <string name="group_details">Thông tin nhóm</string>
+    <string name="group_name">Tên nhóm</string>
+    <string name="group_title_error">Nhập 1–60 ký tự trên một dòng.</string>
+    <string name="group_selection_count">%1$d/%2$d thành viên, tính cả bạn</string>
+    <string name="group_member_count">%1$d thành viên</string>
+    <string name="group_owner_name">%1$s · Chủ nhóm</string>
+    <string name="group_loading">Đang tải nhóm…</string>
+    <string name="group_add_member">Thêm thành viên</string>
+    <string name="group_remove">Xóa thành viên</string>
+    <string name="group_transfer">Chuyển quyền chủ nhóm</string>
+    <string name="group_leave">Rời nhóm</string>
+    <string name="group_leave_confirm">Rời nhóm này? Bạn sẽ mất quyền truy cập dữ liệu mới của nhóm.</string>
+    <string name="group_remove_confirm">Xóa thành viên này? Người đó sẽ mất quyền truy cập dữ liệu mới của nhóm.</string>
+    <string name="group_transfer_confirm">Chuyển quyền chủ nhóm cho người này? Bạn sẽ trở thành thành viên thường.</string>
+    <string name="group_owner_leave_hint">Chuyển quyền chủ nhóm trước khi rời. Chủ nhóm duy nhất không thể rời hoặc giải tán nhóm trong v1.</string>
+    <string name="group_confirm">Xác nhận</string>
+    <string name="group_cancel">Hủy</string>
+    <string name="group_saved">Đã cập nhật nhóm</string>
+    <string name="group_left">Bạn đã rời nhóm</string>
+    <string name="group_no_candidates">Không có liên hệ phù hợp đã tải. Thêm người trong Danh bạ rồi thử lại.</string>
+    <string name="group_contacts_empty">Chưa có liên hệ đã tải. Thêm người trong Danh bạ rồi thử lại. Chọn ít nhất một người khác.</string>
+    <string name="group_backend_notice">Thao tác nhóm cần Rules trên server và kiểm thử quyền. Rules trong dự án hiện chặn ghi nhóm; kiểm tra ở client không bảo đảm bảo mật server.</string>
+</resources>

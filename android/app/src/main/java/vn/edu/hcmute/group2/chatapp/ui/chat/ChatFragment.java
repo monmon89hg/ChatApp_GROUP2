@@ -150,8 +150,10 @@ public final class ChatFragment extends Fragment {
             public void onPrepareMenu(@NonNull Menu menu) {
                 MenuItem infoItem = menu.findItem(R.id.action_conversation_info);
                 if (infoItem != null) {
-                    infoItem.setVisible(latestState != null && !latestState.isGroup
-                            && latestState.peerUid != null);
+                    infoItem.setVisible(latestState != null && (latestState.isGroup
+                            || latestState.peerUid != null));
+                    infoItem.setTitle(latestState != null && latestState.isGroup
+                            ? R.string.group_details : R.string.chat_menu_info);
                 }
             }
 
@@ -160,6 +162,10 @@ public final class ChatFragment extends Fragment {
                 int id = item.getItemId();
                 if (id == R.id.action_search_messages) {
                     ChatSearchFragment.open(ChatFragment.this, conversationId);
+                    return true;
+                }
+                if (id == R.id.action_conversation_info && latestState != null && latestState.isGroup) {
+                    vn.edu.hcmute.group2.chatapp.ui.group.GroupFragment.open(ChatFragment.this, conversationId);
                     return true;
                 }
                 if (id == R.id.action_conversation_info

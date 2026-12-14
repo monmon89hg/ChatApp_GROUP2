@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="group_create">Create group</string>
+    <string name="group_details">Group information</string>
+    <string name="group_name">Group name</string>
+    <string name="group_title_error">Use 1–60 characters on one line.</string>
+    <string name="group_selection_count">%1$d/%2$d members including you</string>
+    <string name="group_member_count">%1$d members</string>
+    <string name="group_owner_name">%1$s · Owner</string>
+    <string name="group_loading">Loading group…</string>
+    <string name="group_add_member">Add member</string>
+    <string name="group_remove">Remove member</string>
+    <string name="group_transfer">Make owner</string>
+    <string name="group_leave">Leave group</string>
+    <string name="group_leave_confirm">Leave this group? You will lose access to new group data.</string>
+    <string name="group_remove_confirm">Remove this member? They will lose access to new group data.</string>
+    <string name="group_transfer_confirm">Transfer ownership to this member? You will become a regular member.</string>
+    <string name="group_owner_leave_hint">Transfer ownership before leaving. A sole owner cannot leave or dissolve the group in v1.</string>
+    <string name="group_confirm">Confirm</string>
+    <string name="group_cancel">Cancel</string>
+    <string name="group_saved">Group updated</string>
+    <string name="group_left">You left the group</string>
+    <string name="group_no_candidates">No eligible contacts loaded. Add a contact in People, then retry.</string>
+    <string name="group_contacts_empty">No contacts loaded. Add a contact in People, then retry. Select at least one other person.</string>
+    <string name="group_backend_notice">Group operations require server Rules and permission tests. The Rules included in this project currently deny group writes; client validation does not provide server security.</string>
+</resources>

@@ -196,4 +196,5 @@ Xem [ảnh chụp, kịch bản demo và hướng dẫn kiểm thử TV2](docs/s
 Nhóm cam kết không sao chép mã nguồn, cấu trúc dữ liệu hoặc thiết kế API của nhóm khác. Thành viên merge mã nguồn có sử dụng AI cần giải thích được phần đó khi vấn đáp.
 
 - **Phần đã dùng AI.** Đối chiếu rubric, lập 5 issue, biên tập README và hỗ trợ triển khai, kiểm thử phần TV2 gồm nền Android, OTP test, phiên, hồ sơ và danh bạ. Thành viên cập nhật khai báo tương ứng trong README hoặc báo cáo khi sử dụng AI cho công việc của mình.
+- **TV4 — bản đang triển khai.** Có AI hỗ trợ viết module tạo/quản lý nhóm, tích hợp điều hướng, tạo test validation và kiểm tra build. Chưa nghiệm thu chat nhóm trên Firebase hoặc media; không coi mã sinh bằng AI là chức năng đã hoàn thành. Xem [tiến độ, kết quả test và giới hạn TV4](docs/TV4_PROGRESS.md). Trác Quốc Khang cần hiểu và giải thích được mã trước khi đề nghị merge/vấn đáp.
 - **Nguồn logo.** [Bộ nhận diện thương hiệu chính thức của HCM-UTE](https://hcmute.edu.vn/gioi-thieu/bo-nhan-dien).

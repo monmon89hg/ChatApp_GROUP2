@@ -72,6 +72,11 @@ public final class ChatListFragment extends Fragment {
 
             @Override
             public boolean onMenuItemSelected(@NonNull MenuItem item) {
+                if (item.getItemId() == R.id.action_create_group) {
+                    NavHostFragment.findNavController(ChatListFragment.this)
+                            .navigate(R.id.group_create);
+                    return true;
+                }
                 if (item.getItemId() == R.id.action_new_chat) {
                     NavHostFragment.findNavController(ChatListFragment.this)
                             .navigate(R.id.people_search);

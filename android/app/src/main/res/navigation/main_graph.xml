@@ -47,6 +47,18 @@
     </fragment>
 
     <fragment
+        android:id="@+id/group_create"
+        android:name="vn.edu.hcmute.group2.chatapp.ui.group.GroupFragment"
+        android:label="@string/group_create" />
+
+    <fragment
+        android:id="@+id/group_detail"
+        android:name="vn.edu.hcmute.group2.chatapp.ui.group.GroupFragment"
+        android:label="@string/group_details">
+        <argument android:name="conversationId" app:argType="string" />
+    </fragment>
+
+    <fragment
         android:id="@+id/profile"
         android:name="vn.edu.hcmute.group2.chatapp.ui.profile.ProfileFragment"
         android:label="@string/nav_profile" />
