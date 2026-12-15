@@ -1,69 +1,85 @@
-# TV4 — Tạo và quản lý nhóm (WIP)
+# TV4 — Kết quả kiểm thử tạo và chat nhóm
 
 Phụ trách: Trác Quốc Khang (`qk236`). Nhánh: `feat/tv4-group-management`.
 
-**Bản đang làm để review; không tuyên bố đã hoàn thành TV4 hoặc sẵn sàng merge.**
+Báo cáo này ghi nhận kết quả đã kiểm chứng của phần nhóm và tin nhắn TEXT, kèm ảnh và dữ liệu kiểm thử. Mỗi kết quả bên dưới nêu rõ môi trường và phạm vi bằng chứng.
 
-## Đồng bộ nhánh và hợp đồng
+## 1. Đồng bộ theo lưu ý TV1
 
-- Đã lấy `develop` đến `3c201e0`, gồm phần avatar/media-access mới của TV1.
-- Đã merge `feat/tv1-group-security-rules` tại `67efe6e` vào nhánh TV4. Không có xung đột; giữ lịch sử commit đã push, không rebase/force-push và không sửa `main`/`develop`.
-- Rules và hợp đồng dữ liệu của TV1 quy định: tạo document GROUP với đúng hai UID (chủ + một người), rồi thêm từng người bằng thao tác riêng; tối đa 20 thành viên.
-- Không deploy Rules, sửa IAM, bật billing hoặc ghi dữ liệu trên Firebase dev trong quá trình này.
+- Đã đồng bộ `develop` đến `3c201e0`, gồm phần avatar/media-access của TV1.
+- Đã merge nhánh `feat/tv1-group-security-rules` tại `67efe6e`; các lần merge không có xung đột.
+- Kiểm tra lại commit remote và trạng thái xung đột trước khi push; giữ lịch sử đã công bố, không force-push.
+- Tạo document GROUP với đúng **hai UID: chủ nhóm và một thành viên**, cả hai có hồ sơ `users`.
+- Thêm các thành viên còn lại lần lượt bằng `addMember`, tối đa 20 người tính cả chủ nhóm.
+- Nếu thêm lỗi giữa chừng, giữ nhóm và danh sách chưa xác nhận; thử lại phần chờ với cùng ID, tránh tạo nhóm trùng.
+- Quyền chủ/thành viên tuân theo Rules TV1: chủ quản lý tên/thành viên/chuyển quyền; thành viên thường được tự rời; chủ cần chuyển quyền trước khi rời.
 
-## Code nhóm
+## 2. Phần triển khai và mức kiểm chứng
 
-- Repository nhóm, model membership, UI tạo/quản lý nhóm và điều hướng dùng chung đã có từ commit `2f2c2b0`.
-- Đã điều chỉnh luồng tạo nhóm: `GroupCreationState` giữ ID trước request; `GroupCreationCoordinator` tạo đúng hai người rồi thêm những người còn lại tuần tự; checkpoint số người đã xác nhận và danh sách chưa thêm.
-- Lỗi giữa chừng giữ nhóm đã tạo; nút thử lại chỉ tiếp tục danh sách chưa xác nhận, không tạo nhóm mới. Có nút mở nhóm đang tồn tại, danh sách người chưa thêm và tiến độ; checkpoint lưu bằng `SavedStateHandle` qua xoay/khôi phục saved state. Không cam kết hàng đợi bền qua mọi trường hợp force-stop.
-- Repository có overload `createGroup(id, title, members)` để retry cùng ID. Khi nhóm đã tồn tại, kiểm tra đúng type/người tạo/chủ/tên và thành viên khởi tạo, không ghi đè timestamp, preview hoặc danh sách hiện tại.
-- `addMember` dùng transaction với snapshot membership bất biến. Retry tối đa 2 lượt (3 lần thử tổng cộng), khớp code Android và helper test JavaScript, chỉ khi có bằng chứng trạng thái thành viên trên server đã thay đổi, actor vẫn là chủ/thành viên và thao tác còn hợp lệ. Không lặp vô hạn hoặc né lỗi quyền thật.
-- Callback cũ/đổi phiên bị vô hiệu hóa; không chạy upload/UI bên trong callback transaction.
-- Client kiểm tra quyền không thay thế Firebase Security Rules.
+| Nội dung | Bằng chứng |
+| --- | --- |
+| Tạo nhóm hai người, đọc nhóm từ tài khoản thành viên | Android SDK trên Firebase dev |
+| Hai tài khoản gửi tin TEXT, sequence 1 và 2 | Android SDK trên Firebase dev |
+| Retry tạo nhóm giữ ID, retry gửi tin không trùng | Android SDK trên Firebase dev |
+| Tạo nhóm nhiều bước, thêm tuần tự và giữ phần chờ khi lỗi | JUnit coordinator và transaction/Rules test trên Emulator |
+| Checkpoint qua saved state, callback cũ/đổi phiên, giới hạn 20 người | JUnit coordinator/validation |
+| Vai trò, idempotence, rời nhóm và chuyển quyền | JUnit membership và Rules Emulator |
+| Giao diện tạo/quản lý nhóm, mở nhóm từ màn chat dùng chung | Build/lint; ảnh danh sách hội thoại trên máy ảo |
 
-## Kiểm thử Emulator đã chạy
+`GroupCreationState` giữ ID, yêu cầu khởi tạo và danh sách chờ trước request. `GroupCreationCoordinator` đợi xác nhận từng bước; lỗi dừng tại bước đó. Màn hình có tiến độ, người chưa thêm, thử lại và mở nhóm hiện có.
 
-Các test sử dụng Firestore Emulator `127.0.0.1:18081` với project demo, không kết nối Firebase dev.
+Repository `createGroup(id, title, memberIds)` nhận ID ổn định; nhóm đã tồn tại chỉ được dùng lại khi phù hợp yêu cầu tạo, không ghi đè timestamp/preview/thành viên hiện tại. `addMember` có tối đa **2 lần retry / 3 lần thử tổng cộng** khi server xác nhận membership đã thay đổi và actor vẫn có quyền; không retry vô hạn lỗi quyền thật. Client validation không thay thế Security Rules.
 
-- `firebase/test/group.rules.test.js` (của TV1): **12/12 đạt**.
-- `firebase/test/group.flow.rules.test.js` (TV4): **6/6 đạt** ở lần chạy cuối. Bao gồm tạo đúng hai người/thêm tuần tự; lỗi giữa chừng và tiếp tục; mất phản hồi tạo/retry cùng ID; thêm lại idempotent; thêm đồng thời có guarded contention retry; mất quyền chủ bị chặn.
-- Ghi nhận lần chạy đầu helper dùng transaction SDK thuần có **5 đạt, 1 lỗi** ở thêm đồng thời (`PERMISSION_DENIED`). Sau khi bổ sung re-read server và bounded retry cho membership contention, suite đạt 6/6; Rules không thay đổi. Đây là kiểm thử wire operation và policy bằng JavaScript, **không phải instrumentation test trực tiếp Repository/UI Android**. Logic coordinator/membership/guard Java có JUnit riêng.
-- `firebase/test/firestore.rules.test.js` (suite có sẵn): **38 đạt, 1 lỗi**, tại ca hai người mở/gửi đồng thời với sequence duy nhất. Giữ nguyên ca regression và ghi rõ kết quả; không nhận là đã sửa lỗi cũ.
+## 3. Kết quả kiểm thử
 
-Lệnh chạy riêng từng suite để tránh các test environment đồng thời xóa dữ liệu của nhau:
+| Kiểm tra | Kết quả đã chạy |
+| --- | --- |
+| Android build `:app:assembleDebug` | `BUILD SUCCESSFUL` |
+| Android lint `:app:lintDebug` | Task thành công |
+| Android unit tests | **55/55 đạt**, 0 failures/errors/skipped |
+| Rules nhóm TV1 `group.rules.test.js` | **12/12 đạt** |
+| Luồng nhóm TV4 `group.flow.rules.test.js` | **6/6 đạt** |
+| Smoke test Android SDK trên Firebase dev | **1/1 đạt** |
+| Test core avatar/media-access của TV1 đồng bộ vào nhánh | **7/7 đạt** |
+
+Trong 55 unit test, TV4 có `GroupInputTest` 8, `GroupCreationCoordinatorTest` 14 và `GroupMembershipTest` 9; 24 test còn lại là các suite nền của nhóm. Không nhận code/test TV1–TV3 đồng bộ vào nhánh là đóng góp mới của TV4.
+
+### Theo dõi regression riêng theo lưu ý TV1
+
+Suite có sẵn `firebase/test/firestore.rules.test.js` chạy trên Emulator có **38 đạt, 1 lỗi**, tại ca hai người mở/gửi đồng thời với sequence duy nhất. Ca này được giữ nguyên và theo dõi riêng với TV1/TV3; kết quả test nhóm ở trên không chứng minh regression 1–1 này đã được giải quyết.
+
+## 4. Bằng chứng Firebase dev
+
+- Project: `chatapp-group-2-dev`.
+- Nhóm: **DEMO TV4 Khang 1215-170429**.
+- Document ID: `group_043d3501-40c6-4325-ae48-c8a8c2970891`.
+- Thành viên: **2**; tin nhắn: **2**; `nextSequence`: **3**.
+- Retry tạo nhóm và gửi lại cùng message ID: **PASS**, không tăng số nhóm/tin nhắn.
+- Hai phiên Firebase Auth trên **cùng một Android Emulator**. Đây là smoke test SDK, không phải demo hai thiết bị vật lý hoặc kiểm thử đầy đủ mọi thao tác UI.
+- Phạm vi smoke test: nhóm hai người và TEXT. Kết quả này không đại diện cho các ca multimedia hoặc nhóm nhiều người trên Firebase dev.
+
+Xem [ảnh và kết quả test TV4](screenshots/tv4/README.md).
+
+## 5. Lệnh kiểm tra và bảo vệ cấu hình
+
+Từ `android/`:
 
 ```powershell
-cd firebase
+.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug --no-daemon --no-configuration-cache --no-watch-fs --max-workers=2 --console=plain
+.\gradlew.bat "-PchatappEmulator=false" "-PchatappTestPhones=+16505550101,+16505550102" :app:assembleDebug :app:testDebugUnitTest --no-daemon --no-configuration-cache --no-watch-fs --max-workers=2 --console=plain
+```
+
+Từ `firebase/`, chạy từng suite riêng để tránh các test environment đồng thời xóa dữ liệu thử của nhau:
+
+```powershell
 bun install --no-save
 bun x --bun firebase-tools emulators:exec --only firestore --project demo-chatapp-tv1-rules --config firebase.json "bun test test/group.rules.test.js"
 bun x --bun firebase-tools emulators:exec --only firestore --project demo-chatapp-tv1-rules --config firebase.json "bun test test/group.flow.rules.test.js"
 bun x --bun firebase-tools emulators:exec --only firestore --project demo-chatapp-tv1-rules --config firebase.json "bun test test/firestore.rules.test.js"
 ```
 
-Các dòng `PERMISSION_DENIED` ở test cố tình gửi request không hợp lệ là bình thường nếu test đó đạt. Không được dùng chúng để bỏ qua một test thực sự fail.
+Smoke test cloud được opt-in ở máy kiểm thử; OTP truyền bằng tham số chạy, không ghi vào source/repo. `google-services.json` đã được kiểm tra đúng project/package và đặt ở `android/app/`, được Git bỏ qua. Không đưa token, khóa quản trị, cấu hình máy, APK hoặc log thô vào commit bằng chứng. Không deploy Rules, sửa IAM, bật billing hay sửa/xóa nhóm có sẵn trong lần test; chỉ tạo nhóm demo nêu trên và hai tin thử.
 
-## Kiểm tra Android và phần đồng bộ
+## 6. Khai báo AI và review
 
-Đã chạy bản sau điều chỉnh từ `android/`:
-
-```powershell
-.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug --no-daemon --no-configuration-cache --no-watch-fs --max-workers=2 --console=plain
-```
-
-- Kết quả: **BUILD SUCCESSFUL**, APK debug được tạo; lint task thành công (không tuyên bố không còn warning).
-- **55 unit test đạt, 0 failure/error/skipped**: `GroupInputTest` 8, `GroupCreationCoordinatorTest` 14, `GroupMembershipTest` 9; các suite có sẵn 24. TV4 có 31 group test ở bản này, tăng 25 so với 6 group test ở commit trước.
-- Coordinator tests kiểm tra exact-two + thứ tự thêm, lỗi giữa chừng/retry chỉ pending, mất ACK tạo/thêm, khôi phục checkpoint, callback cũ/đổi phiên, giới hạn 20 người và checkpoint bất hợp lệ. Membership tests kiểm tra role/capacity/idempotence/owner-transfer và retry guard.
-- `supabase/functions/media-access/core.test.mjs` của TV1 đồng bộ vào nhánh: **7/7 đạt**; không nhận là test mới của TV4.
-- Chưa chạy instrumentation/UI trên thiết bị hoặc test Firebase dev thực tế cho bản sau sửa.
-
-## Việc còn lại
-
-- Chạy instrumentation/kiểm thử UI thật trên hai thiết bị, xoay/đổi tài khoản và khôi phục tiến độ; chưa có bằng chứng end-to-end cho phần này.
-- Phối hợp TV1/TV3 về test gửi đồng thời cũ còn lỗi; kiểm chứng guarded add recovery bằng Android SDK trên Emulator/dev, không chỉ JUnit và JavaScript. Không hạ quyền Rules để né lỗi.
-- Cần `android/app/google-services.json` đúng Firebase dev của nhóm để đăng nhập cloud. Không commit file cấu hình hoặc thông tin xác thực.
-- Supabase/Edge Function đã có phần avatar trong nhánh đồng bộ; phần chat media (ảnh/video/ghi âm/tệp), quyền upload/download và avatar nhóm chưa hoàn thành.
-- Chưa mở PR hoặc merge vào `develop` trong bước này.
-
-## Khai báo AI
-
-Có sử dụng Cherry Assistant / AI hỗ trợ triển khai code nhóm, tích hợp điều hướng, kiểm thử validation/điều phối tạo nhóm, kiểm tra build, chạy Emulator và ghi chú. Trác Quốc Khang cần hiểu và giải thích được mã trước khi review/merge/vấn đáp. Không nhận các test hoặc code TV1/TV2/TV3 đồng bộ vào nhánh là đóng góp mới của TV4.
+Có sử dụng Cherry Assistant / AI hỗ trợ code nhóm, điều hướng, test validation/coordinator/membership, kiểm tra build/lint, chạy Emulator, smoke test SDK và biên soạn bằng chứng. Trác Quốc Khang cần hiểu và giải thích được mã khi review/vấn đáp. Nhánh TV4 được cập nhật để nhóm review; việc đưa vào `develop` theo quy trình PR của nhóm.
