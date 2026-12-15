@@ -1,0 +1,2 @@
+[functions.media-access]
+verify_jwt = false
