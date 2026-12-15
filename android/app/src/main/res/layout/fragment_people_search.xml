@@ -31,7 +31,7 @@
             android:layout_marginTop="@dimen/spacing_small" android:layout_marginBottom="@dimen/spacing_medium"
             android:padding="@dimen/spacing_medium"
             android:id="@+id/result_card" android:visibility="gone">
-            <TextView android:id="@+id/avatar" android:layout_width="@dimen/avatar_profile_size"
+            <vn.edu.hcmute.group2.chatapp.ui.UserAvatarView android:padding="5dp" android:id="@+id/avatar" android:layout_width="@dimen/avatar_profile_size"
                 android:layout_height="@dimen/avatar_profile_size" android:layout_gravity="center_horizontal"
                 android:layout_marginTop="@dimen/spacing_medium" android:gravity="center"
                 android:importantForAccessibility="no" android:background="@drawable/bg_account_portrait"

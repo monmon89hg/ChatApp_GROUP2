@@ -16,10 +16,12 @@ import vn.edu.hcmute.group2.chatapp.R;
 import vn.edu.hcmute.group2.chatapp.databinding.FragmentProfileEditBinding;
 import vn.edu.hcmute.group2.chatapp.domain.AccountInput;
 import vn.edu.hcmute.group2.chatapp.ui.AccountUi;
+import vn.edu.hcmute.group2.chatapp.ui.UserAvatarView;
 
 public final class ProfileEditFragment extends Fragment {
     private FragmentProfileEditBinding binding;
     private ProfileViewModel model;
+    private UserAvatarView.State photoState;
     private final ActivityResultLauncher<PickVisualMediaRequest> pickPhoto = registerForActivityResult(
             new ActivityResultContracts.PickVisualMedia(), uri -> {
                 if (uri != null && model != null) {
@@ -35,6 +37,10 @@ public final class ProfileEditFragment extends Fragment {
         binding = FragmentProfileEditBinding.bind(view);
         binding.avatarFrame.setClipToOutline(true);
         model = new ViewModelProvider(this).get(ProfileViewModel.class);
+        binding.avatar.onState(state -> {
+            photoState = state;
+            if (binding != null) renderAvatarStatus();
+        });
         if (model.draft() != null) {
             binding.name.setText(model.draft());
         }
@@ -48,6 +54,7 @@ public final class ProfileEditFragment extends Fragment {
                 .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE).build()));
         binding.cancelAvatar.setOnClickListener(v -> model.discardAvatar());
         model.profile.observe(getViewLifecycleOwner(), profile -> {
+            binding.avatar.bind(profile);
             if (model.draft() == null) {
                 binding.name.setText(profile.getDisplayName());
             }
@@ -55,6 +62,7 @@ public final class ProfileEditFragment extends Fragment {
         });
         model.busy.observe(getViewLifecycleOwner(), busy -> {
             binding.progress.setVisibility(busy ? View.VISIBLE : View.GONE);
+            renderAvatarStatus();
             updateControls();
         });
         model.notice.observe(getViewLifecycleOwner(), message -> {
@@ -63,6 +71,7 @@ public final class ProfileEditFragment extends Fragment {
                     ? View.VISIBLE : View.GONE);
         });
         model.preview.observe(getViewLifecycleOwner(), preview -> {
+            binding.avatar.setVisibility(preview == null ? View.VISIBLE : View.INVISIBLE);
             binding.preview.setImageBitmap(preview == null ? null : preview.bitmap);
             binding.preview.setVisibility(preview == null ? View.GONE : View.VISIBLE);
             binding.cancelAvatar.setVisibility(preview == null ? View.GONE : View.VISIBLE);
@@ -128,8 +137,16 @@ public final class ProfileEditFragment extends Fragment {
     private void renderAvatarStatus() {
         Integer error = model.avatarNotice.getValue();
         boolean hasError = error != null && error != 0;
-        int message = hasError ? error : model.preview.getValue() == null ? 0
-                : model.hasAvatarStorage() ? R.string.profile_avatar_pending : R.string.profile_avatar_unavailable;
+        int message = hasError ? error : 0;
+        if (!hasError && model.preview.getValue() != null) {
+            message = !model.hasAvatarStorage() ? R.string.profile_avatar_unavailable
+                    : model.isBusy() ? R.string.profile_avatar_uploading : R.string.profile_avatar_pending;
+        } else if (!hasError && photoState == UserAvatarView.State.LOADING) {
+            message = R.string.profile_avatar_loading;
+        } else if (!hasError && photoState == UserAvatarView.State.FAILED) {
+            message = R.string.profile_avatar_download_failed;
+            hasError = true;
+        }
         AccountUi.notice(binding.avatarStatus, message, hasError);
     }
 

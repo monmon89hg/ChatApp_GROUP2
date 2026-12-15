@@ -58,6 +58,7 @@ android {
 dependencies {
     implementation(libs.activity.ktx)
     implementation(libs.appcompat)
+    implementation(libs.exifinterface)
     implementation(libs.constraintlayout)
     implementation(libs.material)
     implementation(platform(libs.firebase.bom))

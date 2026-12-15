@@ -61,7 +61,7 @@ public final class PeopleSearchFragment extends Fragment {
         if (state.profile != null) {
             String name = state.profile.getDisplayName();
             binding.resultName.setText(name);
-            binding.avatar.setText(AccountUi.initials(name));
+            binding.avatar.bind(state.profile);
             binding.details.setOnClickListener(v -> PeopleDetailFragment.open(this, state.profile.getUid()));
         }
     }

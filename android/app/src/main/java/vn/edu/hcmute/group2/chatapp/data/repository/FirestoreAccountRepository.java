@@ -133,11 +133,7 @@ public final class FirestoreAccountRepository implements AccountRepository {
         change.put("displayName", name);
         change.put("updatedAt", FieldValue.serverTimestamp());
         if (newAvatar != null) {
-            String pathPrefix = "users/" + uid + "/";
-            if (!"SUPABASE".equals(newAvatar.getProvider()) || !"avatars-private".equals(newAvatar.getBucket())
-                    || !newAvatar.getObjectPath().startsWith(pathPrefix)
-                    || !newAvatar.getObjectPath().substring(pathPrefix.length())
-                        .matches("[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")) {
+            if (!newAvatar.belongsToUser(uid)) {
                 return failure(ErrorCode.VALIDATION);
             }
             change.put("avatar", ProfileMapper.writeAvatar(newAvatar));
