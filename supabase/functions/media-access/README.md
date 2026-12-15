@@ -47,3 +47,8 @@ updates the cloud test profile before attempting to restore its original
 avatar. This changes `updatedAt`; a crash or network failure can prevent
 restoration, so run only with explicit approval and check the test profile
 afterwards. It skips by default during ordinary Android tests.
+
+The instrumentation argument `avatarRemoteCloudTest=true` explicitly selects
+the team's Supabase dev project instead. It uploads a small PNG there, changes
+the Firebase dev profile temporarily and restores it. The test PNG remains an
+unreferenced object after restoration and must be cleaned up separately.

@@ -20,6 +20,8 @@ import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.URI;
+import java.net.URL;
+import javax.net.ssl.HttpsURLConnection;
 import java.nio.charset.StandardCharsets;
 import android.util.Base64;
 import java.util.concurrent.TimeUnit;
@@ -29,12 +31,14 @@ import org.json.JSONObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-/** Opt-in integration smoke test: real dev Firebase session, local Supabase only. */
+/** Opt-in integration smoke test using a dev Firebase session and local or dev Storage. */
 @RunWith(AndroidJUnit4.class)
 public final class AvatarLocalAuthTest {
+    private boolean remote;
     @Test public void authenticatedUserCanRequestLocalAvatarUpload() throws Exception {
+        remote = "true".equals(InstrumentationRegistry.getArguments().getString("avatarRemoteCloudTest"));
         assumeTrue("Cloud integration test requires explicit opt-in",
-                "true".equals(InstrumentationRegistry.getArguments().getString("avatarLocalCloudTest")));
+                remote || "true".equals(InstrumentationRegistry.getArguments().getString("avatarLocalCloudTest")));
         assumeFalse("Requires the cloud debug build", BuildConfig.USE_LOCAL_EMULATORS);
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         ChatApplication application = (ChatApplication) context.getApplicationContext();
@@ -127,6 +131,33 @@ public final class AvatarLocalAuthTest {
     }
 
     private String request(String method, String target, String extraHeaders, byte[] body) throws Exception {
+        if (remote) {
+            HttpsURLConnection connection = (HttpsURLConnection) new URL(
+                    "https://noqbhunqqfjoqfoztitj.supabase.co" + target).openConnection();
+            connection.setRequestMethod(method);
+            connection.setConnectTimeout(10000);
+            connection.setReadTimeout(30000);
+            for (String header : extraHeaders.split("\r\n")) {
+                int separator = header.indexOf(": ");
+                if (separator > 0) connection.setRequestProperty(
+                        header.substring(0, separator), header.substring(separator + 2));
+            }
+            if (body.length > 0) {
+                connection.setDoOutput(true);
+                try (OutputStream output = connection.getOutputStream()) { output.write(body); }
+            }
+            int status = connection.getResponseCode();
+            InputStream input = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            if (input != null) {
+                try (InputStream closeable = input) {
+                    byte[] buffer = new byte[4096];
+                    for (int n; (n = closeable.read(buffer)) != -1; ) bytes.write(buffer, 0, n);
+                }
+            }
+            connection.disconnect();
+            return "HTTP/1.1 " + status + " \r\n\r\n" + bytes.toString("UTF-8");
+        }
         try (Socket socket = new Socket()) {
             socket.connect(new InetSocketAddress("10.0.2.2", 54321), 10000);
             socket.setSoTimeout(30000);
