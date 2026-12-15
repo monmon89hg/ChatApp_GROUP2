@@ -17,7 +17,7 @@ Phụ trách: Trác Quốc Khang (`qk236`). Nhánh: `feat/tv4-group-management`.
 - Đã điều chỉnh luồng tạo nhóm: `GroupCreationState` giữ ID trước request; `GroupCreationCoordinator` tạo đúng hai người rồi thêm những người còn lại tuần tự; checkpoint số người đã xác nhận và danh sách chưa thêm.
 - Lỗi giữa chừng giữ nhóm đã tạo; nút thử lại chỉ tiếp tục danh sách chưa xác nhận, không tạo nhóm mới. Có nút mở nhóm đang tồn tại, danh sách người chưa thêm và tiến độ; checkpoint lưu bằng `SavedStateHandle` qua xoay/khôi phục saved state. Không cam kết hàng đợi bền qua mọi trường hợp force-stop.
 - Repository có overload `createGroup(id, title, members)` để retry cùng ID. Khi nhóm đã tồn tại, kiểm tra đúng type/người tạo/chủ/tên và thành viên khởi tạo, không ghi đè timestamp, preview hoặc danh sách hiện tại.
-- `addMember` dùng transaction với snapshot membership bất biến. Retry tối đa 6 lượt chỉ khi có bằng chứng trạng thái thành viên trên server đã thay đổi, actor vẫn là chủ/thành viên và thao tác còn hợp lệ. Không lặp vô hạn hoặc né lỗi quyền thật.
+- `addMember` dùng transaction với snapshot membership bất biến. Retry tối đa 2 lượt (3 lần thử tổng cộng), khớp code Android và helper test JavaScript, chỉ khi có bằng chứng trạng thái thành viên trên server đã thay đổi, actor vẫn là chủ/thành viên và thao tác còn hợp lệ. Không lặp vô hạn hoặc né lỗi quyền thật.
 - Callback cũ/đổi phiên bị vô hiệu hóa; không chạy upload/UI bên trong callback transaction.
 - Client kiểm tra quyền không thay thế Firebase Security Rules.
 

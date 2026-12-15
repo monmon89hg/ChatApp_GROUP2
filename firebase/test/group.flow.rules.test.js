@@ -61,7 +61,7 @@ async function addOne(db, uid) {
         tx.update(ref, { memberIds: [...attemptedMembers, uid], updatedAt: serverTimestamp() });
       });
     } catch (error) {
-      if (attempt >= 6 || !attemptedMembers ||
+      if (attempt >= 2 || !attemptedMembers ||
           !['permission-denied', 'aborted'].includes(error.code)) throw error;
       const latest = await getDocFromServer(groupRef(db));
       if (!latest.exists() || latest.data().type !== 'GROUP' ||
