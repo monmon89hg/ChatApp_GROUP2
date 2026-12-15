@@ -159,7 +159,8 @@ Chỉ chủ danh bạ được đọc/thêm/xóa. `peerUid` phải tồn tại v
 
 ### 6.2. Hội thoại nhóm
 
-- ID `group_` + UUID v4 dạng chữ thường; tạo ban đầu 2–20 người, tính cả người tạo.
+- ID `group_` + UUID v4 dạng chữ thường; nhóm có tối đa 20 người. Ghi tạo ban đầu gồm đúng 2 người, tính cả chủ nhóm; thêm những người đã chọn còn lại lần lượt sau đó.
+- Tạo nhiều bước không phải một transaction duy nhất: nếu thêm người thất bại, giữ nhóm đã tạo, báo rõ người chưa thêm và cho phép thử lại mà không tạo nhóm trùng.
 - Chủ nhóm nằm trong `memberIds`. Mỗi lần thêm/xóa xử lý một thành viên để đơn giản hóa kiểm tra quyền và giới hạn đọc trong Rules.
 - Chủ nhóm được đổi tên/ảnh, thêm/xóa người khác và chuyển quyền cho thành viên hiện có.
 - Thành viên thường chỉ được tự rời nhóm; không được tự thêm mình vào nhóm khác.
@@ -413,7 +414,7 @@ public interface GroupRepository {
 Mỗi public interface nằm trong file Java cùng tên. Cả app đặt model và interface tại `vn.edu.hcmute.group2.chatapp.domain.model` và `vn.edu.hcmute.group2.chatapp.domain.repository`; implementation Firebase tại `data.repository`, mapper tại `data.mapper`, Room tại `data.local`. Đây là đường dẫn package tính từ package gốc `vn.edu.hcmute.group2.chatapp`.
 
 - `findUserByPhone` không tìm thấy trả Task lỗi `NOT_FOUND`, không trả UserProfile null.
-- `createGroup` nhận danh sách gồm cả UID chủ nhóm; loại UID trùng trước khi kiểm tra giới hạn. Hồ sơ chưa tồn tại gây `VALIDATION`.
+- `createGroup` tạo ban đầu với đúng hai UID gồm cả chủ nhóm; loại UID trùng và kiểm tra hồ sơ tồn tại. Để tạo nhóm có nhiều hơn hai người, client lần lượt gọi `addMember` cho các UID còn lại và xử lý kết quả từng bước.
 - `observeConversations` phát cửa sổ 30 hội thoại mới nhất, sắp `lastMessageAt DESC`; không quảng cáo đã tải hết danh sách. `observeMessages` phát cửa sổ 30 tin mới nhất, đã sắp ASC cho UI. Mỗi callback là snapshot cửa sổ hiện tại, không phải delta; ViewModel gộp theo ID với lịch sử đã tải.
 - `loadOlder` nhận cursor của tin cũ nhất đã có. Query lọc `sequence < beforeSequence`, sắp DESC, limit 30 rồi đảo ASC. Cursor không được dùng chéo conversationId. Trả trang rỗng, nextCursor null và hasMore false khi hết; khi nhận đủ 30 tin có thể cần thêm một request để xác định hết dữ liệu.
 - `sendText`/`sendMedia` trả Task thành công khi server xác nhận; mất mạng không được trả thành công giả. Lớp hàng đợi Room gọi Repository và cập nhật trạng thái tương ứng.
