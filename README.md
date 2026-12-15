@@ -85,7 +85,7 @@ flowchart LR
 | Kiến trúc và điều hướng | MVVM, ViewModel, Repository và Navigation là hướng dự kiến trước đó; chưa xác nhận chi tiết triển khai chung. |
 | Xác thực | Firebase Phone Auth dùng số điện thoại test theo hợp đồng v1. |
 | Database | Cloud Firestore theo [hợp đồng dữ liệu v1](docs/DATA_CONTRACTS.md). |
-| Lưu trữ ảnh/video/file | Chưa chốt dịch vụ phù hợp điều kiện miễn phí, không liên kết thanh toán. |
+| Ảnh đại diện người dùng | Supabase Storage với bucket riêng `avatars-private`. Edge Function `media-access` kiểm tra Firebase ID token và cấp URL có thời hạn. Ảnh nhóm và tệp đính kèm thuộc phần TV4. |
 | Cuộc gọi | Chỉ gọi thoại 1–1; chưa chốt SDK hoặc dịch vụ. Không làm gọi video. |
 | Giao diện chung | Đã có [bản đề xuất quy ước giao diện](docs/UI_GUIDELINES.md) về theme, màu sắc, thành phần và từng màn; cần cả nhóm review trước khi áp dụng. |
 | Môi trường và quy ước | Chưa chốt phiên bản SDK/JDK/Gradle, thư viện và quy tắc code chung. |
@@ -169,7 +169,11 @@ Trên macOS/Linux dùng `./gradlew` với cùng các đối số.
 .\gradlew.bat "-PchatappEmulator=false" "-PchatappTestPhones=+16505550101,+16505550102" :app:installDebug
 ```
 
-**Điểm nối bàn giao.** `ChatApplication.accounts()` cung cấp thao tác hồ sơ và danh bạ. Màn chi tiết chuyển `peerUid` sang `openDirect` của TV3 rồi mở chat theo `conversationId`. TV2 hỗ trợ sửa tên và xem trước ảnh. Khi chưa có `AvatarStorage` do TV1 và TV4 tích hợp, người dùng vẫn lưu được tên mà không ghi đè ảnh đại diện.
+**Điểm nối bàn giao.** `ChatApplication.accounts()` cung cấp thao tác hồ sơ và danh bạ. Màn chi tiết chuyển `peerUid` sang `openDirect` của TV3 rồi mở chat theo `conversationId`. Khi chỉ sửa tên, ứng dụng giữ nguyên ảnh đã lưu.
+
+**Đổi ảnh trên ChatApp dev.** Vào **Cá nhân → Sửa hồ sơ → Chọn ảnh**, chọn JPEG, PNG hoặc WebP tối đa 2 MiB, xem trước rồi nhấn **Lưu thay đổi**. Nếu tải lên thất bại, chọn lưu lại hoặc bỏ ảnh đang chọn. Khi tải ảnh về thất bại, màn Cá nhân hiển thị chữ cái thay thế và nút thử lại.
+
+Với Firebase `chatapp-group-2-dev`, ứng dụng dùng [hợp đồng media-access](supabase/functions/media-access/README.md) của TV1. Sau khi tải ảnh thành công, Firestore lưu `avatar` gồm `provider`, `bucket` và `objectPath`. Để hiển thị ảnh, ứng dụng gửi UID chủ hồ sơ và mã tệp để nhận URL tạm. Bộ nhớ đệm ảnh được xóa khi đổi tài khoản. **ChatApp Local** dùng Firebase Emulator, chỉ xem trước ảnh và lưu tên khi chạy thông thường.
 
 Xem [ảnh chụp, kịch bản demo và hướng dẫn kiểm thử TV2](docs/screenshots/tv2/README.md).
 
@@ -195,6 +199,7 @@ Xem [ảnh chụp, kịch bản demo và hướng dẫn kiểm thử TV2](docs/s
 
 Nhóm cam kết không sao chép mã nguồn, cấu trúc dữ liệu hoặc thiết kế API của nhóm khác. Thành viên merge mã nguồn có sử dụng AI cần giải thích được phần đó khi vấn đáp.
 
+- **TV2 · Ảnh đại diện.** Codex hỗ trợ tích hợp `media-access`, xử lý ảnh trên Android, viết và chạy kiểm thử. Xem [cách kiểm tra trên máy ảo và môi trường dev](docs/screenshots/tv2/README.md#kiểm-thử-lại).
 - **Phần đã dùng AI.** Đối chiếu rubric, lập 5 issue, biên tập README và hỗ trợ triển khai, kiểm thử phần TV2 gồm nền Android, OTP test, phiên, hồ sơ và danh bạ. Thành viên cập nhật khai báo tương ứng trong README hoặc báo cáo khi sử dụng AI cho công việc của mình.
 - **TV4 — kết quả tạo và chat nhóm đã kiểm chứng.** Có AI hỗ trợ module nhóm, điều hướng, test validation/coordinator/membership, build/lint và kiểm thử Firebase. Build/lint thành công, 55 unit test đạt, Rules nhóm 12/12 và flow test 6/6; smoke test SDK trên Firebase dev xác nhận nhóm 2 người, 2 tin TEXT và retry không trùng. Xem [báo cáo và phạm vi kiểm thử](docs/TV4_PROGRESS.md), [ảnh/kết quả test TV4](docs/screenshots/tv4/README.md). Smoke test dùng hai phiên Auth trên một máy ảo; regression 1–1 theo dõi riêng. Trác Quốc Khang cần hiểu và giải thích được mã khi review/vấn đáp.
 - **Nguồn logo.** [Bộ nhận diện thương hiệu chính thức của HCM-UTE](https://hcmute.edu.vn/gioi-thieu/bo-nhan-dien).

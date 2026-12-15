@@ -171,7 +171,7 @@ public class Tv2EmulatorFlowTest {
         }
     }
 
-    private static void signIn(ActivityScenario<MainActivity> scenario, ChatApplication app, String phone,
+    static void signIn(ActivityScenario<MainActivity> scenario, ChatApplication app, String phone,
                                boolean checkWrongOtp) throws Exception {
         awaitVisible(withId(R.id.request_code));
         onView(withId(R.id.phone)).perform(replaceText(phone));
@@ -221,7 +221,7 @@ public class Tv2EmulatorFlowTest {
     }
 
     // Espresso's timed down/up can turn into a long press on a busy software-rendered AVD.
-    private static ViewAction activate() {
+    static ViewAction activate() {
         return new ViewAction() {
             @Override public Matcher<View> getConstraints() { return allOf(isDisplayed(), isEnabled()); }
             @Override public String getDescription() { return "Activate a visible enabled control"; }
@@ -244,7 +244,7 @@ public class Tv2EmulatorFlowTest {
     }
 
     // Only enabled explicitly during an isolated Firebase Emulator demo. Never capture an entered code.
-    private static void screenshot(String name) {
+    static void screenshot(String name) {
         if (!BuildConfig.USE_LOCAL_EMULATORS
                 || !"true".equals(InstrumentationRegistry.getArguments().getString("tv2Screens"))) return;
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
@@ -260,11 +260,12 @@ public class Tv2EmulatorFlowTest {
         }
     }
 
-    private static void signOut(ChatApplication app) {
+    static void signOut(ChatApplication app) {
         onView(withId(R.id.profile)).perform(activate());
         awaitVisible(withId(R.id.logout));
         onView(withId(R.id.logout)).perform(activate());
-        onView(withId(android.R.id.button1)).perform(activate());
+        onView(withId(android.R.id.button1)).inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog())
+                .perform(activate());
         awaitVisible(withId(R.id.request_code));
         assertTrue(app.auth().getCurrentUser() == null);
     }
@@ -292,7 +293,7 @@ public class Tv2EmulatorFlowTest {
         }
     }
 
-    private static void awaitVisible(Matcher<View> matcher) {
+    static void awaitVisible(Matcher<View> matcher) {
         long stop = SystemClock.elapsedRealtime() + 25000;
         Throwable last = null;
         while (SystemClock.elapsedRealtime() < stop) {

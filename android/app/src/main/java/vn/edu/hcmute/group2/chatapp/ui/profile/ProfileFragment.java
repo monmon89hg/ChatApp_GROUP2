@@ -12,6 +12,7 @@ import vn.edu.hcmute.group2.chatapp.BuildConfig;
 import vn.edu.hcmute.group2.chatapp.R;
 import vn.edu.hcmute.group2.chatapp.databinding.FragmentProfileBinding;
 import vn.edu.hcmute.group2.chatapp.ui.AccountUi;
+import vn.edu.hcmute.group2.chatapp.ui.UserAvatarView;
 import vn.edu.hcmute.group2.chatapp.ui.auth.SessionViewModel;
 
 public final class ProfileFragment extends Fragment {
@@ -33,10 +34,22 @@ public final class ProfileFragment extends Fragment {
                 .setPositiveButton(R.string.session_logout, (dialog, which) -> new ViewModelProvider(requireActivity())
                         .get(SessionViewModel.class).signOut())
                 .show());
+        binding.retryPhoto.setOnClickListener(v -> {
+            binding.avatar.retry();
+            model.load();
+        });
+        binding.avatar.onState(state -> {
+            if (binding == null) return;
+            boolean failed = state == UserAvatarView.State.FAILED;
+            int message = failed ? R.string.profile_avatar_download_failed
+                    : state == UserAvatarView.State.LOADING ? R.string.profile_avatar_loading : 0;
+            AccountUi.notice(binding.photoStatus, message, failed);
+            binding.retryPhoto.setVisibility(failed ? View.VISIBLE : View.GONE);
+        });
         binding.version.setText(getString(R.string.profile_version, BuildConfig.VERSION_NAME));
         model.profile.observe(getViewLifecycleOwner(), profile -> {
             binding.profileCard.setVisibility(View.VISIBLE);
-            binding.avatar.setText(AccountUi.initials(profile.getDisplayName()));
+            binding.avatar.bind(profile);
             binding.avatar.setVisibility(View.VISIBLE);
             binding.name.setText(profile.getDisplayName());
             binding.edit.setVisibility(View.VISIBLE);

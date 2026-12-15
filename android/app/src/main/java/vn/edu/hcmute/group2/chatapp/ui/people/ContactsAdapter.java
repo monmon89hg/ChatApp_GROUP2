@@ -6,10 +6,10 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
+import java.util.Objects;
 import java.util.function.Consumer;
 import vn.edu.hcmute.group2.chatapp.databinding.ItemPeopleBinding;
 import vn.edu.hcmute.group2.chatapp.domain.model.UserProfile;
-import vn.edu.hcmute.group2.chatapp.ui.AccountUi;
 
 final class ContactsAdapter extends ListAdapter<UserProfile, ContactsAdapter.Holder> {
     private final Consumer<String> openContact;
@@ -23,7 +23,8 @@ final class ContactsAdapter extends ListAdapter<UserProfile, ContactsAdapter.Hol
 
             @Override
             public boolean areContentsTheSame(@NonNull UserProfile old, @NonNull UserProfile next) {
-                return old.getDisplayName().equals(next.getDisplayName());
+                return old.getDisplayName().equals(next.getDisplayName())
+                        && Objects.equals(old.getAvatar(), next.getAvatar());
             }
         });
         this.openContact = openContact;
@@ -39,7 +40,7 @@ final class ContactsAdapter extends ListAdapter<UserProfile, ContactsAdapter.Hol
     public void onBindViewHolder(@NonNull Holder holder, int position) {
         UserProfile contact = getItem(position);
         holder.item.name.setText(contact.getDisplayName());
-        holder.item.avatar.setText(AccountUi.initials(contact.getDisplayName()));
+        holder.item.avatar.bind(contact);
         holder.item.getRoot().setOnClickListener(v -> openContact.accept(contact.getUid()));
     }
 
