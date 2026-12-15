@@ -8,7 +8,7 @@
     android:paddingHorizontal="@dimen/spacing_medium"
     android:paddingVertical="12dp">
 
-    <TextView
+    <vn.edu.hcmute.group2.chatapp.ui.UserAvatarView
         android:id="@+id/avatar"
         android:layout_width="@dimen/avatar_conversation_size"
         android:layout_height="@dimen/avatar_conversation_size"

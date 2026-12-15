@@ -1,25 +1,20 @@
 package vn.edu.hcmute.group2.chatapp.ui.profile;
 
 import android.app.Application;
-import android.content.ContentResolver;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.net.Uri;
-import androidx.annotation.Nullable;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.SavedStateHandle;
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.auth.FirebaseUser;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import vn.edu.hcmute.group2.chatapp.ChatApplication;
 import vn.edu.hcmute.group2.chatapp.R;
+import vn.edu.hcmute.group2.chatapp.data.avatar.AvatarImages;
 import vn.edu.hcmute.group2.chatapp.domain.AccountInput;
 import vn.edu.hcmute.group2.chatapp.domain.model.AvatarRef;
 import vn.edu.hcmute.group2.chatapp.domain.model.UserProfile;
@@ -88,6 +83,7 @@ public final class ProfileViewModel extends AndroidViewModel {
     }
 
     boolean canSave(String draft) {
+        if (!sameSession()) return false;
         UserProfile original = profile.getValue();
         if (original == null || isBusy()) return false;
         try {
@@ -103,19 +99,18 @@ public final class ProfileViewModel extends AndroidViewModel {
     boolean isBusy() { return Boolean.TRUE.equals(busy.getValue()); }
 
     void chooseAvatar(Uri uri) {
-        if (isBusy()) {
+        if (!sameSession() || isBusy()) {
             return;
         }
+        discardAvatar();
         busy.setValue(true);
-        avatarNotice.setValue(0);
-        Tasks.call(imageIo, () -> decodePreview(app.getContentResolver(), uri))
+        Tasks.call(imageIo, () -> AvatarImages.preview(app.getContentResolver(), uri))
                 .addOnCompleteListener(task -> {
                     if (!sameSession()) {
                         return;
                     }
                     busy.setValue(false);
                     if (task.isSuccessful() && task.getResult() != null) {
-                        uploadedAvatar = null;
                         preview.setValue(new AvatarPreview(uri, task.getResult()));
                     } else {
                         avatarNotice.setValue(R.string.profile_avatar_invalid);
@@ -138,8 +133,9 @@ public final class ProfileViewModel extends AndroidViewModel {
         AvatarPreview selected = preview.getValue();
         AvatarStorage storage = app.avatarStorage();
         // A local preview must never prevent the user saving their display name.
-        Task<AvatarRef> upload = storage != null && selected != null && uploadedAvatar == null
-                ? storage.uploadUserAvatar(selected.uri) : Tasks.forResult(uploadedAvatar);
+        boolean uploading = storage != null && selected != null && uploadedAvatar == null;
+        avatarNotice.setValue(0);
+        Task<AvatarRef> upload = uploading ? storage.uploadUserAvatar(selected.uri) : Tasks.forResult(uploadedAvatar);
         upload.onSuccessTask(avatar -> {
             if (!sameSession()) {
                 return Tasks.forException(new IllegalStateException("Session ended"));
@@ -153,6 +149,8 @@ public final class ProfileViewModel extends AndroidViewModel {
             busy.setValue(false);
             if (task.isSuccessful()) {
                 savedSuccessfully.setValue(true);
+            } else if (uploading && !upload.isSuccessful()) {
+                avatarNotice.setValue(R.string.profile_avatar_upload_failed);
             } else {
                 notice.setValue(AccountUi.errorText(task.getException()));
             }
@@ -166,44 +164,6 @@ public final class ProfileViewModel extends AndroidViewModel {
     private boolean sameSession() {
         FirebaseUser user = currentUser();
         return !cleared && user != null && user.getUid().equals(owner);
-    }
-
-    @Nullable
-    private static Bitmap decodePreview(ContentResolver resolver, Uri uri) throws IOException {
-        if (!ContentResolver.SCHEME_CONTENT.equals(uri.getScheme()) || !allowedType(resolver.getType(uri))) {
-            return null;
-        }
-        try (InputStream stream = resolver.openInputStream(uri)) {
-            if (stream == null) {
-                return null;
-            }
-            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-            byte[] buffer = new byte[8192];
-            int length;
-            while ((length = stream.read(buffer)) != -1) {
-                if (bytes.size() + length > AccountInput.AVATAR_LIMIT_BYTES) {
-                    return null;
-                }
-                bytes.write(buffer, 0, length);
-            }
-            byte[] data = bytes.toByteArray();
-            BitmapFactory.Options bounds = new BitmapFactory.Options();
-            bounds.inJustDecodeBounds = true;
-            BitmapFactory.decodeByteArray(data, 0, data.length, bounds);
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0 || !allowedType(bounds.outMimeType)) {
-                return null;
-            }
-            BitmapFactory.Options options = new BitmapFactory.Options();
-            options.inSampleSize = 1;
-            while (Math.max(bounds.outWidth, bounds.outHeight) / options.inSampleSize > 384) {
-                options.inSampleSize *= 2;
-            }
-            return BitmapFactory.decodeByteArray(data, 0, data.length, options);
-        }
-    }
-
-    private static boolean allowedType(@Nullable String mime) {
-        return "image/jpeg".equals(mime) || "image/png".equals(mime) || "image/webp".equals(mime);
     }
 
     @Override

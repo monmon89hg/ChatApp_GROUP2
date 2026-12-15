@@ -52,7 +52,7 @@ public final class ConversationListAdapter
         void bind(ChatListViewModel.ConversationRow row, Listener listener) {
             Context context = binding.getRoot().getContext();
             binding.title.setText(row.title);
-            binding.avatar.setText(row.conversation.getType() == ConversationType.GROUP
+            binding.avatar.bind(row.peer, row.conversation.getType() == ConversationType.GROUP
                     ? "G"
                     : AccountUi.initials(row.title));
             binding.time.setText(ChatTimeFormat.formatConversationTime(
@@ -98,6 +98,8 @@ public final class ConversationListAdapter
                     MessagePreview oldP = oldItem.conversation.getLastMessage();
                     MessagePreview newP = newItem.conversation.getLastMessage();
                     return Objects.equals(oldItem.title, newItem.title)
+                            && Objects.equals(oldItem.peer == null ? null : oldItem.peer.getAvatar(),
+                                              newItem.peer == null ? null : newItem.peer.getAvatar())
                             && Objects.equals(oldItem.senderName, newItem.senderName)
                             && oldItem.lastFromSelf == newItem.lastFromSelf
                             && oldItem.conversation.getLastMessageAtMs() == newItem.conversation.getLastMessageAtMs()

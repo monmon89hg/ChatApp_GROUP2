@@ -107,6 +107,10 @@
     <string name="profile_default_name">Member</string>
     <string name="profile_edit">Edit profile</string>
     <string name="profile_change_avatar">Choose image</string>
+    <string name="profile_avatar_loading">Loading profile photo…</string>
+    <string name="profile_avatar_download_failed">Could not load the profile photo.</string>
+    <string name="profile_avatar_uploading">Uploading new photo…</string>
+    <string name="profile_avatar_upload_failed">Could not upload the photo. Tap Save to retry or choose another image.</string>
     <string name="profile_avatar_pending">New photo not saved</string>
     <string name="profile_avatar_unavailable">Preview only. Saving updates your display name only.</string>
     <string name="profile_avatar_invalid">Choose a JPEG, PNG or WebP image of up to 2 MiB.</string>

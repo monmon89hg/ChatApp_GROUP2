@@ -20,7 +20,7 @@
             <FrameLayout android:id="@+id/avatar_frame" android:layout_width="@dimen/avatar_profile_size"
                 android:layout_height="@dimen/avatar_profile_size" android:layout_gravity="center_horizontal"
                 android:layout_marginTop="@dimen/spacing_medium" android:background="@drawable/bg_chat_avatar">
-                <TextView android:id="@+id/avatar" android:layout_width="match_parent"
+                <vn.edu.hcmute.group2.chatapp.ui.UserAvatarView android:id="@+id/avatar" android:layout_width="match_parent"
                     android:layout_height="match_parent" android:gravity="center"
                     android:importantForAccessibility="no" android:textSize="32sp"
                     android:textColor="@color/chat_primary" android:textStyle="bold" />

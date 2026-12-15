@@ -107,6 +107,10 @@
     <string name="profile_default_name">Thành viên</string>
     <string name="profile_edit">Sửa hồ sơ</string>
     <string name="profile_change_avatar">Chọn ảnh</string>
+    <string name="profile_avatar_loading">Đang tải ảnh đại diện…</string>
+    <string name="profile_avatar_download_failed">Không tải được ảnh đại diện.</string>
+    <string name="profile_avatar_uploading">Đang tải ảnh mới lên…</string>
+    <string name="profile_avatar_upload_failed">Không tải ảnh lên được. Nhấn Lưu để thử lại hoặc chọn ảnh khác.</string>
     <string name="profile_avatar_pending">Ảnh mới chưa lưu</string>
     <string name="profile_avatar_unavailable">Ảnh chỉ để xem trước. Khi lưu, chỉ tên hiển thị được cập nhật.</string>
     <string name="profile_avatar_invalid">Chọn ảnh JPEG, PNG hoặc WebP không quá 2 MiB.</string>

@@ -71,7 +71,7 @@ public final class PeopleDetailFragment extends Fragment {
         binding.add.setText(state.added ? R.string.people_added : R.string.people_add_contact);
         if (state.profile != null) {
             binding.name.setText(state.profile.getDisplayName());
-            binding.avatar.setText(AccountUi.initials(state.profile.getDisplayName()));
+            binding.avatar.bind(state.profile);
         }
         AccountUi.notice(binding.status, state.added && !state.error ? 0 : state.message, state.error);
     }

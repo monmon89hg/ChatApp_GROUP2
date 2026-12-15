@@ -8,6 +8,7 @@ import com.google.firebase.FirebaseOptions;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
+import vn.edu.hcmute.group2.chatapp.data.avatar.SupabaseAvatarStorage;
 import vn.edu.hcmute.group2.chatapp.data.local.ChatDatabase;
 import vn.edu.hcmute.group2.chatapp.data.local.OutboxManager;
 import vn.edu.hcmute.group2.chatapp.data.repository.FirestoreAccountRepository;
@@ -51,6 +52,10 @@ public final class ChatApplication extends Application {
             auth.useEmulator("10.0.2.2", 19099);
             auth.getFirebaseAuthSettings().setAppVerificationDisabledForTesting(true);
             firestore.useEmulator("10.0.2.2", 18080);
+        }
+        // Only the team's Firebase project may issue credentials for this dev endpoint.
+        if (!BuildConfig.USE_LOCAL_EMULATORS && "chatapp-group-2-dev".equals(app.getOptions().getProjectId())) {
+            registerAvatarStorage(new SupabaseAvatarStorage(getContentResolver(), auth));
         }
         accounts = new FirestoreAccountRepository(auth, firestore);
         chatRepository = new FirestoreChatRepository(auth, firestore);
