@@ -26,18 +26,38 @@ public final class GroupInput {
     }
 
     public static void requireUid(String uid) {
-        if (!ChatInput.isValidDocId(uid) || !uid.equals(uid.trim()))
+        if (!ChatInput.isValidDocId(uid) || !uid.equals(uid.trim()) || uid.length() > 128)
             throw new IllegalArgumentException("Invalid UID");
     }
 
+    /** Exact-two repository creation input, after deduplication. Never truncates silently. */
     public static List<String> initialMembers(String owner, List<String> input) {
+        List<String> members = selectedMembers(owner, input);
+        if (members.size() != 2) throw new IllegalArgumentException("Creation requires exactly two UIDs");
+        return members;
+    }
+
+    /** Full UI selection, preserving the selected peers' order and placing owner first. */
+    public static List<String> selectedMembers(String owner, List<String> input) {
         requireUid(owner);
         if (input == null) throw new IllegalArgumentException("Missing members");
         LinkedHashSet<String> unique = new LinkedHashSet<>();
         for (String uid : input) { requireUid(uid); unique.add(uid); }
         if (!unique.contains(owner) || unique.size() < 2 || unique.size() > MAX_MEMBERS)
             throw new IllegalArgumentException("Group requires owner and 2..20 unique members");
-        return new ArrayList<>(unique);
+        unique.remove(owner);
+        List<String> members = new ArrayList<>(); members.add(owner); members.addAll(unique);
+        return members;
+    }
+
+    /** Conservative same-request recovery; allow subsequently appended members, never overwrite. */
+    public static boolean matchesCreatedGroup(String type, String createdBy, String ownerId,
+            String existingTitle, List<String> existingMembers, String actor, String title,
+            List<String> initialMembers) {
+        return "GROUP".equals(type) && actor.equals(createdBy) && actor.equals(ownerId)
+                && title.equals(existingTitle) && existingMembers != null
+                && existingMembers.size() >= 2 && existingMembers.size() <= MAX_MEMBERS
+                && initialMembers.equals(existingMembers.subList(0, 2));
     }
 
     public static String newId() {

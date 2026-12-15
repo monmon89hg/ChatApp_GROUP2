@@ -9,7 +9,6 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -20,6 +19,8 @@ import vn.edu.hcmute.group2.chatapp.ChatApplication;
 import vn.edu.hcmute.group2.chatapp.R;
 import vn.edu.hcmute.group2.chatapp.data.repository.FirestoreGroupRepository;
 import vn.edu.hcmute.group2.chatapp.domain.GroupInput;
+import vn.edu.hcmute.group2.chatapp.domain.GroupCreationState;
+import vn.edu.hcmute.group2.chatapp.domain.GroupCreationCoordinator;
 import vn.edu.hcmute.group2.chatapp.domain.model.*;
 import vn.edu.hcmute.group2.chatapp.domain.repository.*;
 import vn.edu.hcmute.group2.chatapp.ui.AccountUi;
@@ -33,7 +34,9 @@ public final class GroupViewModel extends AndroidViewModel {
     Conversation group;
     boolean busy, loading, accessLost, left;
     int error, notice;
-    String createdId;
+    String createdId; // Explicit open event only; no navigation on partial creation.
+    GroupCreationState creation;
+    private GroupCreationCoordinator coordinator;
     private final SavedStateHandle saved;
     private final FirebaseAuth auth;
     private final AccountRepository accounts;
@@ -55,15 +58,18 @@ public final class GroupViewModel extends AndroidViewModel {
                 FirebaseFirestore.getInstance(auth.getApp()));
         String savedActor = saved.get("groupActor");
         if (savedActor != null && !Objects.equals(savedActor, actor)) {
-            saved.remove("groupTitle"); saved.remove("groupSelected");
+            saved.remove("groupTitle"); saved.remove("groupSelected"); clearCreation();
         }
         saved.set("groupActor", actor);
         ArrayList<String> restored = saved.get("groupSelected");
         if (restored != null) selected.addAll(restored);
+        restoreCreation();
         authListener = firebaseAuth -> {
             if (!Objects.equals(actor, currentUid())) {
                 generation++;
                 if (subscription != null) { subscription.close(); subscription = null; }
+                if (coordinator != null) coordinator.cancel();
+                coordinator = null; creation = null; clearCreation();
                 group = null; contacts.clear(); names.clear(); selected.clear();
                 saved.remove("groupTitle"); saved.remove("groupSelected");
                 busy = false; loading = false; createdId = null;
@@ -83,16 +89,23 @@ public final class GroupViewModel extends AndroidViewModel {
         if (id != null) observe();
     }
     String title() { String title = saved.get("groupTitle"); return title == null ? "" : title; }
-    void titleChanged(String title) { saved.set("groupTitle", title); }
+    void titleChanged(String title) { if (creation == null) saved.set("groupTitle", title); }
     void select(String uid, boolean checked) {
+        if (creation != null || busy || !sameSession()) return;
+        try { GroupInput.requireUid(uid); } catch (IllegalArgumentException e) { return; }
+        if (uid.equals(actor) || (checked && !selected.contains(uid)
+                && selected.size() >= GroupInput.MAX_MEMBERS - 1)) return;
         if (checked) selected.add(uid); else selected.remove(uid);
-        saved.set("groupSelected", new ArrayList<>(selected));
-        emit();
+        saved.set("groupSelected", new ArrayList<>(selected)); emit();
     }
     boolean owner() { return group != null && Objects.equals(actor, group.getOwnerId()); }
     String actor() { return actor; }
     String name(String uid) { return names.getOrDefault(uid, uid); }
-    void retry() { if (!busy && sameSession()) { error = 0; loadContacts(); if (id != null) observe(); } }
+    void retry() {
+        if (busy || !sameSession()) return;
+        if (creation != null && !creation.isComplete()) { create(); return; }
+        error = 0; loadContacts(); if (id != null) observe();
+    }
     private void loadContacts() {
         if (loading) return;
         loading = true; emit(); final int token = generation;
@@ -142,16 +155,80 @@ public final class GroupViewModel extends AndroidViewModel {
         });
     }
     void create() {
-        if (!begin()) return;
-        List<String> members = new ArrayList<>(); members.add(actor); members.addAll(selected);
+        if (busy || groups == null || !sameSession() || (creation != null && creation.isComplete())) return;
+        error = 0; notice = 0;
+        if (creation == null) {
+            List<String> members = new ArrayList<>(); members.add(actor); members.addAll(selected);
+            try { creation = GroupCreationState.start(GroupInput.newId(), actor, title(), members); }
+            catch (IllegalArgumentException e) { error = R.string.common_invalid_input; emit(); return; }
+        }
+        if (coordinator == null) configureCoordinator();
+        coordinator.resume();
+    }
+    void openCreated() {
+        if (!busy && sameSession() && creation != null && creation.isCreated()) {
+            createdId = creation.getId(); emit();
+        }
+    }
+    private void configureCoordinator() {
         final int token = generation;
-        groups.createGroup(title(), members).addOnCompleteListener(done -> {
-            if (!validCallback(token)) return;
-            busy = false;
-            if (done.isSuccessful()) createdId = done.getResult();
-            else error = AccountUi.errorText(done.getException());
-            emit();
+        coordinator = new GroupCreationCoordinator(creation, new GroupCreationCoordinator.Backend() {
+            @Override public void create(String stableId, String title, List<String> members,
+                    GroupCreationCoordinator.Result<String> result) {
+                if (!validCallback(token)) return;
+                groups.createGroup(stableId, title, members).addOnCompleteListener(done -> {
+                    if (!validCallback(token)) return;
+                    if (done.isSuccessful()) result.success(done.getResult());
+                    else result.failure(done.getException());
+                });
+            }
+            @Override public void add(String stableId, String peer,
+                    GroupCreationCoordinator.Result<Void> result) {
+                if (!validCallback(token)) return;
+                groups.addMember(stableId, peer).addOnCompleteListener(done -> {
+                    if (!validCallback(token)) return;
+                    if (done.isSuccessful()) result.success(null);
+                    else result.failure(done.getException());
+                });
+            }
+        }, new GroupCreationCoordinator.Listener() {
+            @Override public void changed(GroupCreationState state, boolean running) {
+                if (!validCallback(token)) return;
+                creation = state; busy = running;
+                persistCreation(); emit();
+            }
+            @Override public void failed(Exception failure) {
+                if (!validCallback(token)) return;
+                error = AccountUi.errorText(failure); emit();
+            }
         });
+    }
+    private void persistCreation() {
+        saved.set("groupCreationId", creation.getId());
+        saved.set("groupCreationOwner", creation.getOwner());
+        saved.set("groupCreationTitle", creation.getTitle());
+        saved.set("groupCreationMembers", new ArrayList<>(creation.getMembers()));
+        saved.set("groupCreationCreated", creation.isCreated());
+        saved.set("groupCreationPending", new ArrayList<>(creation.getPending()));
+    }
+    private void restoreCreation() {
+        String stableId = saved.get("groupCreationId");
+        if (stableId == null) return;
+        try {
+            String owner = saved.get("groupCreationOwner");
+            if (!Objects.equals(owner, actor)) throw new IllegalArgumentException("Changed session");
+            creation = GroupCreationState.restore(stableId, owner, saved.get("groupCreationTitle"),
+                    saved.get("groupCreationMembers"), Boolean.TRUE.equals(saved.get("groupCreationCreated")),
+                    saved.get("groupCreationPending"));
+            saved.set("groupTitle", creation.getTitle());
+            // Interrupted work stays pending until explicit retry, using the same ID.
+        } catch (IllegalArgumentException e) {
+            clearCreation(); error = R.string.common_invalid_input;
+        }
+    }
+    private void clearCreation() {
+        for (String key : new String[] {"groupCreationId", "groupCreationOwner", "groupCreationTitle",
+                "groupCreationMembers", "groupCreationCreated", "groupCreationPending"}) saved.remove(key);
     }
     void rename() { run(() -> groups.renameGroup(id, title()), false); }
     void add(String peer) { run(() -> groups.addMember(id, peer), false); }
@@ -183,6 +260,7 @@ public final class GroupViewModel extends AndroidViewModel {
     private void emit() { changes.setValue(changes.getValue() == null ? 1 : changes.getValue() + 1); }
     @Override protected void onCleared() {
         cleared = true; generation++;
+        if (coordinator != null) coordinator.cancel();
         if (subscription != null) subscription.close();
         if (auth != null) auth.removeAuthStateListener(authListener);
         super.onCleared();

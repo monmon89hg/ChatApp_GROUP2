@@ -22,5 +22,14 @@
     <string name="group_left">You left the group</string>
     <string name="group_no_candidates">No eligible contacts loaded. Add a contact in People, then retry.</string>
     <string name="group_contacts_empty">No contacts loaded. Add a contact in People, then retry. Select at least one other person.</string>
-    <string name="group_backend_notice">Group operations require server Rules and permission tests. The Rules included in this project currently deny group writes; client validation does not provide server security.</string>
+    <string name="group_retry_pending">Retry unconfirmed steps</string>
+    <string name="group_open_created">Open created group</string>
+    <string name="group_open_partial_confirm">Some people are not confirmed as added. Open the existing group? You can return to this screen to retry the pending additions.</string>
+    <string name="group_creation_unconfirmed">Request %1$s has not been confirmed by the server. Retry uses the same group ID, not a new request. %2$d/%3$d people confirmed.</string>
+    <string name="group_creation_partial">Group %1$s exists, but additions are incomplete: %2$d/%3$d confirmed. Pending people are listed below; retry only processes unconfirmed steps.</string>
+    <string name="group_creation_complete">Group %1$s created with all %2$d/%3$d people confirmed. You can open the group.</string>
+    <string name="group_creation_creating">Creating with you and the first selected person…</string>
+    <string name="group_creation_adding">Adding the remaining people one at a time…</string>
+    <string name="group_creation_member_added">%1$s · Confirmed</string>
+    <string name="group_creation_member_pending">%1$s · Addition not confirmed</string>
 </resources>

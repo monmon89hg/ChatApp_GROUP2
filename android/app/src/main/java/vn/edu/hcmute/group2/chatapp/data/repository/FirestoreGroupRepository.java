@@ -12,6 +12,7 @@ import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.firestore.Source;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,7 +22,7 @@ import vn.edu.hcmute.group2.chatapp.domain.GroupInput;
 import vn.edu.hcmute.group2.chatapp.domain.model.*;
 import vn.edu.hcmute.group2.chatapp.domain.repository.*;
 
-/** TV4 group operations. Existing Rules currently DENY group writes; do not weaken them. */
+/** TV4 group operations matching the v1 exact-two create / one-member update Rules. */
 public final class FirestoreGroupRepository implements GroupRepository {
     private final FirebaseAuth auth;
     private final FirebaseFirestore db;
@@ -33,21 +34,33 @@ public final class FirestoreGroupRepository implements GroupRepository {
     }
 
     @Override public Task<String> createGroup(String rawTitle, List<String> memberIds) {
+        return createGroup(GroupInput.newId(), rawTitle, memberIds);
+    }
+
+    @Override public Task<String> createGroup(String id, String rawTitle, List<String> memberIds) {
         String uid = uid();
         if (uid == null) return failure(ErrorCode.UNAUTHENTICATED);
+        if (!GroupInput.validId(id)) return failure(ErrorCode.VALIDATION);
         final String title;
         final List<String> members;
         try {
             title = GroupInput.title(rawTitle);
             members = GroupInput.initialMembers(uid, memberIds);
         } catch (IllegalArgumentException e) { return failure(ErrorCode.VALIDATION); }
-        // Generated once outside the retryable callback.
-        String id = GroupInput.newId();
+        // Caller persists the ID before this call; the retryable transaction has no UI side effects.
         DocumentReference ref = db.collection("conversations").document(id);
         return scoped(uid, transaction(tx -> {
             requireSession(uid);
             DocumentSnapshot existing = tx.get(ref);
-            if (existing.exists()) throw new AppException(ErrorCode.CONFLICT);
+            if (existing.exists()) {
+                Conversation group = ChatMapper.conversationFromDocument(existing);
+                if (!GroupInput.matchesCreatedGroup(group.getType().name(), group.getCreatedBy(),
+                        group.getOwnerId(), group.getTitle(), group.getMemberIds(), uid, title, members))
+                    throw new AppException(ErrorCode.CONFLICT);
+                new GroupMembership(group.getOwnerId(), group.getMemberIds()).requireOwner(uid);
+                requireSession(uid);
+                return id; // ACK-lost recovery: no timestamps or creation fields are rewritten.
+            }
             // Every read precedes every write. Existing public profiles are required.
             for (String member : members) {
                 if (!tx.get(db.collection("users").document(member)).exists())
@@ -95,6 +108,104 @@ public final class FirestoreGroupRepository implements GroupRepository {
             catch (IllegalArgumentException e) { return failure(ErrorCode.VALIDATION); }
         }
         DocumentReference ref = db.collection("conversations").document(id);
+        if (op == Operation.ADD) {
+            // Capture immutable preflight state outside the retryable transaction. This is also
+            // the evidence needed to distinguish a concurrent membership edit from a true deny.
+            return scoped(actor, readOwnerMembership(ref, actor).continueWithTask(before -> {
+                requireSession(actor);
+                if (!before.isSuccessful()) throw wrap(before.getException());
+                return addWithContentionRecovery(ref, peer, actor, before.getResult(), 0);
+            }));
+        }
+        return changeOnce(ref, peer, op, title, actor);
+    }
+
+    private Task<GroupMembership> readOwnerMembership(DocumentReference ref, String actor) {
+        return ref.get(Source.SERVER).continueWith(done -> {
+            requireSession(actor);
+            if (!done.isSuccessful()) throw wrap(done.getException());
+            DocumentSnapshot doc = done.getResult();
+            if (doc == null || !doc.exists()) throw new AppException(ErrorCode.NOT_FOUND);
+            Conversation group = ChatMapper.conversationFromDocument(doc);
+            if (group.getType() != ConversationType.GROUP) throw new AppException(ErrorCode.VALIDATION);
+            final GroupMembership membership;
+            try { membership = new GroupMembership(group.getOwnerId(), group.getMemberIds()); }
+            catch (IllegalArgumentException e) { throw new AppException(ErrorCode.CONFLICT, e); }
+            membership.requireOwner(actor);
+            return membership;
+        });
+    }
+
+    private Task<Void> addWithContentionRecovery(DocumentReference ref, String peer, String actor,
+            GroupMembership observed, int retries) {
+        return addAttempt(ref, peer, actor, observed).continueWithTask(done -> {
+            requireSession(actor);
+            if (done.isSuccessful()) {
+                AddAttempt result = done.getResult();
+                if (result.applied) return Tasks.<Void>forResult(null);
+                if (retries >= GroupMembership.MAX_ADD_CONTENTION_RETRIES)
+                    return Tasks.<Void>forException(new AppException(ErrorCode.CONFLICT));
+                // The transaction observed a different membership and deliberately did not write.
+                return addWithContentionRecovery(ref, peer, actor, result.membership, retries + 1);
+            }
+            AppException failure = wrap(done.getException());
+            ErrorCode code = failure.getError().getCode();
+            if ((code != ErrorCode.PERMISSION_DENIED && code != ErrorCode.CONFLICT)
+                    || retries >= GroupMembership.MAX_ADD_CONTENTION_RETRIES)
+                return Tasks.<Void>forException(failure);
+            // No cache-based recovery, no UID switch, and no blind retry of permission errors.
+            return readOwnerMembership(ref, actor).continueWithTask(fresh -> {
+                requireSession(actor);
+                if (!fresh.isSuccessful()) throw wrap(fresh.getException());
+                GroupMembership latest = fresh.getResult();
+                if (!GroupMembership.canRetryAddAfterContention(code, retries,
+                        observed.getMemberIds(), latest, actor, peer))
+                    return Tasks.<Void>forException(failure);
+                // The next transaction revalidates owner, capacity and the peer's profile,
+                // including when another writer already added the same peer (idempotent no-op).
+                return addWithContentionRecovery(ref, peer, actor, latest, retries + 1);
+            });
+        });
+    }
+
+    private static final class AddAttempt {
+        final boolean applied;
+        final GroupMembership membership;
+        AddAttempt(boolean applied, GroupMembership membership) {
+            this.applied = applied; this.membership = membership;
+        }
+    }
+
+    private Task<AddAttempt> addAttempt(DocumentReference ref, String peer, String actor,
+            GroupMembership observed) {
+        return scoped(actor, transaction(tx -> {
+            requireSession(actor);
+            DocumentSnapshot doc = tx.get(ref);
+            if (!doc.exists()) throw new AppException(ErrorCode.NOT_FOUND);
+            Conversation group = ChatMapper.conversationFromDocument(doc);
+            if (group.getType() != ConversationType.GROUP) throw new AppException(ErrorCode.VALIDATION);
+            final GroupMembership before;
+            try { before = new GroupMembership(group.getOwnerId(), group.getMemberIds()); }
+            catch (IllegalArgumentException e) { throw new AppException(ErrorCode.CONFLICT, e); }
+            GroupMembership after = before.add(actor, peer); // Owner, UID and capacity validation.
+            if (after == before) return new AddAttempt(true, before);
+            if (!before.getMemberIds().equals(observed.getMemberIds()))
+                return new AddAttempt(false, before);
+            // Any write now uses exactly the immutable snapshot supplied to the retry guard.
+            // Return values, not mutable captures, communicate a no-write refresh to the caller.
+            if (!tx.get(db.collection("users").document(peer)).exists())
+                throw new AppException(ErrorCode.VALIDATION);
+            Map<String, Object> updates = new HashMap<>();
+            updates.put("memberIds", after.getMemberIds());
+            updates.put("updatedAt", FieldValue.serverTimestamp());
+            requireSession(actor);
+            tx.update(ref, updates);
+            return new AddAttempt(true, after);
+        }));
+    }
+
+    private Task<Void> changeOnce(DocumentReference ref, String peer, Operation op, String title,
+            String actor) {
         return scoped(actor, transaction(tx -> {
             requireSession(actor);
             DocumentSnapshot doc = tx.get(ref);
@@ -113,13 +224,7 @@ public final class FirestoreGroupRepository implements GroupRepository {
                     updates.put("title", title);
                     break;
                 case ADD:
-                    before.requireOwner(actor);
-                    after = before.add(actor, peer);
-                    if (after == before) return null;
-                    if (!tx.get(db.collection("users").document(peer)).exists())
-                        throw new AppException(ErrorCode.VALIDATION);
-                    updates.put("memberIds", after.getMemberIds());
-                    break;
+                    throw new AppException(ErrorCode.VALIDATION); // Routed through addAttempt instead.
                 case REMOVE:
                     after = before.remove(actor, peer);
                     if (after == before) return null;

@@ -21,25 +21,48 @@ public class GroupInputTest {
         assertTrue(GroupInput.validTitle(repeat("😀", 60)));
         assertFalse(GroupInput.validTitle(repeat("😀", 61)));
     }
-    @Test public void deduplicatesBeforeCheckingLimitsAndCopiesInput() {
-        List<String> input = new ArrayList<>(Arrays.asList("owner", "peer", "peer", "owner"));
+    @Test public void exactTwoCreationDeduplicatesCopiesAndPlacesOwnerFirst() {
+        List<String> input = new ArrayList<>(Arrays.asList("peer", "owner", "peer", "owner"));
         List<String> members = GroupInput.initialMembers("owner", input);
         assertEquals(Arrays.asList("owner", "peer"), members);
         input.clear(); assertEquals(2, members.size());
-        List<String> twenty = members(20); twenty.addAll(members(20));
-        assertEquals(20, GroupInput.initialMembers("owner", twenty).size());
     }
-    @Test public void requiresOwnerAndTwoToTwentyDistinctMembers() {
+    @Test public void creationRejectsAnythingOtherThanOwnerAndOneDistinctPeer() {
         assertThrows(IllegalArgumentException.class, () -> GroupInput.initialMembers("owner", null));
         assertThrows(IllegalArgumentException.class, () -> GroupInput.initialMembers("owner", Arrays.asList("peer", "other")));
         assertThrows(IllegalArgumentException.class, () -> GroupInput.initialMembers("owner", Arrays.asList("owner", "owner")));
-        assertThrows(IllegalArgumentException.class, () -> GroupInput.initialMembers("owner", members(21)));
-        assertEquals(20, GroupInput.initialMembers("owner", members(20)).size());
+        assertThrows(IllegalArgumentException.class, () -> GroupInput.initialMembers("owner", members(3)));
+        assertThrows(IllegalArgumentException.class, () -> GroupInput.initialMembers("owner", members(20)));
     }
-    @Test public void rejectsInvalidMemberIds() {
-        for (String invalid : Arrays.asList(null, "", " ", ".", "..", "x/y", " peer"))
+    @Test public void fullSelectionDeduplicatesBeforeCheckingTwentyAndPreservesPeerOrder() {
+        List<String> twenty = members(20); twenty.addAll(members(20));
+        assertEquals(members(20), GroupInput.selectedMembers("owner", twenty));
+        assertEquals(Arrays.asList("owner", "b", "a"),
+                GroupInput.selectedMembers("owner", Arrays.asList("b", "owner", "a", "b")));
+        assertThrows(IllegalArgumentException.class, () -> GroupInput.selectedMembers("owner", members(21)));
+        assertThrows(IllegalArgumentException.class, () -> GroupInput.selectedMembers("owner", Arrays.asList("owner")));
+        assertThrows(IllegalArgumentException.class, () -> GroupInput.selectedMembers("owner", Arrays.asList("a", "b")));
+    }
+    @Test public void rejectsInvalidOwnerAndMemberIdsIncludingRulesUidLimit() {
+        for (String invalid : Arrays.asList(null, "", " ", ".", "..", "x/y", " peer", repeat("a", 129))) {
             assertThrows(IllegalArgumentException.class,
                     () -> GroupInput.initialMembers("owner", Arrays.asList("owner", invalid)));
+            assertThrows(IllegalArgumentException.class,
+                    () -> GroupInput.initialMembers(invalid, Arrays.asList(invalid, "peer")));
+        }
+        GroupInput.requireUid(repeat("a", 128));
+    }
+    @Test public void sameRequestRecoveryAllowsAppendedMembersButNotChangedIdentity() {
+        List<String> initial = Arrays.asList("owner", "a");
+        List<String> existing = Arrays.asList("owner", "a", "b");
+        assertTrue(GroupInput.matchesCreatedGroup("GROUP", "owner", "owner", "Title", initial, "owner", "Title", initial));
+        assertTrue(GroupInput.matchesCreatedGroup("GROUP", "owner", "owner", "Title", existing, "owner", "Title", initial));
+        assertFalse(GroupInput.matchesCreatedGroup("DIRECT", "owner", "owner", "Title", existing, "owner", "Title", initial));
+        assertFalse(GroupInput.matchesCreatedGroup("GROUP", "other", "owner", "Title", existing, "owner", "Title", initial));
+        assertFalse(GroupInput.matchesCreatedGroup("GROUP", "owner", "other", "Title", existing, "owner", "Title", initial));
+        assertFalse(GroupInput.matchesCreatedGroup("GROUP", "owner", "owner", "Changed", existing, "owner", "Title", initial));
+        assertFalse(GroupInput.matchesCreatedGroup("GROUP", "owner", "owner", "Title", Arrays.asList("owner", "b"), "owner", "Title", initial));
+        assertFalse(GroupInput.matchesCreatedGroup("GROUP", "owner", "owner", "Title", null, "owner", "Title", initial));
     }
     @Test public void generatesDistinctGroupUuidV4Ids() {
         String id = GroupInput.newId();

@@ -4,8 +4,6 @@
     android:fillViewport="true" android:clipToPadding="false">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="vertical" android:padding="@dimen/spacing_medium">
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="@string/group_backend_notice" android:textAppearance="@style/TextAppearance.ChatApp.Support" />
         <com.google.android.material.progressindicator.CircularProgressIndicator
             android:id="@+id/progress" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal" android:indeterminate="true" android:visibility="gone" />
@@ -15,6 +13,14 @@
         <com.google.android.material.button.MaterialButton android:id="@+id/retry"
             style="@style/Widget.ChatApp.Button.Secondary" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:text="@string/common_retry" android:visibility="gone" />
+        <TextView android:id="@+id/creation_status" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="@dimen/spacing_small"
+            android:accessibilityLiveRegion="polite" android:visibility="gone"
+            android:textAppearance="@style/TextAppearance.ChatApp.Support" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/open_created"
+            style="@style/Widget.ChatApp.Button.Secondary" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="@string/group_open_created"
+            android:visibility="gone" />
         <com.google.android.material.textfield.TextInputLayout android:id="@+id/title_layout"
             style="@style/Widget.ChatApp.Input" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_medium" android:hint="@string/group_name">

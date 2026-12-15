@@ -8,6 +8,7 @@ import vn.edu.hcmute.group2.chatapp.domain.GroupInput;
 
 /** Immutable membership transition model. Never a substitute for server authorization. */
 public final class GroupMembership {
+    public static final int MAX_ADD_CONTENTION_RETRIES = 2;
     private final String ownerId;
     private final List<String> memberIds;
 
@@ -31,6 +32,7 @@ public final class GroupMembership {
     }
     public GroupMembership add(String actor, String peer) throws AppException {
         requireOwner(actor);
+        requirePeer(peer);
         if (memberIds.contains(peer)) return this; // Idempotent retry.
         if (memberIds.size() >= GroupInput.MAX_MEMBERS) throw new AppException(ErrorCode.VALIDATION);
         List<String> updated = new ArrayList<>(memberIds); updated.add(peer);
@@ -38,6 +40,7 @@ public final class GroupMembership {
     }
     public GroupMembership remove(String actor, String peer) throws AppException {
         requireOwner(actor);
+        requirePeer(peer);
         if (ownerId.equals(peer)) throw new AppException(ErrorCode.CONFLICT);
         if (!memberIds.contains(peer)) return this;
         List<String> updated = new ArrayList<>(memberIds); updated.remove(peer);
@@ -51,7 +54,25 @@ public final class GroupMembership {
     }
     public GroupMembership transfer(String actor, String nextOwner) throws AppException {
         requireOwner(actor);
+        requirePeer(nextOwner);
         if (!memberIds.contains(nextOwner)) throw new AppException(ErrorCode.VALIDATION);
         return ownerId.equals(nextOwner) ? this : new GroupMembership(nextOwner, memberIds);
+    }
+    /** A Rules error alone is never permission to retry; require evidence of concurrent change. */
+    public static boolean canRetryAddAfterContention(ErrorCode code, int retries,
+            List<String> observedMembers, GroupMembership latest, String actor, String peer) {
+        if ((code != ErrorCode.PERMISSION_DENIED && code != ErrorCode.CONFLICT)
+                || retries < 0 || retries >= MAX_ADD_CONTENTION_RETRIES
+                || latest == null || observedMembers == null
+                || observedMembers.equals(latest.memberIds)) return false;
+        try {
+            GroupInput.requireUid(actor); GroupInput.requireUid(peer);
+            latest.requireOwner(actor);
+        } catch (IllegalArgumentException | AppException e) { return false; }
+        return latest.memberIds.contains(peer) || latest.memberIds.size() < GroupInput.MAX_MEMBERS;
+    }
+    private static void requirePeer(String peer) throws AppException {
+        try { GroupInput.requireUid(peer); }
+        catch (IllegalArgumentException e) { throw new AppException(ErrorCode.VALIDATION, e); }
     }
 }

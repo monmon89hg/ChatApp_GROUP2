@@ -53,6 +53,11 @@ public final class GroupFragment extends Fragment {
         binding.save.setText(managing ? R.string.common_save : R.string.group_create);
         binding.save.setOnClickListener(v -> { if (managing) model.rename(); else model.create(); });
         binding.retry.setOnClickListener(v -> model.retry());
+        binding.openCreated.setOnClickListener(v -> {
+            if (model.creation != null && !model.creation.isComplete())
+                confirm(R.string.group_open_partial_confirm, model::openCreated);
+            else model.openCreated();
+        });
         binding.addMember.setOnClickListener(v -> chooseMember());
         binding.leave.setOnClickListener(v -> confirm(R.string.group_leave_confirm, model::leave));
         model.changes.observe(getViewLifecycleOwner(), ignored -> render());
@@ -63,8 +68,10 @@ public final class GroupFragment extends Fragment {
             navigationHandled = true;
             String id = model.createdId; model.createdId = null;
             Bundle args = new Bundle(); args.putString(ChatFragment.ARG_CONVERSATION_ID, id);
-            NavHostFragment.findNavController(this).navigate(R.id.chat_detail, args,
-                    new NavOptions.Builder().setPopUpTo(R.id.group_create, true).build());
+            // Keep an incomplete creation screen on the back stack so pending additions can resume.
+            NavOptions options = model.creation != null && model.creation.isComplete()
+                    ? new NavOptions.Builder().setPopUpTo(R.id.group_create, true).build() : null;
+            NavHostFragment.findNavController(this).navigate(R.id.chat_detail, args, options);
             return;
         }
         if (!navigationHandled && (model.left || model.accessLost)) {
@@ -76,7 +83,14 @@ public final class GroupFragment extends Fragment {
         }
         binding.progress.setVisibility(model.busy || model.loading ? View.VISIBLE : View.GONE);
         AccountUi.notice(binding.status, model.error != 0 ? model.error : model.notice, model.error != 0);
-        binding.retry.setVisibility(model.error != 0 && !model.busy ? View.VISIBLE : View.GONE);
+        boolean creationPending = !managing && model.creation != null && !model.creation.isComplete();
+        binding.retry.setText(creationPending ? R.string.group_retry_pending : R.string.common_retry);
+        binding.retry.setVisibility((model.error != 0 || creationPending) && !model.busy
+                ? View.VISIBLE : View.GONE);
+        binding.openCreated.setVisibility(!managing && model.creation != null
+                && model.creation.isCreated() ? View.VISIBLE : View.GONE);
+        binding.openCreated.setEnabled(!model.busy && !model.accessLost);
+        renderCreationStatus();
         binding.members.removeAllViews();
         binding.ownerHint.setVisibility(managing && model.owner() ? View.VISIBLE : View.GONE);
         binding.addMember.setVisibility(managing && model.owner() ? View.VISIBLE : View.GONE);
@@ -90,7 +104,7 @@ public final class GroupFragment extends Fragment {
     private void updateButtons() {
         if (binding == null) return;
         boolean ready = !model.busy && !model.accessLost && model.actor() != null;
-        boolean editable = !managing || model.owner();
+        boolean editable = managing ? model.owner() : model.creation == null;
         binding.titleInput.setEnabled(ready && editable);
         binding.save.setEnabled(ready && editable && GroupInput.validTitle(model.title())
                 && (managing || (!model.selected.isEmpty() && model.selected.size() < GroupInput.MAX_MEMBERS)));
@@ -98,7 +112,31 @@ public final class GroupFragment extends Fragment {
                 && model.group.getMemberIds().size() < GroupInput.MAX_MEMBERS);
         binding.leave.setEnabled(ready && model.group != null && !model.owner());
     }
+    private void renderCreationStatus() {
+        if (managing || model.creation == null) {
+            binding.creationStatus.setVisibility(View.GONE); return;
+        }
+        binding.creationStatus.setVisibility(View.VISIBLE);
+        int message = model.creation.isComplete() ? R.string.group_creation_complete
+                : model.creation.isCreated() ? R.string.group_creation_partial
+                : R.string.group_creation_unconfirmed;
+        String summary = getString(message, model.creation.getId(),
+                model.creation.getConfirmedCount(), model.creation.getMembers().size());
+        if (model.busy) summary += "\n" + getString(model.creation.isCreated()
+                ? R.string.group_creation_adding : R.string.group_creation_creating);
+        binding.creationStatus.setText(summary);
+    }
     private void renderContacts() {
+        if (model.creation != null) {
+            binding.memberCount.setText(getString(R.string.group_selection_count,
+                    model.creation.getMembers().size(), GroupInput.MAX_MEMBERS));
+            for (String uid : model.creation.getMembers()) {
+                boolean confirmed = model.creation.isCreated() && !model.creation.getPending().contains(uid);
+                binding.members.addView(label(getString(confirmed ? R.string.group_creation_member_added
+                        : R.string.group_creation_member_pending, model.name(uid))));
+            }
+            return;
+        }
         binding.memberCount.setText(getString(R.string.group_selection_count, model.selected.size() + 1,
                 GroupInput.MAX_MEMBERS));
         if (model.contacts.isEmpty() && !model.loading) {
