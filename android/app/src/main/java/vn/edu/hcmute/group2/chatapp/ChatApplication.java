@@ -9,6 +9,8 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
 import vn.edu.hcmute.group2.chatapp.data.avatar.SupabaseAvatarStorage;
+import vn.edu.hcmute.group2.chatapp.data.media.SupabaseMediaStorage;
+import vn.edu.hcmute.group2.chatapp.domain.repository.MediaStorage;
 import vn.edu.hcmute.group2.chatapp.data.local.ChatDatabase;
 import vn.edu.hcmute.group2.chatapp.data.local.OutboxManager;
 import vn.edu.hcmute.group2.chatapp.data.repository.FirestoreAccountRepository;
@@ -25,6 +27,7 @@ public final class ChatApplication extends Application {
     private OutboxManager outbox;
     private DirectChatNavigation directChat;
     private AvatarStorage avatarStorage;
+    private MediaStorage mediaStorage;
 
     @Override
     public void onCreate() {
@@ -56,11 +59,12 @@ public final class ChatApplication extends Application {
         // Only the team's Firebase project may issue credentials for this dev endpoint.
         if (!BuildConfig.USE_LOCAL_EMULATORS && "chatapp-group-2-dev".equals(app.getOptions().getProjectId())) {
             registerAvatarStorage(new SupabaseAvatarStorage(getContentResolver(), auth));
+            mediaStorage = new SupabaseMediaStorage(this, auth);
         }
         accounts = new FirestoreAccountRepository(auth, firestore);
         chatRepository = new FirestoreChatRepository(auth, firestore);
         ChatDatabase db = ChatDatabase.create(this);
-        outbox = new OutboxManager(db, chatRepository);
+        outbox = new OutboxManager(db, chatRepository, mediaStorage);
         auth.addAuthStateListener(firebaseAuth -> {
             FirebaseUser user = firebaseAuth.getCurrentUser();
             outbox.onSessionChanged(user == null ? null : user.getUid());
@@ -88,6 +92,7 @@ public final class ChatApplication extends Application {
     @Nullable public OutboxManager outbox() { return outbox; }
     @Nullable public DirectChatNavigation directChat() { return directChat; }
     @Nullable public AvatarStorage avatarStorage() { return avatarStorage; }
+    @Nullable public MediaStorage mediaStorage() { return mediaStorage; }
 
     public void registerDirectChat(DirectChatNavigation navigation) {
         directChat = navigation;

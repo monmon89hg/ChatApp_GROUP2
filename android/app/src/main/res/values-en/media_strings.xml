@@ -1,0 +1,28 @@
+<resources>
+    <string name="media_attach">Attach</string>
+    <string name="media_image">Image</string>
+    <string name="media_video">Video</string>
+    <string name="media_file">PDF/TXT/ZIP file</string>
+    <string name="media_record">Record audio</string>
+    <string name="media_record_short">Mic</string>
+    <string name="media_stop">Stop</string>
+    <string name="media_recording">Recording — up to 60 seconds. Stop to preview or Cancel.</string>
+    <string name="media_record_error">Recording failed. Check microphone permission and try again.</string>
+    <string name="media_record_cancelled">Recording stopped and cancelled.</string>
+    <string name="media_finish_selection">Send or cancel the selected file before recording.</string>
+    <string name="media_preparing">Checking and copying the file into private app storage…</string>
+    <string name="media_queueing">Saving the file to the sending queue…</string>
+    <string name="media_preview">%1$s (%2$s KiB)\nSend to enqueue. Your text draft is preserved.</string>
+    <string name="media_confirm_send">Send file</string>
+    <string name="media_cancel">Cancel</string>
+    <string name="media_queued">File queued; this is not a successful-send confirmation.</string>
+    <string name="media_loading">Requesting access and downloading…</string>
+    <string name="media_unavailable">File service is unavailable or you are signed out.</string>
+    <string name="media_open_error">Cannot open this file. Check its format or download again.</string>
+    <string name="media_no_viewer">No suitable app is installed for this file type.</string>
+    <string name="media_close">Close</string>
+    <string name="media_play">Play</string>
+    <string name="media_pause">Pause</string>
+    <string name="media_manual_play">Press Play to start; content does not autoplay.</string>
+    <string name="media_external_open">Open with another app</string>
+</resources>

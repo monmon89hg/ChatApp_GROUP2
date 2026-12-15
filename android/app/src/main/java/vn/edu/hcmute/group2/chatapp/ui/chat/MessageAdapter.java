@@ -30,6 +30,7 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
     public interface Listener {
         void onRetry(String messageId);
         void onCancel(String messageId);
+        default void onOpenMedia(MessageMerger.DisplayMessage message) {}
     }
 
     public static final class Row {
@@ -163,7 +164,7 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
         } else if (holder instanceof SentHolder && row.message != null) {
             ((SentHolder) holder).bind(row.message, row.highlighted, listener);
         } else if (holder instanceof ReceivedHolder && row.message != null) {
-            ((ReceivedHolder) holder).bind(row.message, row.senderName, row.showSenderName, row.highlighted);
+            ((ReceivedHolder) holder).bind(row.message, row.senderName, row.showSenderName, row.highlighted, listener);
         }
     }
 
@@ -201,6 +202,9 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
                     highlighted ? R.drawable.bg_bubble_highlight : R.drawable.bg_bubble_sent);
             binding.messageText.setText(renderBody(context, msg));
 
+            binding.bubble.setOnClickListener(msg.getType() != MessageType.TEXT && msg.getAttachment() != null
+                    && msg.getSendState() == SendState.SENT ? v -> listener.onOpenMedia(msg) : null);
+            binding.retryAction.setVisibility(View.VISIBLE);
             SendState state = msg.getSendState();
             if (state == SendState.SENT) {
                 binding.messageMeta.setText(ChatTimeFormat.formatMessageTime(context, msg.getTimestampMs()));
@@ -209,7 +213,8 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
             } else if (state == SendState.SENDING) {
                 binding.messageMeta.setText(R.string.chat_state_sending);
                 binding.messageMeta.setTextColor(ContextCompat.getColor(context, R.color.chat_text_tertiary));
-                binding.retryRow.setVisibility(View.GONE);
+                binding.retryRow.setVisibility(View.VISIBLE);
+                binding.retryAction.setVisibility(View.GONE);
             } else if (state == SendState.QUEUED) {
                 binding.messageMeta.setText(R.string.chat_state_queued);
                 binding.messageMeta.setTextColor(ContextCompat.getColor(context, R.color.chat_text_secondary));
@@ -236,7 +241,8 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
                 MessageMerger.DisplayMessage msg,
                 @Nullable String senderName,
                 boolean showSenderName,
-                boolean highlighted) {
+                boolean highlighted,
+                Listener listener) {
             Context context = binding.getRoot().getContext();
             binding.senderName.setVisibility(showSenderName ? View.VISIBLE : View.GONE);
             if (showSenderName) {
@@ -246,6 +252,8 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
                     highlighted ? R.drawable.bg_bubble_highlight : R.drawable.bg_bubble_received);
             binding.messageText.setText(renderBody(context, msg));
             binding.messageMeta.setText(ChatTimeFormat.formatMessageTime(context, msg.getTimestampMs()));
+            binding.bubble.setOnClickListener(msg.getType() != MessageType.TEXT && msg.getAttachment() != null
+                    ? v -> listener.onOpenMedia(msg) : null);
         }
     }
 
@@ -267,6 +275,9 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
                     && oldItem.showSenderName == newItem.showSenderName
                     && Objects.equals(oldItem.senderName, newItem.senderName)
                     && Objects.equals(oldItem.message.getText(), newItem.message.getText())
+                    && Objects.equals(oldItem.message.getType(), newItem.message.getType())
+                    && vn.edu.hcmute.group2.chatapp.domain.MediaInput.attachmentsEqual(
+                            oldItem.message.getAttachment(), newItem.message.getAttachment())
                     && Objects.equals(oldItem.message.getSendState(), newItem.message.getSendState())
                     && oldItem.message.getTimestampMs() == newItem.message.getTimestampMs()
                     && oldItem.message.getSequence() == newItem.message.getSequence();

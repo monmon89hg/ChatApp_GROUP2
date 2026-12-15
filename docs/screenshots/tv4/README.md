@@ -24,6 +24,17 @@ Phụ trách: Trác Quốc Khang (`qk236`).
 
 [Kết quả xuất từ bộ kiểm thử](firebase-demo-result.txt) không chứa OTP, Firebase ID token hoặc khóa API.
 
+## Media: bằng chứng kiểm thử cục bộ
+
+![Xem trước ảnh local trong màn chat, trước khi gửi](media-ui-preview.png)
+
+Ảnh này được chụp trong instrumentation test: chuẩn bị ảnh fixture local, xác nhận nút Send/Cancel và hủy chọn. Nó không phải bằng chứng đã upload ảnh lên Supabase hoặc đã gửi tin IMAGE lên Firebase.
+
+- Build/lint thành công, 81 unit tests đạt.
+- 17 instrumentation tests media đạt ở lần chạy cuối, gồm API mock, tệp, DAO, fixture AAC không dùng mic, preview/cancel và private image viewer.
+- Handler tests 76/76; Rules media trên Emulator 72/72; các test nhóm 12/12 và 6/6 giữ đạt.
+- Xem [kết quả media](media-test-result.txt) và [phạm vi triển khai/kiểm thử](../../TV4_MEDIA_TESTS.md).
+
 ## Phạm vi bằng chứng
 
 - Kiểm thử bằng Android SDK instrumentation với hai phiên Firebase Auth trên cùng một máy ảo; ảnh là màn danh sách hội thoại thực tế sau test.

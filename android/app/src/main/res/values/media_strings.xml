@@ -1,0 +1,28 @@
+<resources>
+    <string name="media_attach">Đính kèm</string>
+    <string name="media_image">Ảnh</string>
+    <string name="media_video">Video</string>
+    <string name="media_file">Tệp PDF/TXT/ZIP</string>
+    <string name="media_record">Ghi âm</string>
+    <string name="media_record_short">Mic</string>
+    <string name="media_stop">Dừng</string>
+    <string name="media_recording">Đang ghi âm — tối đa 60 giây. Bấm Dừng để xem trước hoặc Hủy.</string>
+    <string name="media_record_error">Không ghi âm được. Kiểm tra quyền micro và thử lại.</string>
+    <string name="media_record_cancelled">Đã dừng và hủy ghi âm.</string>
+    <string name="media_finish_selection">Gửi hoặc hủy tệp đang chọn trước khi ghi âm.</string>
+    <string name="media_preparing">Đang kiểm tra và sao chép tệp vào vùng riêng của ứng dụng…</string>
+    <string name="media_queueing">Đang lưu tệp vào hàng đợi gửi…</string>
+    <string name="media_preview">%1$s (%2$s KiB)\nBấm Gửi để đưa vào hàng đợi. Bản nháp chữ được giữ nguyên.</string>
+    <string name="media_confirm_send">Gửi tệp</string>
+    <string name="media_cancel">Hủy</string>
+    <string name="media_queued">Đã đưa tệp vào hàng đợi; chưa phải xác nhận gửi thành công.</string>
+    <string name="media_loading">Đang xin quyền và tải tệp…</string>
+    <string name="media_unavailable">Dịch vụ tệp chưa sẵn sàng hoặc bạn chưa đăng nhập.</string>
+    <string name="media_open_error">Không mở được tệp. Kiểm tra định dạng hoặc thử tải lại.</string>
+    <string name="media_no_viewer">Không có ứng dụng phù hợp để mở loại tệp này.</string>
+    <string name="media_close">Đóng</string>
+    <string name="media_play">Phát</string>
+    <string name="media_pause">Tạm dừng</string>
+    <string name="media_manual_play">Bấm Phát để bắt đầu; nội dung không tự phát.</string>
+    <string name="media_external_open">Mở bằng ứng dụng khác</string>
+</resources>
