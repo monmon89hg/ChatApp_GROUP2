@@ -106,13 +106,54 @@
     <string name="profile_discard_question">Discard unsaved changes?</string>
     <string name="profile_discard">Discard</string>
     <string name="profile_keep_editing">Keep editing</string>
-
-    <!-- TV5 - Language settings -->
     <string name="language_title">Language</string>
     <string name="language_description">Change application language</string>
     <string name="language_select">Select language</string>
     <string name="language_vietnamese">Tiếng Việt</string>
     <string name="language_english">English</string>
     <string name="language_changed">Language changed successfully</string>
-
+    <string name="call_voice">Voice call</string>
+    <string name="call_video">Video call</string>
+    <string name="call_incoming">Incoming call</string>
+    <string name="call_outgoing">Calling…</string>
+    <string name="call_connecting">Connecting…</string>
+    <string name="call_connected">Connected</string>
+    <string name="call_accept">Accept</string>
+    <string name="call_decline">Decline</string>
+    <string name="call_end">End call</string>
+    <string name="call_ended">Call ended</string>
+    <string name="call_missed">Missed call</string>
+    <string name="call_declined">Call declined</string>
+    <string name="call_mute">Mute microphone</string>
+    <string name="call_unmute">Unmute microphone</string>
+    <string name="call_speaker">Speaker</string>
+    <string name="call_error">Could not start the call.</string>
+    <string name="call_microphone_permission">Please allow microphone access.</string>
+    <string name="call_camera_permission">Please allow camera access.</string>
+    <string name="call_camera_on">Turn on camera</string>
+    <string name="call_camera_off">Turn off camera</string>
+    <string name="call_switch_camera">Switch camera</string>
+    <string name="call_cancel">Cancel call</string>
+    <string name="call_unknown_user">User</string>
+    <string name="call_waiting_peer">Waiting for recipient…</string>
+    <string name="call_accepted">Call accepted</string>
+    <string name="call_cancelled">Call cancelled</string>
+    <string name="call_active_title">Call</string>
+    <string name="call_waiting_media">Accepted. Audio not connected yet.</string>
+    <string name="call_duration">Call duration</string>
+    <string name="call_Waiting_peer">Waiting for the other participant…</string>
+    <string name="call_permission_denied">Required call permissions were not granted</string>
+    <string name="call_token_failed">Could not obtain call token</string>
+    <string name="call_rtc_failed">Could not connect audio</string>
+    <string name="call_peer_offline">The other participant disconnected</string>
+    <string name="call_Unmute">Unmute microphone</string>
+    <string name="call_speaker_off">Turn off speaker</string>
+    <string name="call_reconnecting">Reconnecting…</string>
+    <string name="call_Camera_on">Turn on camera</string>
+    <string name="call_Camera_off">Turn off camera</string>
+    <string name="call_Switch_camera">Switch camera</string>
+    <string name="call_Video_connecting">Connecting video…</string>
+    <string name="call_Camera_permission_denied">Camera permission denied</string>
+    <string name="call_Local_video">Your camera</string>
+    <string name="call_Remote_video">Remote camera</string>
 </resources>

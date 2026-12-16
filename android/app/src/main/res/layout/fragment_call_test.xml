@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <EditText
+            android:id="@+id/channelInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Channel"
+            android:inputType="text"
+            android:text="chatapp_group2_test" />
+
+        <EditText
+            android:id="@+id/uidInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="RTC UID"
+            android:inputType="number"
+            android:text="1001" />
+
+        <EditText
+            android:id="@+id/tokenInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Temporary Token"
+            android:inputType="textPassword"
+            android:saveEnabled="false" />
+
+        <TextView
+            android:id="@+id/callStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:padding="16dp"
+            android:text="Not connected"
+            android:textSize="16sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/joinButton"
+            style="@style/Widget.ChatApp.Button.Primary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Join voice call" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/muteButton"
+            style="@style/Widget.ChatApp.Button.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:enabled="false"
+            android:text="@string/call_mute" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/speakerButton"
+            style="@style/Widget.ChatApp.Button.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:enabled="false"
+            android:text="@string/call_speaker" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/endButton"
+            style="@style/Widget.ChatApp.Button.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:enabled="false"
+            android:text="@string/call_end"
+            android:textColor="@color/chat_error" />
+
+    </LinearLayout>
+</ScrollView>

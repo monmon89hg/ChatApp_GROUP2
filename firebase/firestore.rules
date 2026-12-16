@@ -1,7 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Account and contacts rules; conversation and message rules are not yet implemented.
+    // Accounts and text chat. Media operations remain denied.
     function signedIn() { return request.auth != null; }
     function owns(uid) { return signedIn() && request.auth.uid == uid; }
     function hasPhone(phone) {
@@ -45,6 +45,302 @@ service cloud.firestore {
       allow update: if owns(uid) && validPrivate()
           && request.resource.data.createdAt == resource.data.createdAt;
     }
+
+    match /conversations/{conversationId} {
+      function isMember() {
+        return signedIn() && request.auth.uid in resource.data.memberIds;
+      }
+
+      function validTextMessage(d, messageId, seq) {
+        return messageId.matches('^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')
+            && d.keys().hasAll(['senderId', 'type', 'text', 'attachment', 'sequence', 'createdAt', 'schemaVersion'])
+            && d.keys().hasOnly(['senderId', 'type', 'text', 'attachment', 'sequence', 'createdAt', 'schemaVersion'])
+            && d.senderId == request.auth.uid
+            && d.type == 'TEXT' && d.text is string
+            && d.text.size() >= 1 && d.text.size() <= 2000
+            && d.text.matches('^\\S([\\s\\S]*\\S)?$')
+            && d.attachment == null && d.sequence is int && d.sequence == seq
+            && d.createdAt == request.time && d.schemaVersion == 1;
+      }
+
+      function matchesPreview(preview, msg, messageId) {
+        return preview is map
+            && preview.keys().hasAll(['messageId', 'sequence', 'senderId', 'type', 'text', 'createdAt'])
+            && preview.keys().hasOnly(['messageId', 'sequence', 'senderId', 'type', 'text', 'createdAt'])
+            && preview.messageId == messageId && preview.sequence == msg.sequence
+            && preview.senderId == msg.senderId && preview.type == msg.type
+            && preview.text == msg.text && preview.createdAt == msg.createdAt;
+      }
+
+      function validSendUpdate() {
+        let d = request.resource.data;
+        let preview = d.lastMessage;
+        let messageId = preview.messageId;
+        let msgPath = /databases/$(database)/documents/conversations/$(conversationId)/messages/$(messageId);
+        let msg = getAfter(msgPath).data;
+        return isMember() && resource.data.type in ['DIRECT', 'GROUP']
+            && d.diff(resource.data).affectedKeys().hasOnly(['nextSequence', 'lastMessage', 'lastMessageAt', 'updatedAt'])
+            && resource.data.nextSequence is int && d.nextSequence == resource.data.nextSequence + 1
+            && d.updatedAt == request.time && d.lastMessageAt == request.time
+            && !exists(msgPath) && validTextMessage(msg, messageId, resource.data.nextSequence)
+            && matchesPreview(preview, msg, messageId);
+      }
+
+      function validDirectCreate() {
+        let d = request.resource.data;
+
+        return d.keys().hasAll([
+              'type', 'memberIds', 'ownerId', 'title', 'avatar',
+              'createdBy', 'createdAt', 'updatedAt', 'nextSequence',
+              'lastMessage', 'lastMessageAt', 'schemaVersion'
+            ])
+            && d.keys().hasOnly([
+              'type', 'memberIds', 'ownerId', 'title', 'avatar',
+              'createdBy', 'createdAt', 'updatedAt', 'nextSequence',
+              'lastMessage', 'lastMessageAt', 'schemaVersion'
+            ])
+            && conversationId.matches('^dm_[0-9a-f]{64}$')
+            && d.type == 'DIRECT'
+            && d.memberIds is list
+            && d.memberIds.size() == 2
+            && d.memberIds[0] is string
+            && d.memberIds[1] is string
+            && d.memberIds[0] != d.memberIds[1]
+            && request.auth.uid in d.memberIds
+            && exists(/databases/$(database)/documents/users/$(d.memberIds[0]))
+            && exists(/databases/$(database)/documents/users/$(d.memberIds[1]))
+            && d.ownerId == null
+            && d.title == null
+            && d.avatar == null
+            && d.createdBy == request.auth.uid
+            && d.createdAt == request.time
+            && d.updatedAt == request.time
+            && d.nextSequence == 1
+            && d.lastMessage == null
+            && d.lastMessageAt == request.time
+            && d.schemaVersion == 1;
+      }
+
+      allow get: if signedIn()
+          && (resource == null || request.auth.uid in resource.data.memberIds);
+
+      allow list: if signedIn()
+          && request.auth.uid in resource.data.memberIds;
+
+      function validGroupMembers(members) {
+        return members is list && members.size() >= 1 && members.size() <= 20
+            && members.toSet().size() == members.size()
+            && members.toSet().hasAll([request.auth.uid])
+            && (members.size() <= 0 || (members[0] is string && members[0].matches('^[^/]{1,128}$')))
+            && (members.size() <= 1 || (members[1] is string && members[1].matches('^[^/]{1,128}$')))
+            && (members.size() <= 2 || (members[2] is string && members[2].matches('^[^/]{1,128}$')))
+            && (members.size() <= 3 || (members[3] is string && members[3].matches('^[^/]{1,128}$')))
+            && (members.size() <= 4 || (members[4] is string && members[4].matches('^[^/]{1,128}$')))
+            && (members.size() <= 5 || (members[5] is string && members[5].matches('^[^/]{1,128}$')))
+            && (members.size() <= 6 || (members[6] is string && members[6].matches('^[^/]{1,128}$')))
+            && (members.size() <= 7 || (members[7] is string && members[7].matches('^[^/]{1,128}$')))
+            && (members.size() <= 8 || (members[8] is string && members[8].matches('^[^/]{1,128}$')))
+            && (members.size() <= 9 || (members[9] is string && members[9].matches('^[^/]{1,128}$')))
+            && (members.size() <= 10 || (members[10] is string && members[10].matches('^[^/]{1,128}$')))
+            && (members.size() <= 11 || (members[11] is string && members[11].matches('^[^/]{1,128}$')))
+            && (members.size() <= 12 || (members[12] is string && members[12].matches('^[^/]{1,128}$')))
+            && (members.size() <= 13 || (members[13] is string && members[13].matches('^[^/]{1,128}$')))
+            && (members.size() <= 14 || (members[14] is string && members[14].matches('^[^/]{1,128}$')))
+            && (members.size() <= 15 || (members[15] is string && members[15].matches('^[^/]{1,128}$')))
+            && (members.size() <= 16 || (members[16] is string && members[16].matches('^[^/]{1,128}$')))
+            && (members.size() <= 17 || (members[17] is string && members[17].matches('^[^/]{1,128}$')))
+            && (members.size() <= 18 || (members[18] is string && members[18].matches('^[^/]{1,128}$')))
+            && (members.size() <= 19 || (members[19] is string && members[19].matches('^[^/]{1,128}$')));
+      }
+
+      function validGroupTitle(title) {
+        return title is string && title.size() >= 1 && title.size() <= 60
+            && title.matches('^\\S([^\\r\\n]*\\S)?$');
+      }
+
+      function validGroupCreate() {
+        let d = request.resource.data;
+        return conversationId.matches('^group_[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')
+            && d.keys().hasAll(['type', 'memberIds', 'ownerId', 'title', 'avatar', 'createdBy', 'createdAt', 'updatedAt', 'nextSequence', 'lastMessage', 'lastMessageAt', 'schemaVersion'])
+            && d.keys().hasOnly(['type', 'memberIds', 'ownerId', 'title', 'avatar', 'createdBy', 'createdAt', 'updatedAt', 'nextSequence', 'lastMessage', 'lastMessageAt', 'schemaVersion'])
+            && d.type == 'GROUP' && validGroupMembers(d.memberIds) && d.memberIds.size() == 2
+            && exists(/databases/$(database)/documents/users/$(d.memberIds[0]))
+            && exists(/databases/$(database)/documents/users/$(d.memberIds[1]))
+            && d.ownerId == request.auth.uid && validGroupTitle(d.title) && d.avatar == null
+            && d.createdBy == request.auth.uid && d.createdAt == request.time
+            && d.updatedAt == request.time && d.lastMessageAt == request.time
+            && d.nextSequence == 1 && d.lastMessage == null && d.schemaVersion == 1;
+      }
+
+      function validGroupUpdate() {
+        let old = resource.data;
+        let d = request.resource.data;
+        let oldMembers = old.memberIds.toSet();
+        let newMembers = d.memberIds.toSet();
+        let added = newMembers.difference(oldMembers);
+        let removed = oldMembers.difference(newMembers);
+        let changed = d.diff(old).affectedKeys();
+        return isMember() && old.type == 'GROUP'
+            && d.updatedAt == request.time && d.memberIds is list
+            && d.memberIds.size() >= 1 && d.memberIds.size() <= 20
+            && newMembers.size() == d.memberIds.size() && d.ownerId in d.memberIds
+            && ((old.ownerId == request.auth.uid && (
+                  (changed.hasOnly(['title', 'updatedAt']) && validGroupTitle(d.title))
+                  || (changed.hasOnly(['ownerId', 'updatedAt']) && d.ownerId in old.memberIds)
+                  || (changed.hasOnly(['memberIds', 'updatedAt'])
+                      && ((added.size() == 1 && removed.size() == 0
+                           && d.memberIds[d.memberIds.size() - 1] in added
+                           && d.memberIds[d.memberIds.size() - 1] is string
+                           && exists(/databases/$(database)/documents/users/$(d.memberIds[d.memberIds.size() - 1])))
+                          || (removed.size() == 1 && added.size() == 0)))))
+                || (old.ownerId != request.auth.uid
+                    && changed.hasOnly(['memberIds', 'updatedAt'])
+                    && added.size() == 0 && removed == [request.auth.uid].toSet()));
+      }
+
+      allow create: if signedIn() && (validDirectCreate() || validGroupCreate());
+      allow update: if signedIn() && (validSendUpdate() || validGroupUpdate());
+
+      match /messages/{messageId} {
+        function conversationPath() {
+          return /databases/$(database)/documents/conversations/$(conversationId);
+        }
+
+        function memberOfConversation() {
+          return signedIn() && request.auth.uid in get(conversationPath()).data.memberIds;
+        }
+
+        allow get, list: if memberOfConversation();
+        allow create: if memberOfConversation()
+            && get(conversationPath()).data.type in ['DIRECT', 'GROUP']
+            && validTextMessage(request.resource.data, messageId, get(conversationPath()).data.nextSequence)
+            && getAfter(conversationPath()).data.nextSequence == get(conversationPath()).data.nextSequence + 1
+            && matchesPreview(getAfter(conversationPath()).data.lastMessage, request.resource.data, messageId)
+            && getAfter(conversationPath()).data.lastMessageAt == request.time
+            && getAfter(conversationPath()).data.updatedAt == request.time;
+      }
+    }
+
+match /calls/{callId} {
+  function isParticipant(d) {
+    return signedIn()
+        && (request.auth.uid == d.callerUid
+            || request.auth.uid == d.calleeUid);
+  }
+  function validConversation(d) {
+    let conversation = get(
+      /databases/$(database)/documents/conversations/$(d.conversationId)
+    ).data;
+    return conversation.type == 'DIRECT'
+        && conversation.memberIds is list
+        && conversation.memberIds.size() == 2
+        && d.callerUid in conversation.memberIds
+        && d.calleeUid in conversation.memberIds
+        && d.callerUid != d.calleeUid;
+  }
+  function validCallCreate() {
+    let d = request.resource.data;
+    return signedIn()
+        && d.keys().hasAll([
+            'callId',
+            'conversationId',
+            'callerUid',
+            'calleeUid',
+            'channelName',
+            'type',
+            'status',
+            'createdAt',
+            'answeredAt',
+            'endedAt'
+        ])
+        && d.keys().hasOnly([
+            'callId',
+            'conversationId',
+            'callerUid',
+            'calleeUid',
+            'channelName',
+            'type',
+            'status',
+            'createdAt',
+            'answeredAt',
+            'endedAt'
+        ])
+        && callId.matches(
+            '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+        )
+        && d.callId == callId
+        && d.conversationId is string
+        && d.conversationId.matches('^dm_[0-9a-f]{64}$')
+        && d.callerUid == request.auth.uid
+        && d.calleeUid is string
+        && d.callerUid != d.calleeUid
+        && d.channelName == 'call_' + callId
+        && d.type in ['VOICE', 'VIDEO']
+        && d.status == 'RINGING'
+        && d.createdAt == request.time
+        && d.answeredAt == null
+        && d.endedAt == null
+        && validConversation(d);
+  }
+  function validCallUpdate() {
+    let old = resource.data;
+    let d = request.resource.data;
+    return isParticipant(old)
+        && d.keys().hasAll([
+            'callId',
+            'conversationId',
+            'callerUid',
+            'calleeUid',
+            'channelName',
+            'type',
+            'status',
+            'createdAt',
+            'answeredAt',
+            'endedAt'
+        ])
+        && d.diff(old).affectedKeys().hasOnly([
+            'status',
+            'answeredAt',
+            'endedAt'
+        ])
+        && (
+            (
+              old.status == 'RINGING'
+              && request.auth.uid == old.calleeUid
+              && d.status == 'ACCEPTED'
+              && d.answeredAt == request.time
+              && d.endedAt == null
+            )
+            ||
+            (
+              old.status == 'RINGING'
+              && request.auth.uid == old.calleeUid
+              && d.status == 'DECLINED'
+              && d.answeredAt == old.answeredAt
+              && d.endedAt == request.time
+            )
+            ||
+            (
+              old.status == 'RINGING'
+              && request.auth.uid == old.callerUid
+              && d.status == 'CANCELLED'
+              && d.answeredAt == old.answeredAt
+              && d.endedAt == request.time
+            )
+            ||
+            (
+              old.status == 'ACCEPTED'
+              && d.status == 'ENDED'
+              && d.answeredAt == old.answeredAt
+              && d.endedAt == request.time
+            )
+        );
+  }
+  allow create: if validCallCreate();
+  allow get, list: if isParticipant(resource.data);
+  allow update: if validCallUpdate();
+  allow delete: if false;
+}
     match /phoneLookup/{phone} {
       allow get: if signedIn();
       allow create: if hasPhone(phone) && owns(request.resource.data.uid)

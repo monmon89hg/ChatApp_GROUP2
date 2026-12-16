@@ -6,6 +6,8 @@ if (file("google-services.json").isFile) {
     apply(plugin = "com.google.gms.google-services")
 }
 
+val agoraAppId = providers.gradleProperty("chatappAgoraAppId")
+    .orElse("").get()
 val emulator = providers.gradleProperty("chatappEmulator").orElse("false").get().toBooleanStrict()
 val cloudTestPhones = providers.gradleProperty("chatappTestPhones").orElse("").get()
     .split(',').map(String::trim).filter(String::isNotEmpty)
@@ -29,6 +31,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "USE_LOCAL_EMULATORS", "false")
         buildConfigField("String", "CLOUD_TEST_PHONES", "\"${cloudTestPhones.joinToString(",")}\"")
+
+        buildConfigField("String", "AGORA_APP_ID", "\"$agoraAppId\"")
     }
 
     buildTypes {
@@ -53,6 +57,7 @@ android {
 }
 
 dependencies {
+    implementation("io.agora.rtc:full-sdk:4.7.0")
     implementation(libs.activity.ktx)
     implementation(libs.appcompat)
     implementation(libs.constraintlayout)
