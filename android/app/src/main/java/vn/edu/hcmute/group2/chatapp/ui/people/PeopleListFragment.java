@@ -7,12 +7,11 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import vn.edu.hcmute.group2.chatapp.R;
 import vn.edu.hcmute.group2.chatapp.databinding.FragmentPeopleListBinding;
+import vn.edu.hcmute.group2.chatapp.domain.SearchNormalizer;
 import vn.edu.hcmute.group2.chatapp.domain.model.UserProfile;
 import vn.edu.hcmute.group2.chatapp.ui.AccountUi;
 
@@ -28,9 +27,15 @@ public final class PeopleListFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         binding = FragmentPeopleListBinding.bind(view);
         model = new ViewModelProvider(this).get(PeopleViewModel.class);
-        adapter = new ContactsAdapter(uid -> PeopleDetailFragment.open(this, uid));
+        adapter = new ContactsAdapter(uid -> {
+            AccountUi.hideKeyboard(binding.filter);
+            PeopleDetailFragment.open(this, uid);
+        });
         binding.contacts.setAdapter(adapter);
-        binding.findPeople.setOnClickListener(v -> NavHostFragment.findNavController(this).navigate(R.id.people_search));
+        binding.findPeople.setOnClickListener(v -> {
+            AccountUi.hideKeyboard(binding.filter);
+            NavHostFragment.findNavController(this).navigate(R.id.people_search);
+        });
         binding.retry.setOnClickListener(v -> model.list());
         AccountUi.watch(binding.filter, ignored -> render());
         model.contacts.observe(getViewLifecycleOwner(), ignored -> render());
@@ -49,10 +54,10 @@ public final class PeopleListFragment extends Fragment {
         if (state == null || all == null) {
             return;
         }
-        String query = searchable(AccountUi.text(binding.filter));
+        String query = SearchNormalizer.normalize(AccountUi.text(binding.filter));
         List<UserProfile> visible = new ArrayList<>();
         for (UserProfile profile : all) {
-            if (searchable(profile.getDisplayName()).contains(query)) {
+            if (SearchNormalizer.normalize(profile.getDisplayName()).contains(query)) {
                 visible.add(profile);
             }
         }
@@ -64,12 +69,12 @@ public final class PeopleListFragment extends Fragment {
         AccountUi.notice(binding.status, notice, state.error);
         binding.progress.setVisibility(state.busy ? View.VISIBLE : View.GONE);
         binding.retry.setVisibility(state.error ? View.VISIBLE : View.GONE);
-        binding.pageHint.setVisibility(all.isEmpty() ? View.GONE : View.VISIBLE);
-    }
-
-    private static String searchable(String input) {
-        return Normalizer.normalize(input.toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
-                .replaceAll("\\p{M}+", "").replace('đ', 'd').trim();
+        binding.pageHint.setVisibility(all.isEmpty() || state.error ? View.GONE : View.VISIBLE);
+        binding.pageHint.setText(all.size() >= 30 ? getString(R.string.people_page_hint)
+                : getString(R.string.people_results, visible.size(), all.size()));
+        binding.emptyIcon.setVisibility(!state.busy && !state.error && visible.isEmpty()
+                ? View.VISIBLE : View.GONE);
+        binding.contacts.setVisibility(visible.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     @Override

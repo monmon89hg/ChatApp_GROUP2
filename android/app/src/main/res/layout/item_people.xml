@@ -2,16 +2,19 @@
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:layout_marginBottom="@dimen/spacing_small" android:clickable="true" android:focusable="true"
-    app:cardBackgroundColor="@color/chat_surface" app:cardCornerRadius="12dp" app:strokeWidth="0dp">
+    app:cardBackgroundColor="@color/chat_surface" app:cardCornerRadius="16dp" app:cardElevation="0dp"
+    app:strokeColor="@color/chat_divider" app:strokeWidth="1dp">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="72dp" android:gravity="center_vertical"
         android:orientation="horizontal" android:paddingHorizontal="@dimen/spacing_medium"
         android:paddingVertical="@dimen/spacing_small">
-        <TextView android:id="@+id/avatar" android:layout_width="@dimen/touch_target_min"
+        <vn.edu.hcmute.group2.chatapp.ui.UserAvatarView android:id="@+id/avatar" android:layout_width="@dimen/touch_target_min"
             android:layout_height="@dimen/touch_target_min" android:gravity="center"
             android:importantForAccessibility="no" android:background="@drawable/bg_chat_avatar"
-            android:textColor="@color/chat_text_primary" android:textSize="18sp" />
+            android:textColor="@color/chat_primary" android:textStyle="bold" android:textSize="18sp" />
         <TextView android:id="@+id/name" android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_weight="1" android:layout_marginStart="12dp"
             android:textAppearance="@style/TextAppearance.Material3.TitleMedium" />
+        <ImageView android:layout_width="24dp" android:layout_height="24dp"
+            android:src="@drawable/ic_account_next" android:importantForAccessibility="no" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

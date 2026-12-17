@@ -85,7 +85,7 @@ flowchart LR
 | Kiến trúc và điều hướng | MVVM, ViewModel, Repository và Navigation là hướng dự kiến trước đó; chưa xác nhận chi tiết triển khai chung. |
 | Xác thực | Firebase Phone Auth dùng số điện thoại test theo hợp đồng v1. |
 | Database | Cloud Firestore theo [hợp đồng dữ liệu v1](docs/DATA_CONTRACTS.md). |
-| Lưu trữ ảnh/video/file | Chưa chốt dịch vụ phù hợp điều kiện miễn phí, không liên kết thanh toán. |
+| Ảnh đại diện người dùng | Supabase Storage với bucket riêng `avatars-private`. Edge Function `media-access` kiểm tra Firebase ID token và cấp URL có thời hạn. Ảnh nhóm và tệp đính kèm thuộc phần TV4. |
 | Cuộc gọi | Chỉ gọi thoại 1–1; chưa chốt SDK hoặc dịch vụ. Không làm gọi video. |
 | Giao diện chung | Đã có [bản đề xuất quy ước giao diện](docs/UI_GUIDELINES.md) về theme, màu sắc, thành phần và từng màn; cần cả nhóm review trước khi áp dụng. |
 | Môi trường và quy ước | Chưa chốt phiên bản SDK/JDK/Gradle, thư viện và quy tắc code chung. |
@@ -152,7 +152,7 @@ Phần Android của TV2 dùng Java, XML/ViewBinding, Firebase Phone Auth với 
 firebase emulators:start --project demo-chatapp-group2 --only auth,firestore --config testing/tv2/firebase.json
 ```
 
-Build và cài vào **Android Emulator**. Ứng dụng debug gọi Auth tại `10.0.2.2:19099` và Firestore tại `10.0.2.2:18080`. Trên Android 17 trở lên, chọn **Cho phép mạng cục bộ** khi mở bản này lần đầu. Nếu đã từ chối nhiều lần, mở quyền **Thiết bị ở gần** của ChatApp trong cài đặt Android. Nhập số giả như `+16505550101`, rồi lấy mã do Auth Emulator in trong terminal. Khi cần tài khoản thứ hai, dùng `+16505550102`. Rules ở `testing/tv2/` chỉ dùng kiểm thử cục bộ.
+Build và cài **ChatApp Local** vào máy ảo Android. Bản này có mã ứng dụng `vn.edu.hcmute.group2.chatapp.local`, tách riêng phiên đăng nhập và bộ nhớ với **ChatApp** dùng Firebase dev. Ứng dụng debug gọi Auth tại `10.0.2.2:19099` và Firestore tại `10.0.2.2:18080`. Trên Android 17 trở lên, chọn **Cho phép mạng cục bộ** khi mở bản này lần đầu. Nếu đã từ chối nhiều lần, mở quyền **Thiết bị ở gần** của ChatApp trong cài đặt Android. Nhập số giả như `+16505550101`, rồi lấy mã do Auth Emulator in trong terminal. Khi cần tài khoản thứ hai, dùng `+16505550102`. Rules ở `testing/tv2/` chỉ dùng kiểm thử cục bộ.
 
 ```powershell
 .\gradlew.bat -PchatappEmulator=true :app:installDebug
@@ -163,7 +163,19 @@ Trên macOS/Linux dùng `./gradlew` với cùng các đối số.
 
 **Firebase project dev của nhóm.** TV1 cung cấp `android/app/google-services.json` đúng package `vn.edu.hcmute.group2.chatapp`, bật Phone Auth, cấu hình số giả và OTP, đăng ký dấu vân tay SHA của bản build và triển khai Rules của nhóm. Build thông thường dùng danh sách số giả qua `-PchatappTestPhones=+16505550101,+16505550102`, thay bằng đúng số đã cấu hình trên Console. Mã OTP chỉ lấy từ cấu hình test của nhóm và không đưa vào repo. Giữ SMS thật tắt trên Firebase project demo.
 
-**Điểm nối bàn giao.** `ChatApplication.accounts()` cung cấp `UserRepository` và các thao tác hồ sơ/danh bạ. Màn thông tin người dùng chuyển `peerUid` qua `ChatApplication.registerDirectChat(...)` khi TV3 gắn `openDirect(peerUid)` và route chat. Sửa tên và xem trước ảnh chạy trong phần TV2. Lưu ảnh cần TV1/TV4 đăng ký triển khai `AvatarStorage` cho bucket riêng tư theo hợp đồng.
+**Chạy bản dev trên máy ảo.** Tại thư mục `android/`, thay danh sách bên dưới bằng các số thử nghiệm của nhóm. Nếu chạy trực tiếp trong Android Studio, truyền cùng thuộc tính `chatappTestPhones` cho Gradle. Không đưa mã OTP, file cấu hình và khóa ký vào Git.
+
+```powershell
+.\gradlew.bat "-PchatappEmulator=false" "-PchatappTestPhones=+16505550101,+16505550102" :app:installDebug
+```
+
+**Điểm nối bàn giao.** `ChatApplication.accounts()` cung cấp thao tác hồ sơ và danh bạ. Màn chi tiết chuyển `peerUid` sang `openDirect` của TV3 rồi mở chat theo `conversationId`. Khi chỉ sửa tên, ứng dụng giữ nguyên ảnh đã lưu.
+
+**Đổi ảnh trên ChatApp dev.** Vào **Cá nhân → Sửa hồ sơ → Chọn ảnh**, chọn JPEG, PNG hoặc WebP tối đa 2 MiB, xem trước rồi nhấn **Lưu thay đổi**. Nếu tải lên thất bại, chọn lưu lại hoặc bỏ ảnh đang chọn. Khi tải ảnh về thất bại, màn Cá nhân hiển thị chữ cái thay thế và nút thử lại.
+
+Với Firebase `chatapp-group-2-dev`, ứng dụng dùng [hợp đồng media-access](supabase/functions/media-access/README.md) của TV1. Sau khi tải ảnh thành công, Firestore lưu `avatar` gồm `provider`, `bucket` và `objectPath`. Để hiển thị ảnh, ứng dụng gửi UID chủ hồ sơ và mã tệp để nhận URL tạm. Bộ nhớ đệm ảnh được xóa khi đổi tài khoản. **ChatApp Local** dùng Firebase Emulator, chỉ xem trước ảnh và lưu tên khi chạy thông thường.
+
+Xem [ảnh chụp, kịch bản demo và hướng dẫn kiểm thử TV2](docs/screenshots/tv2/README.md).
 
 ## 6. Quy trình làm việc trên GitHub
 
@@ -187,5 +199,6 @@ Trên macOS/Linux dùng `./gradlew` với cùng các đối số.
 
 Nhóm cam kết không sao chép mã nguồn, cấu trúc dữ liệu hoặc thiết kế API của nhóm khác. Thành viên merge mã nguồn có sử dụng AI cần giải thích được phần đó khi vấn đáp.
 
+- **TV2 · Ảnh đại diện.** Codex hỗ trợ tích hợp `media-access`, xử lý ảnh trên Android, viết và chạy kiểm thử. Xem [cách kiểm tra trên máy ảo và môi trường dev](docs/screenshots/tv2/README.md#kiểm-thử-lại).
 - **Phần đã dùng AI.** Đối chiếu rubric, lập 5 issue, biên tập README và hỗ trợ triển khai, kiểm thử phần TV2 gồm nền Android, OTP test, phiên, hồ sơ và danh bạ. Thành viên cập nhật khai báo tương ứng trong README hoặc báo cáo khi sử dụng AI cho công việc của mình.
 - **Nguồn logo.** [Bộ nhận diện thương hiệu chính thức của HCM-UTE](https://hcmute.edu.vn/gioi-thieu/bo-nhan-dien).

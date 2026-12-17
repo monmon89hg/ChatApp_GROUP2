@@ -45,16 +45,18 @@ public final class ChatListViewModel extends AndroidViewModel {
         public final String title;
         @Nullable public final String senderName;
         public final boolean lastFromSelf;
+        @Nullable public final UserProfile peer;
 
         ConversationRow(
                 Conversation conversation,
                 String title,
                 @Nullable String senderName,
-                boolean lastFromSelf) {
+                boolean lastFromSelf, @Nullable UserProfile peer) {
             this.conversation = conversation;
             this.title = title;
             this.senderName = senderName;
             this.lastFromSelf = lastFromSelf;
+            this.peer = peer;
         }
     }
 
@@ -242,7 +244,9 @@ public final class ChatListViewModel extends AndroidViewModel {
                         ? sender.getDisplayName()
                         : getApplication().getString(R.string.profile_default_name);
             }
-            rows.add(new ConversationRow(conv, title, senderName, fromSelf));
+            UserProfile peer = conv.getType() == ConversationType.DIRECT
+                    ? profileCache.get(conv.peerUidFor(uid)) : null;
+            rows.add(new ConversationRow(conv, title, senderName, fromSelf, peer));
         }
         state.setValue(new UiState(
                 !initialLoadDone,

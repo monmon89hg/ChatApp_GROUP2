@@ -380,3 +380,290 @@ test("avatar hồ sơ chỉ nhận đường dẫn UUID v4 hợp lệ của ch�
   await assertFails(setDoc(ref, profile("users/bob/123e4567-e89b-42d3-a456-426614174000")));
   await assertSucceeds(setDoc(ref, profile("users/alice/123e4567-e89b-42d3-a456-426614174000")));
 });
+
+test("người đã đăng nhập đọc được hội thoại chưa tồn tại", async () => {
+  const db = env.authenticatedContext("alice").firestore();
+
+  await assertSucceeds(
+    getDoc(doc(db, "conversations", "dm_chua_ton_tai"))
+  );
+});
+
+test("người chưa đăng nhập không đọc được hội thoại chưa tồn tại", async () => {
+  const db = env.unauthenticatedContext().firestore();
+
+  await assertFails(
+    getDoc(doc(db, "conversations", "dm_chua_ton_tai"))
+  );
+});
+
+test("người ngoài không đọc được hội thoại đã tồn tại", async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "conversations", "dm_test"), {
+      type: "DIRECT",
+      memberIds: ["alice", "bob"],
+    });
+  });
+
+  const db = env.authenticatedContext("mallory").firestore();
+
+  await assertFails(
+    getDoc(doc(db, "conversations", "dm_test"))
+  );
+});
+
+test("thành viên được tạo hội thoại 1-1 hợp lệ", async () => {
+  const { serverTimestamp } = require("firebase/firestore");
+
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, "users", "alice"), { displayName: "Alice" });
+    await setDoc(doc(db, "users", "bob"), { displayName: "Bob" });
+  });
+
+  const db = env.authenticatedContext("alice").firestore();
+  const conversationId = "dm_" + "a".repeat(64);
+
+  await assertSucceeds(
+    setDoc(doc(db, "conversations", conversationId), {
+      type: "DIRECT",
+      memberIds: ["alice", "bob"],
+      ownerId: null,
+      title: null,
+      avatar: null,
+      createdBy: "alice",
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+      nextSequence: 1,
+      lastMessage: null,
+      lastMessageAt: serverTimestamp(),
+      schemaVersion: 1,
+    })
+  );
+});
+
+test("người ngoài không được tạo hội thoại cho hai người khác", async () => {
+  const { serverTimestamp } = require("firebase/firestore");
+
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, "users", "alice"), { displayName: "Alice" });
+    await setDoc(doc(db, "users", "bob"), { displayName: "Bob" });
+  });
+
+  const db = env.authenticatedContext("mallory").firestore();
+  const conversationId = "dm_" + "a".repeat(64);
+
+  await assertFails(
+    setDoc(doc(db, "conversations", conversationId), {
+      type: "DIRECT",
+      memberIds: ["alice", "bob"],
+      ownerId: null,
+      title: null,
+      avatar: null,
+      createdBy: "mallory",
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+      nextSequence: 1,
+      lastMessage: null,
+      lastMessageAt: serverTimestamp(),
+      schemaVersion: 1,
+    })
+  );
+});
+
+test("được tải danh sách hội thoại có điều kiện thành viên", async () => {
+  const assert = require("node:assert/strict");
+  const {
+    collection,
+    getDocs,
+    orderBy,
+    query,
+    Timestamp,
+    where,
+  } = require("firebase/firestore");
+
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+
+    await setDoc(doc(db, "conversations", "dm_alice_bob"), {
+      memberIds: ["alice", "bob"],
+      lastMessageAt: Timestamp.now(),
+    });
+
+    await setDoc(doc(db, "conversations", "dm_bob_carol"), {
+      memberIds: ["bob", "carol"],
+      lastMessageAt: Timestamp.now(),
+    });
+  });
+
+  const db = env.authenticatedContext("alice").firestore();
+  const q = query(
+    collection(db, "conversations"),
+    where("memberIds", "array-contains", "alice"),
+    orderBy("lastMessageAt", "desc")
+  );
+
+  const result = await assertSucceeds(getDocs(q));
+  assert.equal(result.size, 1);
+  assert.equal(result.docs[0].id, "dm_alice_bob");
+});
+
+test("không được liệt kê mọi hội thoại không lọc thành viên", async () => {
+  const { collection, getDocs } = require("firebase/firestore");
+  const db = env.authenticatedContext("alice").firestore();
+
+  await assertFails(getDocs(collection(db, "conversations")));
+});
+
+const CHAT_ID = "dm_" + "a".repeat(64);
+const MSG_ID = "123e4567-e89b-42d3-a456-426614174000";
+
+async function seedDirect() {
+  const { Timestamp } = require("firebase/firestore");
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, "conversations", CHAT_ID), {
+      type: "DIRECT", memberIds: ["alice", "bob"], ownerId: null,
+      title: null, avatar: null, createdBy: "alice", createdAt: Timestamp.now(),
+      updatedAt: Timestamp.now(), nextSequence: 1, lastMessage: null,
+      lastMessageAt: Timestamp.now(), schemaVersion: 1,
+    });
+  });
+}
+
+function sendBatch(db, { uid = "alice", text = "Xin chào", seq = 1, previewText = text, mutate = {} } = {}) {
+  const { writeBatch, serverTimestamp } = require("firebase/firestore");
+  const batch = writeBatch(db);
+  const conv = doc(db, "conversations", CHAT_ID);
+  const msg = doc(db, "conversations", CHAT_ID, "messages", MSG_ID);
+  batch.set(msg, { senderId: uid, type: "TEXT", text, attachment: null,
+    sequence: seq, createdAt: serverTimestamp(), schemaVersion: 1 });
+  batch.update(conv, { nextSequence: seq + 1,
+    lastMessage: { messageId: MSG_ID, sequence: seq, senderId: uid,
+      type: "TEXT", text: previewText, createdAt: serverTimestamp() },
+    lastMessageAt: serverTimestamp(), updatedAt: serverTimestamp(), ...mutate });
+  return batch.commit();
+}
+
+test("thành viên đọc tin hiện có và tin chưa tồn tại; người ngoài bị chặn", async () => {
+  await seedDirect();
+  const alice = env.authenticatedContext("alice").firestore();
+  const mallory = env.authenticatedContext("mallory").firestore();
+  const path = ["conversations", CHAT_ID, "messages", MSG_ID];
+  await assertSucceeds(getDoc(doc(alice, ...path)));
+  await assertFails(getDoc(doc(mallory, ...path)));
+  await assertSucceeds(sendBatch(alice));
+  await assertSucceeds(getDoc(doc(alice, ...path)));
+  await assertFails(getDoc(doc(mallory, ...path)));
+});
+
+test("gửi tin và cập nhật preview phải đi cùng nhau", async () => {
+  const { serverTimestamp, updateDoc } = require("firebase/firestore");
+  await seedDirect();
+  const db = env.authenticatedContext("alice").firestore();
+  await assertFails(setDoc(doc(db, "conversations", CHAT_ID, "messages", MSG_ID), {
+    senderId: "alice", type: "TEXT", text: "Xin chào", attachment: null,
+    sequence: 1, createdAt: serverTimestamp(), schemaVersion: 1,
+  }));
+  await assertFails(updateDoc(doc(db, "conversations", CHAT_ID), {
+    nextSequence: 2, lastMessage: { messageId: MSG_ID, sequence: 1, senderId: "alice",
+      type: "TEXT", text: "Xin chào", createdAt: serverTimestamp() },
+    lastMessageAt: serverTimestamp(), updatedAt: serverTimestamp(),
+  }));
+  await assertSucceeds(sendBatch(db));
+});
+
+test("từ chối gửi giả người, sai preview, thay thành viên và sai thứ tự", async () => {
+  await seedDirect();
+  const alice = env.authenticatedContext("alice").firestore();
+  const mallory = env.authenticatedContext("mallory").firestore();
+  await assertFails(sendBatch(mallory, { uid: "alice" }));
+  await assertFails(sendBatch(alice, { uid: "bob" }));
+  await assertFails(sendBatch(alice, { previewText: "giả mạo" }));
+  await assertFails(sendBatch(alice, { seq: 9 }));
+  await assertFails(sendBatch(alice, { mutate: { memberIds: ["alice", "mallory"] } }));
+  await assertFails(sendBatch(alice, { text: "   " }));
+  await assertSucceeds(sendBatch(alice));
+});
+
+test("tin đã gửi không thể sửa xóa hoặc dùng lại để tăng bộ đếm", async () => {
+  const { deleteDoc, serverTimestamp, updateDoc } = require("firebase/firestore");
+  await seedDirect();
+  const db = env.authenticatedContext("alice").firestore();
+  await assertSucceeds(sendBatch(db));
+  const msg = doc(db, "conversations", CHAT_ID, "messages", MSG_ID);
+  await assertFails(updateDoc(msg, { text: "đã sửa" }));
+  await assertFails(deleteDoc(msg));
+  await assertFails(updateDoc(doc(db, "conversations", CHAT_ID), {
+    nextSequence: 3, lastMessageAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    "lastMessage.sequence": 2,
+  }));
+});
+
+test("hai người mở cùng một hội thoại và gửi đồng thời với sequence duy nhất", async () => {
+  const assert = require("node:assert/strict");
+  const { runTransaction, serverTimestamp } = require("firebase/firestore");
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), "users", "alice"), { displayName: "Alice" });
+    await setDoc(doc(ctx.firestore(), "users", "bob"), { displayName: "Bob" });
+  });
+  const alice = env.authenticatedContext("alice").firestore();
+  const bob = env.authenticatedContext("bob").firestore();
+  async function open(db, uid) {
+    const ref = doc(db, "conversations", CHAT_ID);
+    await runTransaction(db, async (tx) => {
+      const existing = await tx.get(ref);
+      if (!existing.exists()) tx.set(ref, {
+        type: "DIRECT", memberIds: ["alice", "bob"], ownerId: null, title: null,
+        avatar: null, createdBy: uid, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+        nextSequence: 1, lastMessage: null, lastMessageAt: serverTimestamp(), schemaVersion: 1,
+      });
+    });
+  }
+  await Promise.all([open(alice, "alice"), open(bob, "bob")]);
+  async function send(db, uid, id, text) {
+    const conv = doc(db, "conversations", CHAT_ID);
+    const msg = doc(db, "conversations", CHAT_ID, "messages", id);
+    return runTransaction(db, async (tx) => {
+      const snapshot = await tx.get(conv);
+      const existing = await tx.get(msg);
+      if (existing.exists()) return existing.data().sequence;
+      const seq = snapshot.data().nextSequence;
+      tx.set(msg, { senderId: uid, type: "TEXT", text, attachment: null,
+        sequence: seq, createdAt: serverTimestamp(), schemaVersion: 1 });
+      tx.update(conv, { nextSequence: seq + 1,
+        lastMessage: { messageId: id, sequence: seq, senderId: uid, type: "TEXT", text, createdAt: serverTimestamp() },
+        lastMessageAt: serverTimestamp(), updatedAt: serverTimestamp() });
+      return seq;
+    });
+  }
+  const id2 = "123e4567-e89b-42d3-a456-426614174001";
+  const seqs = await Promise.all([send(alice, "alice", MSG_ID, "Một"), send(bob, "bob", id2, "Hai")]);
+  assert.deepEqual([...seqs].sort(), [1, 2]);
+  const repeat = await send(alice, "alice", MSG_ID, "Một");
+  assert.equal(repeat, seqs[0]);
+  const conv = await getDoc(doc(alice, "conversations", CHAT_ID));
+  assert.equal(conv.data().nextSequence, 3);
+});
+
+test("không cho tạo hội thoại tự chat hoặc giả trạng thái ban đầu", async () => {
+  const { serverTimestamp } = require("firebase/firestore");
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), "users", "alice"), { displayName: "Alice" });
+    await setDoc(doc(ctx.firestore(), "users", "bob"), { displayName: "Bob" });
+  });
+  const db = env.authenticatedContext("alice").firestore();
+  const ref = doc(db, "conversations", CHAT_ID);
+  const valid = () => ({ type: "DIRECT", memberIds: ["alice", "bob"], ownerId: null,
+    title: null, avatar: null, createdBy: "alice", createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(), nextSequence: 1, lastMessage: null,
+    lastMessageAt: serverTimestamp(), schemaVersion: 1 });
+  await assertFails(setDoc(ref, { ...valid(), memberIds: ["alice", "alice"] }));
+  await assertFails(setDoc(ref, { ...valid(), createdBy: "bob" }));
+  await assertFails(setDoc(ref, { ...valid(), nextSequence: 9 }));
+  await assertFails(setDoc(ref, { ...valid(), ownerId: "alice" }));
+  await assertFails(setDoc(ref, { ...valid(), extra: true }));
+  await assertFails(setDoc(ref, { ...valid(), memberIds: ["alice", "nonexistent"] }));
+  await assertSucceeds(setDoc(ref, valid()));
+});

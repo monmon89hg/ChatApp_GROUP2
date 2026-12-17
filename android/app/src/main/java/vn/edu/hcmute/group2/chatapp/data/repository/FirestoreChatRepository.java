@@ -4,6 +4,7 @@ import android.os.Handler;
 import android.os.Looper;
 import androidx.annotation.Nullable;
 import com.google.android.gms.tasks.Task;
+import com.google.android.gms.tasks.TaskCompletionSource;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -22,7 +23,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 import vn.edu.hcmute.group2.chatapp.data.mapper.ChatMapper;
 import vn.edu.hcmute.group2.chatapp.domain.ChatInput;
 import vn.edu.hcmute.group2.chatapp.domain.DirectConversationId;
@@ -42,6 +45,9 @@ import vn.edu.hcmute.group2.chatapp.domain.repository.Subscription;
 
 public final class FirestoreChatRepository implements ChatRepository {
     private static final int SCHEMA_VERSION = 1;
+    static final int MAX_SEND_CONTENTION_RETRIES = 6;
+    private static final long RETRY_BASE_DELAY_MS = 25L;
+    private static final long RETRY_JITTER_MS = 40L;
     private final FirebaseAuth auth;
     private final FirebaseFirestore db;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -64,6 +70,7 @@ public final class FirestoreChatRepository implements ChatRepository {
         List<String> members = DirectConversationId.sortedMembers(uid, peerUid);
         DocumentReference peerRef = db.collection("users").document(peerUid);
         DocumentReference convRef = conversationRef(conversationId);
+        AtomicBoolean attemptedCreate = new AtomicBoolean(false);
 
         return scoped(uid, db.runTransaction(transaction -> {
             DocumentSnapshot peerSnap = transaction.get(peerRef);
@@ -73,17 +80,14 @@ public final class FirestoreChatRepository implements ChatRepository {
                         FirebaseFirestoreException.Code.NOT_FOUND);
             }
             if (convSnap.exists()) {
-                String type = convSnap.getString("type");
-                List<String> existingMembers = readMemberIds(convSnap);
-                if (!ConversationType.DIRECT.name().equals(type)
-                        || existingMembers.size() != 2
-                        || !existingMembers.contains(uid)
-                        || !existingMembers.contains(peerUid)) {
+                if (!isValidDirectConversation(
+                        convSnap.getString("type"), readMemberIds(convSnap), uid, peerUid)) {
                     throw new FirebaseFirestoreException("Conversation conflict",
                             FirebaseFirestoreException.Code.ALREADY_EXISTS);
                 }
                 return conversationId;
             }
+            attemptedCreate.set(true);
             Map<String, Object> data = new HashMap<>();
             data.put("type", ConversationType.DIRECT.name());
             data.put("memberIds", members);
@@ -99,7 +103,30 @@ public final class FirestoreChatRepository implements ChatRepository {
             data.put("schemaVersion", SCHEMA_VERSION);
             transaction.set(convRef, data);
             return conversationId;
-        }));
+        })).continueWithTask(txTask -> {
+            if (txTask.isSuccessful()) {
+                return txTask;
+            }
+            Exception originalError = txTask.getException();
+            ErrorCode code = toAppError(originalError).getCode();
+            if (!attemptedCreate.get()
+                    || (code != ErrorCode.PERMISSION_DENIED && code != ErrorCode.CONFLICT)) {
+                return Tasks.forException(originalError);
+            }
+            // If the peer created the same deterministic DM concurrently, Firestore evaluates
+            // our set() as an update and rejects it with PERMISSION_DENIED. Verify the server
+            // document is the valid DM between uid and peerUid before returning conversationId.
+            return scoped(uid, convRef.get(Source.SERVER)).continueWithTask(verifyTask -> {
+                if (verifyTask.isSuccessful()) {
+                    DocumentSnapshot latest = verifyTask.getResult();
+                    if (latest.exists() && isValidDirectConversation(
+                            latest.getString("type"), readMemberIds(latest), uid, peerUid)) {
+                        return Tasks.forResult(conversationId);
+                    }
+                }
+                return Tasks.forException(originalError);
+            });
+        });
     }
 
     @Override
@@ -356,9 +383,22 @@ public final class FirestoreChatRepository implements ChatRepository {
             MessageType type,
             @Nullable String text,
             @Nullable Attachment attachment) {
+        Map<String, Object> attachmentMap = attachment == null ? null : ChatMapper.writeAttachment(attachment);
+        return sendInternalAttempt(uid, conversationId, messageId, type, text, attachment, attachmentMap, 0);
+    }
+
+    private Task<Message> sendInternalAttempt(
+            String uid,
+            String conversationId,
+            String messageId,
+            MessageType type,
+            @Nullable String text,
+            @Nullable Attachment attachment,
+            @Nullable Map<String, Object> attachmentMap,
+            int attempt) {
         DocumentReference convRef = conversationRef(conversationId);
         DocumentReference msgRef = messagesRef(conversationId).document(messageId);
-        Map<String, Object> attachmentMap = attachment == null ? null : ChatMapper.writeAttachment(attachment);
+        AtomicLong attemptedSequence = new AtomicLong(-1L);
 
         return scoped(uid, db.runTransaction(transaction -> {
             DocumentSnapshot convSnap = transaction.get(convRef);
@@ -388,6 +428,7 @@ public final class FirestoreChatRepository implements ChatRepository {
 
             Long nextSeqObj = convSnap.getLong("nextSequence");
             long seq = nextSeqObj == null ? 1L : nextSeqObj;
+            attemptedSequence.set(seq);
 
             Map<String, Object> msgData = new HashMap<>();
             msgData.put("senderId", uid);
@@ -414,14 +455,88 @@ public final class FirestoreChatRepository implements ChatRepository {
             convUpdate.put("updatedAt", FieldValue.serverTimestamp());
             transaction.update(convRef, convUpdate);
             return seq;
-        })).onSuccessTask(seq -> scoped(uid, msgRef.get(Source.SERVER)).continueWith(task -> {
-            if (task.isSuccessful() && task.getResult().exists()) {
-                return ChatMapper.messageFromDocument(conversationId, task.getResult());
+        })).continueWithTask(txTask -> {
+            if (txTask.isSuccessful()) {
+                long seq = txTask.getResult();
+                return scoped(uid, msgRef.get(Source.SERVER)).continueWith(task -> {
+                    if (task.isSuccessful() && task.getResult().exists()) {
+                        return ChatMapper.messageFromDocument(conversationId, task.getResult());
+                    }
+                    return new Message(
+                            messageId, conversationId, uid, type, text, attachment,
+                            seq, System.currentTimeMillis());
+                });
             }
-            return new Message(
-                    messageId, conversationId, uid, type, text, attachment,
-                    seq, System.currentTimeMillis());
-        }));
+            Exception originalError = txTask.getException();
+            ErrorCode code = toAppError(originalError).getCode();
+            long attempted = attemptedSequence.get();
+            if (!isContentionCandidate(code, attempted, attempt)) {
+                return Tasks.forException(originalError);
+            }
+            // Firestore evaluates strict sequence Security Rules against the latest committed
+            // conversation state, so concurrent sends can fail with PERMISSION_DENIED instead
+            // of ABORTED. Re-read the conversation from the server and retry with the same
+            // messageId ONLY if the user is still a member and nextSequence actually advanced.
+            return scoped(uid, convRef.get(Source.SERVER)).continueWithTask(verifyTask -> {
+                if (!verifyTask.isSuccessful()) {
+                    return Tasks.forException(originalError);
+                }
+                DocumentSnapshot latestConv = verifyTask.getResult();
+                boolean stillMember = latestConv.exists() && readMemberIds(latestConv).contains(uid);
+                Long latestNextSeq = latestConv.getLong("nextSequence");
+                if (!shouldRetryAfterSequenceContention(
+                        code, attempted, stillMember, latestNextSeq, attempt)) {
+                    return Tasks.forException(originalError);
+                }
+                long delayMs = retryDelayMs(attempt);
+                return delayTask(delayMs).continueWithTask(ignored ->
+                        sendInternalAttempt(
+                                uid, conversationId, messageId, type, text,
+                                attachment, attachmentMap, attempt + 1));
+            });
+        });
+    }
+
+    static boolean isValidDirectConversation(
+            @Nullable String type,
+            List<String> members,
+            String uid,
+            String peerUid) {
+        return ConversationType.DIRECT.name().equals(type)
+                && members != null
+                && members.size() == 2
+                && members.contains(uid)
+                && members.contains(peerUid);
+    }
+
+    static boolean isContentionCandidate(ErrorCode code, long attemptedSequence, int attempt) {
+        return attempt < MAX_SEND_CONTENTION_RETRIES
+                && attemptedSequence > 0L
+                && (code == ErrorCode.PERMISSION_DENIED || code == ErrorCode.CONFLICT);
+    }
+
+    static boolean shouldRetryAfterSequenceContention(
+            ErrorCode code,
+            long attemptedSequence,
+            boolean stillMember,
+            @Nullable Long latestNextSequence,
+            int attempt) {
+        return isContentionCandidate(code, attemptedSequence, attempt)
+                && stillMember
+                && latestNextSequence != null
+                && latestNextSequence > attemptedSequence;
+    }
+
+    private long retryDelayMs(int attempt) {
+        long base = RETRY_BASE_DELAY_MS * (attempt + 1L);
+        long jitter = ThreadLocalRandom.current().nextLong(RETRY_JITTER_MS + 1L);
+        return base + jitter;
+    }
+
+    private Task<Void> delayTask(long delayMs) {
+        TaskCompletionSource<Void> source = new TaskCompletionSource<>();
+        mainHandler.postDelayed(() -> source.trySetResult(null), delayMs);
+        return source.getTask();
     }
 
     private DocumentReference conversationRef(String conversationId) {

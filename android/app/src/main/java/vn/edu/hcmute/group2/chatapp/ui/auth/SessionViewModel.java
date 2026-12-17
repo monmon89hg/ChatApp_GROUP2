@@ -51,6 +51,12 @@ public final class SessionViewModel extends AndroidViewModel {
     private boolean verifying;
     private long requestStartedAt;
 
+    long resendSeconds() {
+        if (verificationId == null) return 0;
+        long elapsed = SystemClock.elapsedRealtime() - requestStartedAt;
+        return Math.max(0, RESEND_DELAY_SECONDS - TimeUnit.MILLISECONDS.toSeconds(elapsed));
+    }
+
     public SessionViewModel(Application application, SavedStateHandle savedStateHandle) {
         super(application);
         app = (ChatApplication) application;
@@ -94,8 +100,7 @@ public final class SessionViewModel extends AndroidViewModel {
             return;
         }
         boolean resend = phone.equals(testPhone) && verificationId != null;
-        if (resend && SystemClock.elapsedRealtime() - requestStartedAt
-                < TimeUnit.SECONDS.toMillis(RESEND_DELAY_SECONDS)) {
+        if (resend && resendSeconds() > 0) {
             publishOtp(R.string.auth_error_wait);
             return;
         }
@@ -104,7 +109,6 @@ public final class SessionViewModel extends AndroidViewModel {
             resendToken = null;
         }
         testPhone = phone;
-        requestStartedAt = SystemClock.elapsedRealtime();
         requesting = true;
         attempt++;
         publishOtp(0);
@@ -178,6 +182,7 @@ public final class SessionViewModel extends AndroidViewModel {
                                            @NonNull PhoneAuthProvider.ForceResendingToken token) {
                         if (isCurrent(requestNumber)) {
                             verificationId = id;
+                            requestStartedAt = SystemClock.elapsedRealtime();
                             resendToken = token;
                             requesting = false;
                             publishOtp(0);
@@ -188,6 +193,7 @@ public final class SessionViewModel extends AndroidViewModel {
                     public void onCodeAutoRetrievalTimeOut(@NonNull String id) {
                         if (isCurrent(requestNumber) && requesting) {
                             verificationId = id;
+                            requestStartedAt = SystemClock.elapsedRealtime();
                             requesting = false;
                             publishOtp(0);
                         }
@@ -271,7 +277,7 @@ public final class SessionViewModel extends AndroidViewModel {
     }
 
     private void publishOtp(@StringRes int error) {
-        otp.setValue(new Otp(verificationId != null, requesting || verifying, error));
+        otp.setValue(new Otp(verificationId != null, requesting || verifying, error, requestStartedAt));
     }
 
     @StringRes
@@ -325,7 +331,10 @@ public final class SessionViewModel extends AndroidViewModel {
         public final boolean busy;
         @StringRes public final int error;
 
-        Otp(boolean codeRequested, boolean busy, @StringRes int error) {
+        final long issuedAt;
+
+        Otp(boolean codeRequested, boolean busy, @StringRes int error, long issuedAt) {
+            this.issuedAt = issuedAt;
             this.codeRequested = codeRequested;
             this.busy = busy;
             this.error = error;

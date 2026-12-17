@@ -37,4 +37,27 @@ public class AccountInputTest {
         assertThrows(IllegalArgumentException.class, () -> AccountInput.displayName(" \t "));
         assertThrows(IllegalArgumentException.class, () -> AccountInput.displayName("🎈".repeat(51)));
     }
+
+    @Test
+    public void trimsUnicodeSpacesAndRejectsInvisibleOrMultilineNames() {
+        assertEquals("Ánh Minh", AccountInput.displayName("\u00a0 Ánh Minh\u2002"));
+        for (String invalid : new String[]{"\u200b", "\u00a0 ", "\u2060", "An\nMinh", "Tên\tB"}) {
+            assertThrows(IllegalArgumentException.class, () -> AccountInput.displayName(invalid));
+        }
+    }
+
+    @Test
+    public void nameLimitCountsCodePointsInsteadOfUtf16Units() {
+        String atLimit = "Ă".repeat(49) + "🎈";
+        assertEquals(atLimit, AccountInput.displayName("  " + atLimit + "  "));
+        assertThrows(IllegalArgumentException.class, () -> AccountInput.displayName(atLimit + "B"));
+    }
+
+    @Test
+    public void phoneNormalizationKeepsInternationalPrefixAndRejectsPaths() {
+        assertEquals("+16505550181", AccountInput.phoneE164(" (+1) 650-555-0181 "));
+        assertThrows(IllegalArgumentException.class, () -> AccountInput.phoneE164("+16505550181/other"));
+        assertThrows(IllegalArgumentException.class, () -> AccountInput.phoneE164("+16505550181\n123"));
+        assertFalse(AccountInput.isE164(null));
+    }
 }

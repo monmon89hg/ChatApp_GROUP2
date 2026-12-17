@@ -106,50 +106,22 @@ public class MainActivity extends AppCompatActivity {
                 });
 
         setSupportActionBar(binding.toolbar);
-
-        NavHostFragment host =
-                (NavHostFragment) getSupportFragmentManager()
-                        .findFragmentById(R.id.nav_host);
-
-        navigation = Objects.requireNonNull(host)
-                .getNavController();
-
-        NavigationUI.setupWithNavController(
-                binding.bottomNav, navigation);
-
-        navigation.addOnDestinationChangedListener(
-                (controller, destination, arguments) -> {
-
-                    int id = destination.getId();
-
-                    boolean login = id == R.id.auth_login;
-
-                    boolean root = id == R.id.chat_list
-                            || id == R.id.people_list
-                            || id == R.id.profile;
-
-                    binding.toolbar.setVisibility(
-                            login ? View.GONE : View.VISIBLE);
-
-                    binding.bottomNav.setVisibility(
-                            root ? View.VISIBLE : View.GONE);
-
-                    binding.toolbar.setTitle(
-                            destination.getLabel());
-
-                    binding.toolbar.setNavigationIcon(
-                            root || login
-                                    ? null
-                                    : AppCompatResources.getDrawable(
-                                    this, R.drawable.ic_back));
-
-                    binding.toolbar.setNavigationContentDescription(
-                            R.string.common_back);
-                });
-
-        binding.toolbar.setNavigationOnClickListener(
-                v -> getOnBackPressedDispatcher()
-                        .onBackPressed());
+        NavHostFragment host = (NavHostFragment) getSupportFragmentManager().findFragmentById(R.id.nav_host);
+        navigation = Objects.requireNonNull(host).getNavController();
+        NavigationUI.setupWithNavController(binding.bottomNav, navigation);
+        navigation.addOnDestinationChangedListener((controller, destination, arguments) -> {
+            int id = destination.getId();
+            boolean login = id == R.id.auth_login;
+            boolean root = id == R.id.chat_list || id == R.id.people_list || id == R.id.profile;
+            binding.toolbar.setVisibility(login ? View.GONE : View.VISIBLE);
+            binding.bottomNav.setVisibility(root ? View.VISIBLE : View.GONE);
+            // Keep AppCompat from restoring the application label over the destination after rotation.
+            Objects.requireNonNull(getSupportActionBar()).setTitle(destination.getLabel());
+            binding.toolbar.setNavigationIcon(root || login ? null
+                    : AppCompatResources.getDrawable(this, R.drawable.ic_back));
+            binding.toolbar.setNavigationContentDescription(root || login ? null : getString(R.string.common_back));
+        });
+        binding.toolbar.setNavigationOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
 
         // TV5 - Observe call states
         observeCalls();

@@ -21,6 +21,7 @@ public class ExampleInstrumentedTest {
     public void useAppContext() {
         // Context of the app under test.
         Context appContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        assertEquals("vn.edu.hcmute.group2.chatapp", appContext.getPackageName());
+        String expected = "vn.edu.hcmute.group2.chatapp" + (BuildConfig.USE_LOCAL_EMULATORS ? ".local" : "");
+        assertEquals(expected, appContext.getPackageName());
     }
 }
