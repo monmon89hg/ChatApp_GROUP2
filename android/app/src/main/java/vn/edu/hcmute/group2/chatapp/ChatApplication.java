@@ -16,6 +16,8 @@ import vn.edu.hcmute.group2.chatapp.data.repository.FirestoreChatRepository;
 import vn.edu.hcmute.group2.chatapp.domain.repository.AccountRepository;
 import vn.edu.hcmute.group2.chatapp.domain.repository.AvatarStorage;
 import vn.edu.hcmute.group2.chatapp.domain.repository.ChatRepository;
+import vn.edu.hcmute.group2.chatapp.data.repository.FirestoreCallRepository;
+import vn.edu.hcmute.group2.chatapp.domain.repository.CallRepository;
 
 public final class ChatApplication extends Application {
     private static final String DEMO_PROJECT = "demo-chatapp-group2";
@@ -25,6 +27,7 @@ public final class ChatApplication extends Application {
     private OutboxManager outbox;
     private DirectChatNavigation directChat;
     private AvatarStorage avatarStorage;
+    private CallRepository callRepository;
 
     @Override
     public void onCreate() {
@@ -59,6 +62,7 @@ public final class ChatApplication extends Application {
         }
         accounts = new FirestoreAccountRepository(auth, firestore);
         chatRepository = new FirestoreChatRepository(auth, firestore);
+        callRepository = new FirestoreCallRepository(auth, firestore);
         ChatDatabase db = ChatDatabase.create(this);
         outbox = new OutboxManager(db, chatRepository);
         auth.addAuthStateListener(firebaseAuth -> {
@@ -88,7 +92,10 @@ public final class ChatApplication extends Application {
     @Nullable public OutboxManager outbox() { return outbox; }
     @Nullable public DirectChatNavigation directChat() { return directChat; }
     @Nullable public AvatarStorage avatarStorage() { return avatarStorage; }
-
+    @Nullable
+    public CallRepository calls() {
+        return callRepository;
+    }
     public void registerDirectChat(DirectChatNavigation navigation) {
         directChat = navigation;
     }

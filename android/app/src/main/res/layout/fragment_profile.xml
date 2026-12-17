@@ -44,6 +44,13 @@
             app:icon="@drawable/ic_account_edit" app:iconGravity="textStart" android:minHeight="56dp"
             style="@style/Widget.ChatApp.Button.Primary" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_small" android:text="@string/profile_edit" android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/language"
+            style="@style/Widget.ChatApp.Button.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_small"
+            android:text="@string/language_title" />
         <com.google.android.material.button.MaterialButton android:id="@+id/logout"
             style="@style/Widget.ChatApp.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_small" android:text="@string/session_logout" android:textColor="@color/chat_error"

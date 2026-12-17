@@ -14,6 +14,7 @@ import vn.edu.hcmute.group2.chatapp.databinding.FragmentProfileBinding;
 import vn.edu.hcmute.group2.chatapp.ui.AccountUi;
 import vn.edu.hcmute.group2.chatapp.ui.UserAvatarView;
 import vn.edu.hcmute.group2.chatapp.ui.auth.SessionViewModel;
+import vn.edu.hcmute.group2.chatapp.ui.language.LanguageManager;
 
 public final class ProfileFragment extends Fragment {
     private FragmentProfileBinding binding;
@@ -28,6 +29,7 @@ public final class ProfileFragment extends Fragment {
         model = new ViewModelProvider(this).get(ProfileViewModel.class);
         binding.edit.setOnClickListener(v -> NavHostFragment.findNavController(this).navigate(R.id.profile_edit));
         binding.retry.setOnClickListener(v -> model.load());
+        binding.language.setOnClickListener(v -> showLanguageDialog());
         binding.logout.setOnClickListener(v -> new MaterialAlertDialogBuilder(requireContext())
                 .setMessage(R.string.profile_logout_question)
                 .setNegativeButton(R.string.common_cancel, null)
@@ -64,6 +66,29 @@ public final class ProfileFragment extends Fragment {
             AccountUi.notice(binding.status, message, true);
             binding.retry.setVisibility(message == 0 ? View.GONE : View.VISIBLE);
         });
+    }
+
+    // TV5 - Language selection
+    private void showLanguageDialog() {
+        String[] languages = {
+                getString(R.string.language_vietnamese),
+                getString(R.string.language_english)
+        };
+
+        int selected = LanguageManager.isVietnamese() ? 0 : 1;
+
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.language_select)
+                .setSingleChoiceItems(languages, selected, (dialog, which) -> {
+                    String languageCode = which == 0
+                            ? LanguageManager.VIETNAMESE
+                            : LanguageManager.ENGLISH;
+
+                    dialog.dismiss();
+                    LanguageManager.setLanguage(languageCode);
+                })
+                .setNegativeButton(R.string.common_cancel, null)
+                .show();
     }
 
     @Override
