@@ -2,6 +2,8 @@
 
 Repo: `D:\ltdidong\ChatApp_GROUP2-git` · Nhánh: `feat/tv4-group-management` · Commit nền: `f690556`.
 
+> Đây là bằng chứng/APK **trước tích hợp**, tương ứng bản TV4 `cf450e2`. Kết quả sau khi nhận develop/TV5 `81bae07` nằm ở [TV4_INTEGRATION.md](TV4_INTEGRATION.md): 88 JUnit, 25 instrumentation pass/1 skip, UI menu GROUP đạt, lint 0 errors/58 warnings. Không lấy APK/hash cũ dưới đây làm đại diện cho bản đã ghép.
+
 **Đã hoàn thiện mã nhóm/media, publish Firestore Rules dev và kiểm thử media cloud thành công.** Mã và bằng chứng được bàn giao trên nhánh `feat/tv4-group-management` để review; trạng thái xuất bản tham chiếu lịch sử Git của nhánh. Chưa tạo PR/merge `develop`. Kết quả dưới đây không phải chứng nhận toàn repo hoặc bản release production.
 
 ## 1. Đã hoàn thiện

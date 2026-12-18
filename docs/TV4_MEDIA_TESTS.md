@@ -2,7 +2,7 @@
 
 Cập nhật: **18/12/2026**. Phụ trách: Trác Quốc Khang (`qk236`). Nhánh: `feat/tv4-group-management`.
 
-Phạm vi: ảnh, video, AAC/M4A và tệp trong chat DIRECT/GROUP. Xem [bàn giao hiện tại](TV4_HANDOFF.md) và [cách chạy cloud demo](TV4_CLOUD_DEMO.md).
+Phạm vi: ảnh, video, AAC/M4A và tệp trong chat DIRECT/GROUP. Các kết quả cloud bên dưới thuộc bản TV4 `cf450e2` trước tích hợp. Xem [bàn giao snapshot](TV4_HANDOFF.md), [cách chạy cloud demo](TV4_CLOUD_DEMO.md) và [kết quả ghép develop/TV5 `81bae07`](TV4_INTEGRATION.md).
 
 ## Đồng bộ nền và thay đổi mới
 

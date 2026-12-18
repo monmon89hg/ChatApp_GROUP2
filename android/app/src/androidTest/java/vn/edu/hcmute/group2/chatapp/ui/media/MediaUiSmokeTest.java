@@ -108,6 +108,18 @@ public final class MediaUiSmokeTest {
                 }
                 assertTrue("Expected demo cloud messages were not rendered",received.get());
                 InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+                scenario.onActivity(activity->{
+                    // This opt-in fixture is a GROUP: retain its info menu, never show direct-call actions.
+                    com.google.android.material.appbar.MaterialToolbar toolbar=activity.findViewById(R.id.toolbar);
+                    assertNotNull(toolbar);
+                    android.view.MenuItem info=toolbar.getMenu().findItem(R.id.action_conversation_info);
+                    android.view.MenuItem voice=toolbar.getMenu().findItem(R.id.action_voice_call);
+                    android.view.MenuItem video=toolbar.getMenu().findItem(R.id.action_video_call);
+                    assertNotNull(info);assertTrue(info.isVisible());
+                    assertEquals(activity.getString(R.string.group_details),info.getTitle().toString());
+                    assertNotNull(voice);assertFalse(voice.isVisible());
+                    assertNotNull(video);assertFalse(video.isVisible());
+                });
                 Bitmap cloud=InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot();
                 assertNotNull(cloud);
                 try(FileOutputStream out=new FileOutputStream(new File(context.getFilesDir(),"tv4-media-chat-cloud.png"))){

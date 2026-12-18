@@ -26,6 +26,9 @@ import vn.edu.hcmute.group2.chatapp.databinding.FragmentChatBinding;
 import vn.edu.hcmute.group2.chatapp.domain.ChatInput;
 import vn.edu.hcmute.group2.chatapp.domain.MessageMerger;
 import vn.edu.hcmute.group2.chatapp.ui.AccountUi;
+import vn.edu.hcmute.group2.chatapp.BuildConfig;
+import vn.edu.hcmute.group2.chatapp.ui.call.CallViewModel;
+import vn.edu.hcmute.group2.chatapp.domain.call.CallType;
 
 public final class ChatFragment extends Fragment {
     public static final String ARG_CONVERSATION_ID = "conversationId";
@@ -153,20 +156,70 @@ public final class ChatFragment extends Fragment {
                 inflater.inflate(R.menu.chat_detail_menu, menu);
             }
 
+
             @Override
             public void onPrepareMenu(@NonNull Menu menu) {
-                MenuItem infoItem = menu.findItem(R.id.action_conversation_info);
+                boolean isDirectChat = latestState != null
+                        && !latestState.isGroup
+                        && latestState.peerUid != null;
+                boolean canCall = isDirectChat
+                        && !latestState.accessLost
+                        && latestState.currentUid != null
+                        && !latestState.currentUid.equals(latestState.peerUid);
+                MenuItem infoItem =
+                        menu.findItem(R.id.action_conversation_info);
+                MenuItem voiceItem =
+                        menu.findItem(R.id.action_voice_call);
+                MenuItem videoItem =
+                        menu.findItem(R.id.action_video_call);
                 if (infoItem != null) {
                     infoItem.setVisible(latestState != null && (latestState.isGroup
                             || latestState.peerUid != null));
                     infoItem.setTitle(latestState != null && latestState.isGroup
                             ? R.string.group_details : R.string.chat_menu_info);
                 }
+                if (voiceItem != null) {
+                    voiceItem.setVisible(canCall);
+                    voiceItem.setEnabled(canCall);
+                }
+                if (videoItem != null) {
+                    videoItem.setVisible(canCall);
+                    videoItem.setEnabled(canCall);
+                }
             }
+
 
             @Override
             public boolean onMenuItemSelected(@NonNull MenuItem item) {
                 int id = item.getItemId();
+
+
+// TV5 - Start one-to-one voice call
+                if (id == R.id.action_voice_call
+                        || id == R.id.action_video_call) {
+                    if (latestState == null
+                            || latestState.isGroup
+                            || latestState.accessLost
+                            || latestState.peerUid == null
+                            || latestState.currentUid == null
+                            || latestState.currentUid.equals(latestState.peerUid)
+                            || conversationId == null) {
+                        return true;
+                    }
+                    CallViewModel callModel =
+                            new ViewModelProvider(requireActivity())
+                                    .get(CallViewModel.class);
+                    callModel.clearError();
+                    callModel.startCall(
+                            conversationId,
+                            latestState.peerUid,
+                            id == R.id.action_video_call
+                                    ? CallType.VIDEO
+                                    : CallType.VOICE
+                    );
+                    return true;
+                }
+
                 if (id == R.id.action_search_messages) {
                     ChatSearchFragment.open(ChatFragment.this, conversationId);
                     return true;
