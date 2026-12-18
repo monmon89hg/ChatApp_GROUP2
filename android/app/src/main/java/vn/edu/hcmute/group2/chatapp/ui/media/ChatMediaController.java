@@ -4,7 +4,9 @@ import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import com.google.android.gms.tasks.Tasks;
 import android.media.MediaRecorder;
 import android.net.Uri;
 import android.os.Handler;
@@ -33,6 +35,7 @@ import vn.edu.hcmute.group2.chatapp.ui.AccountUi;
 
 /** Registered with the Fragment before creation; no Firebase writes, tokens or long-lived URLs here. */
 public final class ChatMediaController {
+    private static final ExecutorService IMAGE_IO = Executors.newSingleThreadExecutor();
     private final Fragment owner;
     private final ActivityResultLauncher<String[]> picker;
     private final ActivityResultLauncher<String> microphone;
@@ -45,6 +48,7 @@ public final class ChatMediaController {
     private boolean recording,opening;
     private int generation;
     private Bitmap preview;
+    private int previewGeneration;
     private final Runnable recordingLimit=()->finishRecording(false);
     public ChatMediaController(Fragment owner){
         this.owner=owner;
@@ -116,7 +120,7 @@ public final class ChatMediaController {
         else {if(model!=null)model.clear();if(binding!=null)notice(R.string.media_record_cancelled);}
     }
     private void releaseRecorder(){if(recorder!=null){recorder.release();recorder=null;}}
-    private void clearPreview(){if(binding!=null){binding.mediaThumbnail.setImageDrawable(null);binding.mediaThumbnail.setVisibility(View.GONE);}if(preview!=null){preview.recycle();preview=null;}}
+    private void clearPreview(){previewGeneration++;if(binding!=null){binding.mediaThumbnail.setImageDrawable(null);binding.mediaThumbnail.setVisibility(View.GONE);}if(preview!=null){preview.recycle();preview=null;}}
     private void render(ChatMediaViewModel.State state){
         if(binding==null||state==null)return;
         if(recording){if(recordUid!=null&&!recordUid.equals(uid()))finishRecording(true);return;}
@@ -130,10 +134,16 @@ public final class ChatMediaController {
         else if(state.stage==ChatMediaViewModel.Stage.QUEUING)binding.mediaPreviewText.setText(R.string.media_queueing);
         else if(state.path!=null){File file=new File(state.path);binding.mediaPreviewText.setText(owner.getString(R.string.media_preview,
                 file.getName(),String.format(Locale.getDefault(),"%.1f",file.length()/1024.0)));
-            if(model.selectedType()==MessageType.IMAGE){BitmapFactory.Options bounds=new BitmapFactory.Options();bounds.inJustDecodeBounds=true;
-                BitmapFactory.decodeFile(file.getPath(),bounds);BitmapFactory.Options options=new BitmapFactory.Options();options.inSampleSize=1;
-                while((long)(bounds.outWidth/options.inSampleSize)*(bounds.outHeight/options.inSampleSize)>262144)options.inSampleSize*=2;
-                preview=BitmapFactory.decodeFile(file.getPath(),options);if(preview!=null){binding.mediaThumbnail.setImageBitmap(preview);binding.mediaThumbnail.setVisibility(View.VISIBLE);}}
+            if(model.selectedType()==MessageType.IMAGE){
+                final int token=previewGeneration;
+                final String actor=uid();
+                Tasks.call(IMAGE_IO,()->MediaImages.decode(file,262144)).addOnCompleteListener(done->{
+                    if(binding==null||token!=previewGeneration||!owner.isAdded()||!java.util.Objects.equals(actor,uid())){
+                        if(done.isSuccessful())done.getResult().recycle();return;}
+                    if(done.isSuccessful()){preview=done.getResult();binding.mediaThumbnail.setImageBitmap(preview);
+                        binding.mediaThumbnail.setVisibility(View.VISIBLE);}
+                });
+            }
         }else if(state.stage==ChatMediaViewModel.Stage.ERROR)binding.mediaPreviewText.setText(state.error);
         if(state.error!=0)notice(state.error);
         if(state.stage==ChatMediaViewModel.Stage.QUEUED){notice(R.string.media_queued);model.clear();}

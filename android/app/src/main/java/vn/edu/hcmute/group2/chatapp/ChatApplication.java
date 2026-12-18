@@ -1,6 +1,10 @@
 package vn.edu.hcmute.group2.chatapp;
 
 import android.app.Application;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import java.util.concurrent.atomic.AtomicBoolean;
 import androidx.annotation.Nullable;
 import com.google.android.gms.tasks.Task;
 import com.google.firebase.FirebaseApp;
@@ -71,6 +75,7 @@ public final class ChatApplication extends Application {
         });
         FirebaseUser initial = auth.getCurrentUser();
         outbox.onSessionChanged(initial == null ? null : initial.getUid());
+        registerOutboxNetworkWakeup();
 
         registerDirectChat(new DirectChatNavigation() {
             @Override
@@ -83,6 +88,26 @@ public final class ChatApplication extends Application {
                 activity.openConversation(conversationId);
             }
         });
+    }
+
+    /** One process-lifetime callback; captures no Activity and makes no closed-app delivery promise. */
+    private void registerOutboxNetworkWakeup() {
+        ConnectivityManager manager = getSystemService(ConnectivityManager.class);
+        if (manager == null) return;
+        AtomicBoolean connected = new AtomicBoolean(false);
+        try {
+            manager.registerDefaultNetworkCallback(new ConnectivityManager.NetworkCallback() {
+                @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities capabilities) {
+                    boolean ready = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                            && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+                    if (ready && !connected.getAndSet(true)) outbox.onConnectivityRestored();
+                    else if (!ready) connected.set(false);
+                }
+                @Override public void onLost(Network network) { connected.set(false); }
+            });
+        } catch (SecurityException ignored) {
+            // Explicit Retry still works if the network-state permission is unavailable.
+        }
     }
 
     @Nullable public FirebaseAuth auth() { return auth; }

@@ -19,6 +19,7 @@ import vn.edu.hcmute.group2.chatapp.ChatApplication;
 import vn.edu.hcmute.group2.chatapp.R;
 import vn.edu.hcmute.group2.chatapp.data.repository.FirestoreGroupRepository;
 import vn.edu.hcmute.group2.chatapp.domain.GroupInput;
+import vn.edu.hcmute.group2.chatapp.domain.GroupTitleDraft;
 import vn.edu.hcmute.group2.chatapp.domain.GroupCreationState;
 import vn.edu.hcmute.group2.chatapp.domain.GroupCreationCoordinator;
 import vn.edu.hcmute.group2.chatapp.domain.model.*;
@@ -58,7 +59,8 @@ public final class GroupViewModel extends AndroidViewModel {
                 FirebaseFirestore.getInstance(auth.getApp()));
         String savedActor = saved.get("groupActor");
         if (savedActor != null && !Objects.equals(savedActor, actor)) {
-            saved.remove("groupTitle"); saved.remove("groupSelected"); clearCreation();
+            saved.remove("groupTitle"); saved.remove("groupTitleServer"); saved.remove("groupTitleEdited");
+            saved.remove("groupSelected"); clearCreation();
         }
         saved.set("groupActor", actor);
         ArrayList<String> restored = saved.get("groupSelected");
@@ -71,7 +73,8 @@ public final class GroupViewModel extends AndroidViewModel {
                 if (coordinator != null) coordinator.cancel();
                 coordinator = null; creation = null; clearCreation();
                 group = null; contacts.clear(); names.clear(); selected.clear();
-                saved.remove("groupTitle"); saved.remove("groupSelected");
+                saved.remove("groupTitle"); saved.remove("groupTitleServer"); saved.remove("groupTitleEdited");
+                saved.remove("groupSelected");
                 busy = false; loading = false; createdId = null;
                 accessLost = true; error = R.string.common_sign_in_required; emit();
             }
@@ -89,7 +92,15 @@ public final class GroupViewModel extends AndroidViewModel {
         if (id != null) observe();
     }
     String title() { String title = saved.get("groupTitle"); return title == null ? "" : title; }
-    void titleChanged(String title) { if (creation == null) saved.set("groupTitle", title); }
+    void titleChanged(String title) {
+        if (creation != null) return;
+        saved.set("groupTitle", title);
+        if (id != null) saved.set("groupTitleEdited", !Objects.equals(title, saved.get("groupTitleServer")));
+    }
+    boolean titleEdited() {
+        return GroupTitleDraft.hasChanges(title(), saved.get("groupTitleServer"),
+                Boolean.TRUE.equals(saved.get("groupTitleEdited")));
+    }
     void select(String uid, boolean checked) {
         if (creation != null || busy || !sameSession()) return;
         try { GroupInput.requireUid(uid); } catch (IllegalArgumentException e) { return; }
@@ -129,7 +140,10 @@ public final class GroupViewModel extends AndroidViewModel {
             @Override public void onData(Conversation data) {
                 if (!validCallback(token)) return;
                 group = data;
-                if (saved.get("groupTitle") == null) saved.set("groupTitle", data.getTitle());
+                boolean edited = Boolean.TRUE.equals(saved.get("groupTitleEdited"));
+                saved.set("groupTitle", GroupTitleDraft.afterSnapshot(title(), data.getTitle(), edited));
+                saved.set("groupTitleServer", data.getTitle());
+                saved.set("groupTitleEdited", GroupTitleDraft.hasChanges(title(), data.getTitle(), edited));
                 error = 0;
                 for (String member : data.getMemberIds()) {
                     if (names.containsKey(member)) continue;
@@ -230,7 +244,23 @@ public final class GroupViewModel extends AndroidViewModel {
         for (String key : new String[] {"groupCreationId", "groupCreationOwner", "groupCreationTitle",
                 "groupCreationMembers", "groupCreationCreated", "groupCreationPending"}) saved.remove(key);
     }
-    void rename() { run(() -> groups.renameGroup(id, title()), false); }
+    void rename() {
+        if (!owner() || !titleEdited() || !GroupInput.validTitle(title()) || !begin()) return;
+        final int token = generation;
+        final String raw = title();
+        final String submitted = GroupInput.title(raw);
+        groups.renameGroup(id, submitted).addOnCompleteListener(done -> {
+            if (!validCallback(token)) return;
+            busy = false;
+            if (done.isSuccessful()) {
+                if (Objects.equals(title(), raw)) saved.set("groupTitle", submitted);
+                saved.set("groupTitleServer", submitted);
+                saved.set("groupTitleEdited", !Objects.equals(title(), submitted));
+                notice = R.string.group_saved;
+            } else error = AccountUi.errorText(done.getException());
+            emit();
+        });
+    }
     void add(String peer) { run(() -> groups.addMember(id, peer), false); }
     void remove(String peer) { run(() -> groups.removeMember(id, peer), false); }
     void transfer(String peer) { run(() -> groups.transferOwnership(id, peer), false); }

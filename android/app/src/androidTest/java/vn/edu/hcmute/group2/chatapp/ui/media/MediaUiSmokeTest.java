@@ -72,12 +72,48 @@ public final class MediaUiSmokeTest {
                 if(s!=null&&(s.stage==ChatMediaViewModel.Stage.READY||s.stage==ChatMediaViewModel.Stage.ERROR))break;Thread.sleep(100);}
             assertEquals(ChatMediaViewModel.Stage.READY,model.get().state().getValue().stage);
             onView(withId(R.id.media_preview)).check(matches(isDisplayed()));
+            // Preview decoding is bounded background IO; wait for its result, not just ViewModel READY.
+            java.util.concurrent.atomic.AtomicBoolean thumbnailReady=new java.util.concurrent.atomic.AtomicBoolean();
+            long imageDeadline=System.currentTimeMillis()+10_000;
+            while(!thumbnailReady.get()&&System.currentTimeMillis()<imageDeadline){
+                scenario.onActivity(activity->{
+                    android.widget.ImageView thumbnail=activity.findViewById(R.id.media_thumbnail);
+                    thumbnailReady.set(thumbnail!=null&&thumbnail.getVisibility()==android.view.View.VISIBLE
+                            &&thumbnail.getDrawable()!=null);
+                });
+                if(!thumbnailReady.get())Thread.sleep(50);
+            }
+            assertTrue("Prepared image thumbnail did not finish decoding",thumbnailReady.get());
             onView(withId(R.id.media_thumbnail)).check(matches(isDisplayed()));
             onView(withId(R.id.media_send_button)).check(matches(isEnabled()));
             Bitmap screen=InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot();
             assertNotNull(screen);try(FileOutputStream out=new FileOutputStream(new File(context.getFilesDir(),"tv4-media-ui-preview.png"))){screen.compress(Bitmap.CompressFormat.PNG,100,out);}screen.recycle();
             scenario.onActivity(activity->{model.get().clear();});
             onView(withId(R.id.media_preview)).check(matches(withEffectiveVisibility(Visibility.GONE)));
+            int expectedMessages=Integer.parseInt(InstrumentationRegistry.getArguments().getString("expectedMessages","0"));
+            if(expectedMessages>0){
+                // Optional read-only cloud-list assertion. Never send/enqueue or alter a text draft.
+                java.util.concurrent.atomic.AtomicBoolean received=new java.util.concurrent.atomic.AtomicBoolean();
+                long messagesDeadline=System.currentTimeMillis()+30_000;
+                while(!received.get()&&System.currentTimeMillis()<messagesDeadline){
+                    scenario.onActivity(activity->{
+                        NavHostFragment host=(NavHostFragment)activity.getSupportFragmentManager().findFragmentById(R.id.nav_host);
+                        vn.edu.hcmute.group2.chatapp.ui.chat.ChatViewModel chat=new ViewModelProvider(
+                                host.getNavController().getBackStackEntry(R.id.chat_detail))
+                                .get(vn.edu.hcmute.group2.chatapp.ui.chat.ChatViewModel.class);
+                        vn.edu.hcmute.group2.chatapp.ui.chat.ChatViewModel.UiState state=chat.state().getValue();
+                        received.set(state!=null&&!state.loadingInitial&&state.messages.size()==expectedMessages);
+                    });
+                    if(!received.get())Thread.sleep(100);
+                }
+                assertTrue("Expected demo cloud messages were not rendered",received.get());
+                InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+                Bitmap cloud=InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot();
+                assertNotNull(cloud);
+                try(FileOutputStream out=new FileOutputStream(new File(context.getFilesDir(),"tv4-media-chat-cloud.png"))){
+                    cloud.compress(Bitmap.CompressFormat.PNG,100,out);
+                }finally{cloud.recycle();}
+            }
         }
     }
 }

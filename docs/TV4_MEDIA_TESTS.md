@@ -1,85 +1,121 @@
-# TV4 — Media chat: thiết kế tích hợp và bằng chứng cục bộ
+# TV4 — Media chat: thiết kế và bằng chứng dev đã kiểm chứng
 
-Phụ trách: Trác Quốc Khang (`qk236`). Phạm vi tài liệu là ảnh, video, ghi âm AAC/M4A và tệp PDF/TXT/ZIP trong chat DIRECT/GROUP.
+Cập nhật: **18/12/2026**. Phụ trách: Trác Quốc Khang (`qk236`). Nhánh: `feat/tv4-group-management`.
 
-## Đồng bộ nền
+Phạm vi: ảnh, video, AAC/M4A và tệp trong chat DIRECT/GROUP. Xem [bàn giao hiện tại](TV4_HANDOFF.md) và [cách chạy cloud demo](TV4_CLOUD_DEMO.md).
 
-Đã merge `develop` tại `25daa0b` vào nhánh TV4, giữ phần avatar của TV2 và Rules nhóm TV1. Các lần đồng bộ không có xung đột và không rewrite lịch sử đã push.
+## Đồng bộ nền và thay đổi mới
+
+Đã merge `develop` tại `25daa0b`, giữ avatar TV2 và Rules nhóm TV1. Commit nền trước lần tiếp tục này là `f690556`; mã và bằng chứng của lần hoàn thiện được bàn giao trên nhánh `feat/tv4-group-management` để review, không rewrite lịch sử đã công bố.
+
+- Tên nhóm: đồng bộ snapshot khi chưa sửa; giữ bản nháp, kể cả xóa hết tên, khi đang sửa; chỉ bật Save khi có thay đổi hợp lệ. ACK đổi tên dùng tên đã chuẩn hóa.
+- Outbox: thêm `ACCESS_NETWORK_STATE` và callback mạng validated để đánh thức hàng đợi của tài khoản đang hoạt động.
+- Preview/viewer dùng `MediaImages`: decode nền có giới hạn pixel, áp dụng cả 8 EXIF orientations, không thay đổi byte upload.
+- Viewer chỉ nhận URI FileProvider thuộc cache của đúng UID; theo dõi Auth để đóng và release media khi đổi phiên. Callback ảnh cũ bị loại; video không tự phát, vị trí video được giữ khi pause/save-state.
+- Smoke test cloud dùng hai FirebaseApp có tên riêng, không mở MainActivity và không đổi phiên Auth mặc định.
 
 ## Hợp đồng media
 
-- Firebase Auth/Firestore giữ danh tính, membership, tin nhắn và preview; byte tệp nằm trong private Supabase bucket `chat-media`.
-- `messageId` sinh một lần trước khi chuẩn bị tệp; `fileId = messageId`. Đường dẫn cố định: `{conversationId}/{messageId}/{FirebaseUid}/{messageId}`.
-- Client kiểm tra định dạng/kích thước, sao chép tệp vào vùng riêng bền của app trước khi đưa vào outbox. Không dùng URI tạm làm nguồn gửi lại.
-- `MediaStorage.upload` chỉ thành công sau `confirm_chat_attachment`; metadata đã xác nhận được ghi Room trước transaction gửi tin. Retry cùng mid và object path, không ghi đè tệp đã có.
-- Hủy tin và đổi phiên có fence trước/sau upload và trước gửi; không thể thu hồi một transaction đã được server commit.
-- Signed URL chỉ dùng tạm, không lưu vào Firestore. Firebase token chỉ gửi cho Edge Function, không gửi tới signed storage URL hoặc ghi trong lỗi/log.
-
-### Giới hạn
+- Firebase Auth/Firestore giữ danh tính, membership, metadata, tin nhắn và preview; byte tệp ở private Supabase bucket `chat-media`.
+- `messageId` sinh trước khi chuẩn bị tệp; `fileId = messageId`. Object path cố định: `{conversationId}/{messageId}/{FirebaseUid}/{messageId}`.
+- Client kiểm tra định dạng/kích thước và sao chép tệp vào vùng riêng bền của app trước khi enqueue. Không dùng URI tạm làm nguồn retry.
+- `MediaStorage.upload` chỉ thành công sau `confirm_chat_attachment`; metadata xác nhận được ghi Room trước transaction gửi tin. Retry cùng ID/path, không ghi đè object.
+- Hủy/đổi phiên có fence trước và sau upload, trước gửi. Không thể thu hồi transaction đã commit.
+- Signed URL là capability tạm, không lưu Firestore. Firebase token chỉ gửi tới Function, không gửi tới URL Storage hoặc ghi vào lỗi/log.
 
 | Loại | Định dạng | Giới hạn app |
 | --- | --- | --- |
-| IMAGE | JPEG/PNG/WebP | 5 MiB, tối đa 32 triệu pixel |
+| IMAGE | JPEG/PNG/WebP | 5 MiB; 32 triệu pixel |
 | VIDEO | MP4 H.264 + AAC | 20 MiB |
-| AUDIO | M4A/AAC (`audio/mp4`) | 5 MiB, 60 giây |
+| AUDIO | M4A/AAC (`audio/mp4`) | 5 MiB; 60 giây |
 | FILE | PDF/TXT/ZIP | 10 MiB |
 
-Các giới hạn và filename/path validation được dùng trong client, handler và Firestore Rules. MIME/size phía Storage là metadata lưu trữ; không phải kết quả quét mã độc hoặc xác minh codec phía server.
+Filename/path/MIME/size được kiểm tra ở client, handler và Rules. Storage metadata không phải kết quả quét mã độc hoặc sniff codec.
 
-## Edge Function
+## Edge Function và dev đang hoạt động
 
-Giữ nguyên hai action avatar có sẵn và thêm:
+Giữ hai action avatar và thêm:
 
-- `upload_chat_attachment`: kiểm tra Firebase JWT, membership hiện tại và payload/path, chỉ cấp upload mới `upsert:false`; object/message đã có trả 409.
-- `confirm_chat_attachment`: kiểm tra object tồn tại, stored size/content-type khớp payload và membership; trả attachment, không giả upload thành công.
-- `download_chat_attachment`: đọc message bằng token của caller để Rules áp dụng, xác minh exact attachment/path/object và membership, cấp signed URL 300 giây.
+- `upload_chat_attachment`: xác minh Firebase JWT, membership và payload/path; `upsert:false`; object/message đã có trả conflict.
+- `confirm_chat_attachment`: kiểm tra object, stored size/content-type và membership; trả attachment thực đã xác nhận.
+- `download_chat_attachment`: đọc message bằng token caller để Firestore Rules áp dụng; kiểm tra exact attachment/path/object/membership; cấp URL 300 giây.
 
-`supabase/chat-media-setup.sql` là cấu hình bucket/policy để TV1 review; không được chạy trong lần triển khai code này. Khóa quản trị chỉ nằm ở secret phía Function. Không bật public bucket hay nới Rules.
+Đã đọc code đang deploy trên project Supabase `noqbhunqqfjoqfoztitj` và đối chiếu checksum sau chuẩn hóa CRLF: **`index.ts` và `core.mjs` đều khớp repo**. Không deploy lại Function khi không cần.
 
-## Bằng chứng đã chạy
+Bucket `chat-media` đã có sẵn: **Public=false**, giới hạn 20 MB, MIME whitelist đúng các định dạng trên, 0 client policies. Không mở public bucket, không chạy lại SQL setup, không thay secret/IAM/billing.
 
-| Bộ kiểm tra | Kết quả |
+Firebase Rules đã publish **chỉ `firestore:rules`** lên `chatapp-group-2-dev`, giữ nguyên logic signaling TV5 đã có trên dev. Đọc lại source đang hoạt động khớp chính xác repo:
+
+- Ruleset: `01b6fa50-67e9-4fa2-afd9-dff354a6aa46`.
+- Release UTC: `2026-12-18T14:56:03.608458Z`.
+- SHA-256: `006f2f62ae33695a6ecd0619134279595dd20d97dc5be1a15b8385ff3a5a2eb7`.
+
+## Kết quả lần tiếp tục này
+
+| Bộ kiểm tra | Kết quả và phạm vi |
 | --- | --- |
-| Handler avatar + media: `core.test.mjs`, `media.server.test.mjs` | 76/76 đạt (7 avatar có sẵn, 69 media) |
-| Firestore media Rules: `firebase/test/media.rules.test.js` | 72/72 đạt |
-| Rules nhóm TV1 | 12/12 đạt |
-| Luồng tạo/thử lại nhóm TV4 | 6/6 đạt |
-| Android build + lint | Thành công |
-| Android JUnit | 81/81 đạt, 0 failure/error/skipped |
-| Android instrumentation media | 17/17 đạt ở lần chạy cuối |
+| Android assembleDebug, assembleDebugAndroidTest | Thành công |
+| Android JUnit | **88/88**, 0 failures/errors/skips; thêm 7 ca GroupTitleDraft |
+| Android lint | Thành công; 0 errors, **28 warnings**, không tuyên bố zero-warning |
+| Instrumentation trên APK dev cuối | **23 pass, 1 skip**, 0 fail; cloud test mặc định bị skip có chủ đích |
+| UI preview/cancel và danh sách 4 tin cloud | **1/1 pass**, chạy opt-in riêng, không enqueue/send |
+| Cloud media SDK | **1/1 pass ở cả lần tạo mới và lần resume cùng checkpoint** |
+| Handler avatar + media | **76/76** (7 avatar nền, 69 media); adapter mock |
+| Rules media | **72/72**, Firestore Emulator |
+| Rules nhóm TV1 + flow TV4 | **12/12 + 6/6**, Firestore Emulator |
+| Guard tương thích call signaling TV5 | **19/19**, Firestore Emulator; không phải demo gọi thoại |
+| Suite 1–1 nền `firestore.rules.test.js` | **38 pass, 1 fail** ở ca hai người gửi đồng thời; lỗi đã có trước, không sửa/nới Rules để né |
 
-Handler tests dùng adapter giả; không chứng minh JWT thật/Supabase deployment. Rules tests dùng Firestore Emulator, không đọc/ghi Firebase dev. Các test reject metadata giả, người ngoài/mất quyền, sender spoofing, preview/sequence sai, thiếu object, metadata mismatch, TTL override và upload ghi đè.
+Instrumentation cuối gồm API transport mock, file validation, fixture AAC không dùng mic, DAO, EXIF/bounded decoder, URI account scope, fixture AVC+AAC và viewer ảnh local. Ca EXIF kiểm tra 8 orientations trong **một** test, không tính thành 8 test.
 
-Android đã có nút chọn ảnh/video/tệp, panel xem trước và xác nhận Send/Cancel, nút ghi âm xin quyền runtime, cùng viewer riêng cho ảnh/video/audio và FileProvider cho tệp. Text draft không bị xóa khi chọn media. Microphone dừng/release khi rời màn; video không tự phát; audio player được release khi pause. ViewModel giữ tệp đã chuẩn bị để xác nhận/queue qua recreation; không đánh dấu queue acceptance là SENT.
+Kết quả cũ 81 JUnit/17 instrumentation tại commit nền là lịch sử, không đại diện cho working tree mới. Không nhận test/avatar/Rules đồng bộ từ thành viên khác là đóng góp mới TV4.
 
-Đã chạy build/lint và lấy 81 test từ Gradle XML reports. 17 instrumentation tests gồm 7 API/mock transport, 4 kiểm tra tệp, 1 fixture AAC/M4A tạo bằng encoder (không mở microphone), 3 DAO/hàng đợi và 2 UI preview/cancel + private image viewer. Lần chạy cuối có `OK (17 tests)`. Test UI chờ main navigation graph sau session restoration; ghi nhận từng gặp timeout 30 giây, đã sửa ID graph trong test và giới hạn chờ thành 90 giây kèm diagnostic, không thay đổi SessionViewModel của TV2.
+## Media cloud end-to-end
 
-Ảnh xem trước nằm ở [media-ui-preview.png](screenshots/tv4/media-ui-preview.png); đây là ảnh fixture local chưa enqueue/upload. [Tóm tắt kết quả media](screenshots/tv4/media-test-result.txt).
+Nhóm mới duy nhất của smoke test:
 
-## Phạm vi vận hành cần xác minh riêng
+- `group_f0040f6e-faa3-4395-81d2-f77d873fb7ca`.
+- Tên: `DEMO TV4 MEDIA f0040f6e-faa3-4395-81d2-f77d873fb7ca`.
+- 2 thành viên; **4 tin** IMAGE/VIDEO/AUDIO/FILE, sequence 1–4; `nextSequence=5`.
 
-- Private bucket và ba action media mới phải được cấu hình/deploy theo quy trình TV1 rồi kiểm thử live. Không tự deploy/bật billing/sửa cloud trong quá trình này.
-- Chưa có bằng chứng upload/download chat media end-to-end trên Supabase dev. Nếu endpoint còn avatar-only, app phải hiển thị lỗi thay vì đánh dấu SENT.
-- Server xác minh chữ ký/issuer/audience/expiry của JWT bằng handler production; test pure dùng mock. Cơ chế hiện tại không xác minh token đã bị revoke.
-- Server đối chiếu stored size/content-type, không sniff byte/codec/duration/dimensions hoặc quét mã độc. Firestore Rules không gọi Supabase để chứng minh upload; download handler kiểm tra object độc lập.
-- Signed download URL có thể còn dùng được tới khi hết 300 giây; signed upload dùng thời hạn của Supabase SDK. Không hứa thu hồi byte đã tải hoặc URL đã cấp ngay lập tức.
-- Hàng đợi gửi trong phạm vi app đang hoạt động, không cam kết gửi nền sau đóng app. Tệp local và object mồ côi cần quy trình lưu giữ/dọn riêng.
-- Regression gửi đồng thời 1–1 có sẵn tiếp tục được theo dõi với TV1/TV3; thay đổi media không tự chứng minh đã sửa lỗi đó.
+Tài khoản A upload/confirm/send; B đọc metadata bằng SDK và tải qua signed URL không có Bearer header. **Byte tải về khớp byte fixture ở cả 4 loại**. Retry upload không PUT lại; retry send giữ message ID/sequence. Lần resume giữ group ID, message IDs, fixture hashes và vẫn đúng 4 tin.
+
+Token giả bị từ chối. Khi B bị gỡ khỏi **đúng nhóm demo mới**, Firestore và việc cấp URL media mới đều bị từ chối. B được thêm lại trong `finally`; kiểm tra cuối xác nhận 2 thành viên. Phiên Auth mặc định không đổi.
+
+Không xóa nhóm/tin/object có sẵn. Nhóm demo và 4 object được giữ để review. Một preflight dừng vì số fixture chưa có profile; chưa tạo nhóm/media ở lần đó, sau đó dùng cặp fixture có hồ sơ trong báo cáo TV4 cũ.
+
+Bằng chứng:
+
+- [Checkpoint đã che thông tin nhạy cảm](screenshots/tv4/media-cloud-result.txt).
+- [Snapshot read-only từ server](screenshots/tv4/media-cloud-state.json).
+- [Ảnh UI có 4 tin cloud](screenshots/tv4/media-chat-cloud.png): panel ảnh hồng là một lựa chọn local chưa gửi, **không phải tin thứ 5**.
+- [Ảnh preview local trên bản cuối](screenshots/tv4/media-ui-preview-final.png).
+
+## Giới hạn còn phải phân biệt
+
+- Cloud smoke này là **GROUP trên một emulator với hai phiên Auth**, không phải hai thiết bị hoặc tất cả thao tác quản lý nhóm bằng UI; DIRECT có bằng chứng mock/Rules, chưa có live media smoke riêng.
+- AUDIO/video được encoder tạo tổng hợp, không mở camera/microphone. Chưa dùng kết quả này để khẳng định mic thật, playback video/audio và ứng dụng mở PDF/ZIP ngoài đã được demo đầy đủ.
+- Handler production xác minh chữ ký/issuer/audience/expiry; không kiểm tra token đã bị revoke. Signed URL cũ có thể dùng đến hết hạn 300 giây.
+- Server đối chiếu size/content-type, không sniff byte/codec/duration/dimensions hoặc quét mã độc. Rules không gọi Supabase để chứng minh upload.
+- Outbox chỉ cam kết trong app đang hoạt động; chưa hứa gửi sau force-stop/đóng app. Retention/dọn cache và object mồ côi là quy trình riêng, không tự dọn dữ liệu trong lần này.
+- Regression 1–1 nêu trên vẫn cần TV1/TV3 review. **Không tuyên bố toàn repo đã xanh.**
 
 ## Lệnh kiểm thử cục bộ
 
-Từ root repo:
+Từ root:
 
 ```powershell
 bun test supabase/functions/media-access/core.test.mjs supabase/functions/media-access/media.server.test.mjs
 ```
 
-Từ `firebase/` (chạy suite lần lượt để các test environment không xóa dữ liệu của nhau):
+Từ `firebase/`, dùng CLI đã kiểm chứng với JDK 21 và chạy từng suite tuần tự:
 
 ```powershell
-bun x --bun firebase-tools emulators:exec --only firestore --project demo-chatapp-tv4-media --config firebase.json "bun test test/media.rules.test.js && bun test test/group.rules.test.js && bun test test/group.flow.rules.test.js"
+bun x --bun firebase-tools@14.22.0 emulators:exec --only firestore --project demo-chatapp-tv4-media --config firebase.json "bun test --timeout 60000 test/media.rules.test.js && bun test --timeout 60000 test/group.rules.test.js && bun test --timeout 60000 test/group.flow.rules.test.js && bun test --timeout 60000 test/calls.compat.rules.test.js && bun test --timeout 60000 test/firestore.rules.test.js"
 ```
+
+Lệnh cuối trả nonzero vì regression 1–1 được giữ nguyên. Firebase CLI 16 dùng để deploy Rules nhưng yêu cầu Java 25 khi chạy Emulator; không cài JDK hay bật billing để né giới hạn môi trường.
 
 ## Khai báo AI
 
-Có AI hỗ trợ media client/outbox, UI, server/Rules, test và biên soạn tài liệu. Trác Quốc Khang cần hiểu và giải thích được các thay đổi; giữ nguyên credit của phần avatar/nhóm và các test nền được đồng bộ từ thành viên khác.
+Có Cherry Assistant/AI hỗ trợ hoàn thiện client/outbox/viewer, test, deploy dev theo cho phép và tổng hợp bằng chứng. Mọi công việc chạy tuần tự, không dùng tác vụ AI song song. Trác Quốc Khang cần hiểu/giải thích mã; giữ credit TV1–TV3 và quy trình review PR của nhóm.

@@ -29,6 +29,7 @@ public final class GroupFragment extends Fragment {
     private GroupViewModel model;
     private boolean managing;
     private boolean navigationHandled;
+    private boolean syncingTitle;
 
     public GroupFragment() { super(R.layout.fragment_group); }
     public static void open(Fragment origin, String id) {
@@ -45,7 +46,7 @@ public final class GroupFragment extends Fragment {
         model.init(id);
         binding.titleInput.setText(model.title());
         AccountUi.watch(binding.titleInput, text -> {
-            model.titleChanged(text);
+            if (!syncingTitle) model.titleChanged(text);
             binding.titleLayout.setError(text.isEmpty() || GroupInput.validTitle(text)
                     ? null : getString(R.string.group_title_error));
             updateButtons();
@@ -97,8 +98,11 @@ public final class GroupFragment extends Fragment {
         binding.leave.setVisibility(managing ? View.VISIBLE : View.GONE);
         if (managing) renderMembers(); else renderContacts();
         if (managing && binding.titleInput.getText() != null
-                && binding.titleInput.getText().length() == 0 && !model.title().isEmpty())
-            binding.titleInput.setText(model.title());
+                && !binding.titleInput.getText().toString().equals(model.title())) {
+            syncingTitle = true;
+            try { binding.titleInput.setText(model.title()); }
+            finally { syncingTitle = false; }
+        }
         updateButtons();
     }
     private void updateButtons() {
@@ -107,7 +111,8 @@ public final class GroupFragment extends Fragment {
         boolean editable = managing ? model.owner() : model.creation == null;
         binding.titleInput.setEnabled(ready && editable);
         binding.save.setEnabled(ready && editable && GroupInput.validTitle(model.title())
-                && (managing || (!model.selected.isEmpty() && model.selected.size() < GroupInput.MAX_MEMBERS)));
+                && (managing ? model.titleEdited()
+                    : (!model.selected.isEmpty() && model.selected.size() < GroupInput.MAX_MEMBERS)));
         binding.addMember.setEnabled(ready && model.owner() && model.group != null
                 && model.group.getMemberIds().size() < GroupInput.MAX_MEMBERS);
         binding.leave.setEnabled(ready && model.group != null && !model.owner());

@@ -2,7 +2,9 @@
 
 Phụ trách: Trác Quốc Khang (`qk236`). Nhánh: `feat/tv4-group-management`.
 
-Báo cáo này ghi nhận kết quả đã kiểm chứng của phần nhóm và tin nhắn TEXT, kèm ảnh và dữ liệu kiểm thử. Mỗi kết quả bên dưới nêu rõ môi trường và phạm vi bằng chứng.
+Báo cáo này giữ **bằng chứng lịch sử của phần nhóm và tin nhắn TEXT**. Mỗi kết quả bên dưới nêu rõ môi trường và phạm vi bằng chứng.
+
+> **Cập nhật 18/12/2026:** Đã hoàn thiện working tree nhóm/media, build/lint và 88 unit tests đạt; publish Rules dev giữ TV5; smoke test media GROUP trên cloud tạo mới và resume đều đạt, 4 tin/nextSequence=5. Không xóa dữ liệu có sẵn/bật billing. Các giới hạn và regression 1–1 vẫn được ghi rõ. Xem [bàn giao hiện tại](TV4_HANDOFF.md) và [bằng chứng media mới](TV4_MEDIA_TESTS.md). Các số 55 test/lệnh không-deploy bên dưới mô tả lần kiểm thử TEXT trước, không phải trạng thái mới.
 
 ## 1. Đồng bộ theo lưu ý TV1
 

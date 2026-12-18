@@ -1,7 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Accounts and chat. Storage remains private; media URLs are issued by media-access.
+    // Accounts, direct/group text and media chat, and 1-to-1 call signaling. Storage remains private.
     function signedIn() { return request.auth != null; }
     function owns(uid) { return signedIn() && request.auth.uid == uid; }
     function hasPhone(phone) {
@@ -251,6 +251,126 @@ service cloud.firestore {
       }
     }
 
+    match /calls/{callId} {
+      function isParticipant(d) {
+        return signedIn()
+            && (request.auth.uid == d.callerUid
+                || request.auth.uid == d.calleeUid);
+      }
+      function validConversation(d) {
+        let conversation = get(
+          /databases/$(database)/documents/conversations/$(d.conversationId)
+        ).data;
+        return conversation.type == 'DIRECT'
+            && conversation.memberIds is list
+            && conversation.memberIds.size() == 2
+            && d.callerUid in conversation.memberIds
+            && d.calleeUid in conversation.memberIds
+            && d.callerUid != d.calleeUid;
+      }
+      function validCallCreate() {
+        let d = request.resource.data;
+        return signedIn()
+            && d.keys().hasAll([
+                'callId',
+                'conversationId',
+                'callerUid',
+                'calleeUid',
+                'channelName',
+                'type',
+                'status',
+                'createdAt',
+                'answeredAt',
+                'endedAt'
+            ])
+            && d.keys().hasOnly([
+                'callId',
+                'conversationId',
+                'callerUid',
+                'calleeUid',
+                'channelName',
+                'type',
+                'status',
+                'createdAt',
+                'answeredAt',
+                'endedAt'
+            ])
+            && callId.matches(
+                '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+            )
+            && d.callId == callId
+            && d.conversationId is string
+            && d.conversationId.matches('^dm_[0-9a-f]{64}$')
+            && d.callerUid == request.auth.uid
+            && d.calleeUid is string
+            && d.callerUid != d.calleeUid
+            && d.channelName == 'call_' + callId
+            && d.type in ['VOICE', 'VIDEO']
+            && d.status == 'RINGING'
+            && d.createdAt == request.time
+            && d.answeredAt == null
+            && d.endedAt == null
+            && validConversation(d);
+      }
+      function validCallUpdate() {
+        let old = resource.data;
+        let d = request.resource.data;
+        return isParticipant(old)
+            && d.keys().hasAll([
+                'callId',
+                'conversationId',
+                'callerUid',
+                'calleeUid',
+                'channelName',
+                'type',
+                'status',
+                'createdAt',
+                'answeredAt',
+                'endedAt'
+            ])
+            && d.diff(old).affectedKeys().hasOnly([
+                'status',
+                'answeredAt',
+                'endedAt'
+            ])
+            && (
+                (
+                  old.status == 'RINGING'
+                  && request.auth.uid == old.calleeUid
+                  && d.status == 'ACCEPTED'
+                  && d.answeredAt == request.time
+                  && d.endedAt == null
+                )
+                ||
+                (
+                  old.status == 'RINGING'
+                  && request.auth.uid == old.calleeUid
+                  && d.status == 'DECLINED'
+                  && d.answeredAt == old.answeredAt
+                  && d.endedAt == request.time
+                )
+                ||
+                (
+                  old.status == 'RINGING'
+                  && request.auth.uid == old.callerUid
+                  && d.status == 'CANCELLED'
+                  && d.answeredAt == old.answeredAt
+                  && d.endedAt == request.time
+                )
+                ||
+                (
+                  old.status == 'ACCEPTED'
+                  && d.status == 'ENDED'
+                  && d.answeredAt == old.answeredAt
+                  && d.endedAt == request.time
+                )
+            );
+      }
+      allow create: if validCallCreate();
+      allow get, list: if isParticipant(resource.data);
+      allow update: if validCallUpdate();
+      allow delete: if false;
+    }
     match /phoneLookup/{phone} {
       allow get: if signedIn();
       allow create: if hasPhone(phone) && owns(request.resource.data.uid)

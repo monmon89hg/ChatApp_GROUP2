@@ -223,6 +223,11 @@ public final class OutboxManager {
         ioExecutor.execute(() -> draftDao.delete(uid, conversationId));
     }
 
+    /** Wake only the currently active account when a validated network becomes available. */
+    public synchronized void onConnectivityRestored() {
+        if (activeUid != null) triggerProcess(activeUid);
+    }
+
     private void triggerProcess(String uid) {
         long generation = sessionGeneration;
         // Always schedule a wake-up: skipping while draining can strand a newly inserted row.

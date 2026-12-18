@@ -24,14 +24,29 @@ Phụ trách: Trác Quốc Khang (`qk236`).
 
 [Kết quả xuất từ bộ kiểm thử](firebase-demo-result.txt) không chứa OTP, Firebase ID token hoặc khóa API.
 
-## Media: bằng chứng kiểm thử cục bộ
+## Media: bằng chứng dev mới — 18/12/2026
+
+![Bốn tin media cloud, kèm một lựa chọn ảnh local chưa gửi](media-chat-cloud.png)
+
+Ảnh có 4 tin IMAGE/VIDEO/AUDIO/FILE đã đọc từ cloud. Panel ảnh hồng bên dưới là một lựa chọn fixture local **chưa enqueue/send**, không phải tin thứ 5. UI test xác nhận danh sách 4 tin và preview/cancel, không tự gửi từ UI.
+
+- Nhóm mới: `group_f0040f6e-faa3-4395-81d2-f77d873fb7ca`; 2 thành viên, 4 tin, `nextSequence=5`.
+- Hai phiên Firebase SDK trên một emulator: A upload/confirm/send; B download đúng byte ở cả 4 loại. Tạo mới và resume cùng checkpoint đều `OK (1 test)`.
+- Token giả/mất membership bị từ chối; peer đã thêm lại; default Auth không đổi. Không xóa dữ liệu có sẵn/bật billing.
+- [Checkpoint PASS đã che thông tin nhạy cảm](media-cloud-result.txt) và [snapshot server read-only](media-cloud-state.json).
+- [Preview trên APK cuối](media-ui-preview-final.png).
+- Build/lint thành công, 88 JUnit pass; instrumentation 23 pass/1 skip có chủ đích; UI opt-in 1/1 pass; handler 76/76, media Rules 72/72, nhóm 12/12+6/6, guard TV5 19/19.
+- Regression 1–1 nền 38 pass/1 fail vẫn được giữ. Mic thật, playback/external viewer và hai thiết bị chưa được chứng minh bởi các fixture này.
+- Xem [bàn giao/giới hạn](../../TV4_HANDOFF.md), [media](../../TV4_MEDIA_TESTS.md) và [chạy lại cloud demo](../../TV4_CLOUD_DEMO.md).
+
+## Media: bằng chứng cục bộ lịch sử tại commit nền
 
 ![Xem trước ảnh local trong màn chat, trước khi gửi](media-ui-preview.png)
 
 Ảnh này được chụp trong instrumentation test: chuẩn bị ảnh fixture local, xác nhận nút Send/Cancel và hủy chọn. Nó không phải bằng chứng đã upload ảnh lên Supabase hoặc đã gửi tin IMAGE lên Firebase.
 
 - Build/lint thành công, 81 unit tests đạt.
-- 17 instrumentation tests media đạt ở lần chạy cuối, gồm API mock, tệp, DAO, fixture AAC không dùng mic, preview/cancel và private image viewer.
+- 17 instrumentation tests media đạt ở lần chạy tại commit nền, gồm API mock, tệp, DAO, fixture AAC không dùng mic, preview/cancel và private image viewer.
 - Handler tests 76/76; Rules media trên Emulator 72/72; các test nhóm 12/12 và 6/6 giữ đạt.
 - Xem [kết quả media](media-test-result.txt) và [phạm vi triển khai/kiểm thử](../../TV4_MEDIA_TESTS.md).
 
