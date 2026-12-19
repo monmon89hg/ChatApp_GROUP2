@@ -6,4 +6,6 @@
         android:icon="@drawable/ic_add"
         android:title="@string/chat_new_message"
         app:showAsAction="ifRoom" />
+    <item android:id="@+id/action_create_group"
+        android:title="@string/group_create" app:showAsAction="never" />
 </menu>

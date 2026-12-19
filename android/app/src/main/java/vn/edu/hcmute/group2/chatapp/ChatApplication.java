@@ -1,6 +1,10 @@
 package vn.edu.hcmute.group2.chatapp;
 
 import android.app.Application;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import java.util.concurrent.atomic.AtomicBoolean;
 import androidx.annotation.Nullable;
 import com.google.android.gms.tasks.Task;
 import com.google.firebase.FirebaseApp;
@@ -9,6 +13,8 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
 import vn.edu.hcmute.group2.chatapp.data.avatar.SupabaseAvatarStorage;
+import vn.edu.hcmute.group2.chatapp.data.media.SupabaseMediaStorage;
+import vn.edu.hcmute.group2.chatapp.domain.repository.MediaStorage;
 import vn.edu.hcmute.group2.chatapp.data.local.ChatDatabase;
 import vn.edu.hcmute.group2.chatapp.data.local.OutboxManager;
 import vn.edu.hcmute.group2.chatapp.data.repository.FirestoreAccountRepository;
@@ -27,6 +33,7 @@ public final class ChatApplication extends Application {
     private OutboxManager outbox;
     private DirectChatNavigation directChat;
     private AvatarStorage avatarStorage;
+    private MediaStorage mediaStorage;
     private CallRepository callRepository;
 
     @Override
@@ -59,18 +66,20 @@ public final class ChatApplication extends Application {
         // Only the team's Firebase project may issue credentials for this dev endpoint.
         if (!BuildConfig.USE_LOCAL_EMULATORS && "chatapp-group-2-dev".equals(app.getOptions().getProjectId())) {
             registerAvatarStorage(new SupabaseAvatarStorage(getContentResolver(), auth));
+            mediaStorage = new SupabaseMediaStorage(this, auth);
         }
         accounts = new FirestoreAccountRepository(auth, firestore);
         chatRepository = new FirestoreChatRepository(auth, firestore);
         callRepository = new FirestoreCallRepository(auth, firestore);
         ChatDatabase db = ChatDatabase.create(this);
-        outbox = new OutboxManager(db, chatRepository);
+        outbox = new OutboxManager(db, chatRepository, mediaStorage);
         auth.addAuthStateListener(firebaseAuth -> {
             FirebaseUser user = firebaseAuth.getCurrentUser();
             outbox.onSessionChanged(user == null ? null : user.getUid());
         });
         FirebaseUser initial = auth.getCurrentUser();
         outbox.onSessionChanged(initial == null ? null : initial.getUid());
+        registerOutboxNetworkWakeup();
 
         registerDirectChat(new DirectChatNavigation() {
             @Override
@@ -85,6 +94,26 @@ public final class ChatApplication extends Application {
         });
     }
 
+    /** One process-lifetime callback; captures no Activity and makes no closed-app delivery promise. */
+    private void registerOutboxNetworkWakeup() {
+        ConnectivityManager manager = getSystemService(ConnectivityManager.class);
+        if (manager == null) return;
+        AtomicBoolean connected = new AtomicBoolean(false);
+        try {
+            manager.registerDefaultNetworkCallback(new ConnectivityManager.NetworkCallback() {
+                @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities capabilities) {
+                    boolean ready = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                            && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+                    if (ready && !connected.getAndSet(true)) outbox.onConnectivityRestored();
+                    else if (!ready) connected.set(false);
+                }
+                @Override public void onLost(Network network) { connected.set(false); }
+            });
+        } catch (SecurityException ignored) {
+            // Explicit Retry still works if the network-state permission is unavailable.
+        }
+    }
+
     @Nullable public FirebaseAuth auth() { return auth; }
     @Nullable public AccountRepository accounts() { return accounts; }
     @Nullable public ChatRepository chats() { return chatRepository; }
@@ -92,10 +121,9 @@ public final class ChatApplication extends Application {
     @Nullable public OutboxManager outbox() { return outbox; }
     @Nullable public DirectChatNavigation directChat() { return directChat; }
     @Nullable public AvatarStorage avatarStorage() { return avatarStorage; }
-    @Nullable
-    public CallRepository calls() {
-        return callRepository;
-    }
+    @Nullable public MediaStorage mediaStorage() { return mediaStorage; }
+    @Nullable public CallRepository calls() { return callRepository; }
+
     public void registerDirectChat(DirectChatNavigation navigation) {
         directChat = navigation;
     }

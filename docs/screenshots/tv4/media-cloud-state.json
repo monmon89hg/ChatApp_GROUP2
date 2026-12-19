@@ -1,0 +1,71 @@
+{
+  "verifiedAtUtc": "2026-12-18T15:29:13.382Z",
+  "project": "chatapp-group-2-dev",
+  "groupId": "group_f0040f6e-faa3-4395-81d2-f77d873fb7ca",
+  "title": "DEMO TV4 MEDIA f0040f6e-faa3-4395-81d2-f77d873fb7ca",
+  "memberCount": 2,
+  "messageCount": 4,
+  "nextSequence": 5,
+  "createdAt": "2026-12-18T15:12:21.700Z",
+  "ownerSha256": "81615796047d721001114470139b8cc4f4605facf21b77199d7f6538d7c9ea9a",
+  "peerSha256": "f3ccc02b1de3a7bea5bea398f16729386d24211efd9f36379afde00e146e873a",
+  "ruleset": "projects/chatapp-group-2-dev/rulesets/01b6fa50-67e9-4fa2-afd9-dff354a6aa46",
+  "rulesReleaseUpdateTime": "2026-12-18T14:56:03.608458Z",
+  "rulesSha256": "006f2f62ae33695a6ecd0619134279595dd20d97dc5be1a15b8385ff3a5a2eb7",
+  "defaultSessionUnchanged": true,
+  "messages": [
+    {
+      "messageId": "c17e406e-b955-4c97-bd03-aab4a11311e8",
+      "type": "IMAGE",
+      "sequence": 1,
+      "fileName": "attachment.png",
+      "mimeType": "image/png",
+      "sizeBytes": 278,
+      "durationMs": null,
+      "width": 64,
+      "height": 48,
+      "createdAt": "2026-12-18T15:12:27.494Z",
+      "fixtureSha256": "dbb6fa70e9758b637dac9c6665e28a23cddc221dec841157245fcc60623d0dca"
+    },
+    {
+      "messageId": "bb7c1287-b1cb-40ab-8a95-f111a2699690",
+      "type": "VIDEO",
+      "sequence": 2,
+      "fileName": "attachment.mp4",
+      "mimeType": "video/mp4",
+      "sizeBytes": 15499,
+      "durationMs": 1068,
+      "width": 160,
+      "height": 128,
+      "createdAt": "2026-12-18T15:12:32.657Z",
+      "fixtureSha256": "dc740ecf6ed6832e4c5ec59deadb67c46958e3da55d9c8db34587d08b7c9486c"
+    },
+    {
+      "messageId": "256beb08-171c-4e1e-84bc-5b18ccb9cc49",
+      "type": "AUDIO",
+      "sequence": 3,
+      "fileName": "attachment.m4a",
+      "mimeType": "audio/mp4",
+      "sizeBytes": 11776,
+      "durationMs": 1068,
+      "width": null,
+      "height": null,
+      "createdAt": "2026-12-18T15:12:38.856Z",
+      "fixtureSha256": "f91b523029b96eb6c03aa35959fc378871a0d72c65d6811dd6c6fe6adcfde6cf"
+    },
+    {
+      "messageId": "53fd9b6f-fe42-4c91-9c35-a8a42dd5efe8",
+      "type": "FILE",
+      "sequence": 4,
+      "fileName": "attachment.txt",
+      "mimeType": "text/plain",
+      "sizeBytes": 63,
+      "durationMs": null,
+      "width": null,
+      "height": null,
+      "createdAt": "2026-12-18T15:12:43.763Z",
+      "fixtureSha256": "41f531ff64baa98abb42b4fcf7d1769582637d3edd7b25fa55134df9f93c83ba"
+    }
+  ],
+  "note": "Read-only server snapshot of the exact new TV4 demo. Member authorization and exact Storage bytes were tested independently by the Android SDK cloud test."
+}

@@ -5,17 +5,26 @@ import android.os.Looper;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Transformations;
+import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BooleanSupplier;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import vn.edu.hcmute.group2.chatapp.data.mapper.ChatMapper;
 import vn.edu.hcmute.group2.chatapp.domain.ChatInput;
+import vn.edu.hcmute.group2.chatapp.domain.MediaInput;
+import vn.edu.hcmute.group2.chatapp.data.repository.FirestoreChatRepository;
+import vn.edu.hcmute.group2.chatapp.domain.model.Attachment;
+import vn.edu.hcmute.group2.chatapp.domain.repository.MediaStorage;
 import vn.edu.hcmute.group2.chatapp.domain.model.AppException;
 import vn.edu.hcmute.group2.chatapp.domain.model.ErrorCode;
 import vn.edu.hcmute.group2.chatapp.domain.model.Message;
@@ -37,18 +46,25 @@ public final class OutboxManager {
     private final DraftDao draftDao;
     private final PendingMessageDao pendingDao;
     private final ChatRepository chatRepository;
+    @Nullable private final MediaStorage mediaStorage;
+    private final Set<String> cancelled = ConcurrentHashMap.newKeySet();
     private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
     private final ExecutorService workerExecutor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final CopyOnWriteArrayList<SentListener> sentListeners = new CopyOnWriteArrayList<>();
 
     private volatile String activeUid;
-    private volatile boolean processing;
+    private volatile long sessionGeneration;
 
     public OutboxManager(ChatDatabase db, ChatRepository chatRepository) {
+        this(db, chatRepository, null);
+    }
+
+    public OutboxManager(ChatDatabase db, ChatRepository chatRepository, @Nullable MediaStorage mediaStorage) {
         this.draftDao = db.draftDao();
         this.pendingDao = db.pendingMessageDao();
         this.chatRepository = chatRepository;
+        this.mediaStorage = mediaStorage;
     }
 
     public void addSentListener(SentListener listener) {
@@ -59,21 +75,23 @@ public final class OutboxManager {
         sentListeners.remove(listener);
     }
 
-    public void onSessionChanged(@Nullable String uid) {
+    public synchronized void onSessionChanged(@Nullable String uid) {
         if (Objects.equals(activeUid, uid)) {
             if (uid != null) {
                 triggerProcess(uid);
             }
             return;
         }
+        sessionGeneration++;
         activeUid = uid;
+        long generation = sessionGeneration;
         if (uid != null) {
             workerExecutor.execute(() -> {
-                if (!uid.equals(activeUid)) {
+                if (!sessionActive(uid, generation)) {
                     return;
                 }
                 pendingDao.resetInterruptedSending(uid);
-                drainQueue(uid);
+                drainQueue(uid, generation);
             });
         }
     }
@@ -101,6 +119,8 @@ public final class OutboxManager {
         } catch (IllegalArgumentException e) {
             return;
         }
+        if (!ChatInput.isValidDocId(conversationId)) return;
+        long generation = sessionGeneration;
         String messageId = ChatInput.newMessageId();
         long now = System.currentTimeMillis();
         PendingMessageEntity entity = new PendingMessageEntity(
@@ -116,7 +136,7 @@ public final class OutboxManager {
                 0,
                 null);
         ioExecutor.execute(() -> {
-            if (!uid.equals(activeUid)) {
+            if (!sessionActive(uid, generation)) {
                 return;
             }
             pendingDao.insert(entity);
@@ -125,15 +145,38 @@ public final class OutboxManager {
         });
     }
 
+    /** UI generates mid once, after prepare; retry never changes the ID or file. */
+    public Task<Void> enqueueMedia(String uid, String conversationId, String messageId,
+                                   MessageType type, String localFilePath) {
+        long generation = sessionGeneration;
+        if (!sessionActive(uid, generation)) return Tasks.forException(new AppException(ErrorCode.UNAUTHENTICATED));
+        if (!MediaInput.validIds(conversationId, messageId, uid) || MediaInput.limitBytes(type) == 0
+                || localFilePath == null || !new File(localFilePath).isFile())
+            return Tasks.forException(new AppException(ErrorCode.VALIDATION));
+        return Tasks.call(ioExecutor, () -> {
+            if (!sessionActive(uid, generation)) throw new AppException(ErrorCode.UNAUTHENTICATED);
+            if (cancelled.contains(key(uid, conversationId, messageId))) throw new AppException(ErrorCode.CONFLICT);
+            PendingMessageEntity entity = new PendingMessageEntity(uid, conversationId, messageId, type.name(),
+                    null, null, localFilePath, SendState.QUEUED.name(), System.currentTimeMillis(), 0, null);
+            if (pendingDao.insert(entity) == -1) {
+                PendingMessageEntity existing = pendingDao.getById(uid, conversationId, messageId);
+                if (existing == null || !type.name().equals(existing.type)
+                        || !localFilePath.equals(existing.localFilePath) || SendState.CANCELLED.name().equals(existing.state))
+                    throw new AppException(ErrorCode.CONFLICT);
+            }
+            triggerProcess(uid);
+            return null;
+        });
+    }
+
     public void retry(String uid, String conversationId, String messageId) {
         if (uid == null || !uid.equals(activeUid)) {
             return;
         }
+        long generation = sessionGeneration;
         ioExecutor.execute(() -> {
-            if (!uid.equals(activeUid)) {
-                return;
-            }
-            pendingDao.updateStatus(uid, conversationId, messageId, SendState.QUEUED.name(), 0, null);
+            if (!sessionActive(uid, generation)) return;
+            pendingDao.retry(uid, conversationId, messageId);
             triggerProcess(uid);
         });
     }
@@ -142,7 +185,9 @@ public final class OutboxManager {
         if (uid == null) {
             return;
         }
-        ioExecutor.execute(() -> pendingDao.delete(uid, conversationId, messageId));
+        // Immediate fence plus persisted tombstone; a late upload callback must not resurrect the row.
+        cancelled.add(key(uid, conversationId, messageId));
+        ioExecutor.execute(() -> pendingDao.cancel(uid, conversationId, messageId));
     }
 
     public void loadDraft(String uid, String conversationId, DraftCallback callback) {
@@ -178,70 +223,102 @@ public final class OutboxManager {
         ioExecutor.execute(() -> draftDao.delete(uid, conversationId));
     }
 
-    private void triggerProcess(String uid) {
-        if (processing) {
-            return;
-        }
-        workerExecutor.execute(() -> drainQueue(uid));
+    /** Wake only the currently active account when a validated network becomes available. */
+    public synchronized void onConnectivityRestored() {
+        if (activeUid != null) triggerProcess(activeUid);
     }
 
-    private void drainQueue(String uid) {
-        if (!uid.equals(activeUid)) {
-            return;
+    private void triggerProcess(String uid) {
+        long generation = sessionGeneration;
+        // Always schedule a wake-up: skipping while draining can strand a newly inserted row.
+        workerExecutor.execute(() -> drainQueue(uid, generation));
+    }
+
+    private boolean sessionActive(String uid, long generation) {
+        return uid != null && uid.equals(activeUid) && generation == sessionGeneration;
+    }
+
+    private static String key(String uid, String cid, String mid) { return uid + "/" + cid + "/" + mid; }
+
+    /** Safe on any thread, including Tasks' main-thread contention continuations. */
+    private boolean requestActive(PendingMessageEntity item, long generation) {
+        return sessionActive(item.uid, generation)
+                && !cancelled.contains(key(item.uid, item.conversationId, item.messageId));
+    }
+
+    /** Worker-only durable row check; never call a Room DAO from a Firebase continuation. */
+    private boolean canSend(PendingMessageEntity item, long generation) {
+        if (!requestActive(item, generation)) return false;
+        PendingMessageEntity row = pendingDao.getById(item.uid, item.conversationId, item.messageId);
+        return row != null && SendState.SENDING.name().equals(row.state);
+    }
+
+    private Task<Message> send(PendingMessageEntity row, MessageType type, Attachment attachment, BooleanSupplier fence) {
+        if (chatRepository instanceof FirestoreChatRepository) {
+            FirestoreChatRepository firestore = (FirestoreChatRepository) chatRepository;
+            return type == MessageType.TEXT
+                    ? firestore.sendTextForUser(row.uid, row.conversationId, row.messageId, row.text, fence)
+                    : firestore.sendMediaForUser(row.uid, row.conversationId, row.messageId, type, attachment, fence);
         }
-        processing = true;
-        try {
-            List<PendingMessageEntity> queued = pendingDao.listQueuedForUser(uid);
-            for (PendingMessageEntity item : queued) {
-                if (!uid.equals(activeUid)) {
-                    break;
+        // Test/alternative repositories must enforce their own auth scope, just like ChatRepository's contract.
+        return type == MessageType.TEXT ? chatRepository.sendText(row.conversationId, row.messageId, row.text)
+                : chatRepository.sendMedia(row.conversationId, row.messageId, type, attachment);
+    }
+
+    private void drainQueue(String uid, long generation) {
+        if (!sessionActive(uid, generation)) return;
+        for (PendingMessageEntity item : pendingDao.listQueuedForUser(uid)) {
+            if (!sessionActive(uid, generation)) break;
+            if (cancelled.contains(key(uid, item.conversationId, item.messageId))
+                    || pendingDao.claim(uid, item.conversationId, item.messageId) == 0) continue;
+            PendingMessageEntity row = pendingDao.getById(uid, item.conversationId, item.messageId);
+            if (row == null) continue;
+            try {
+                if (!canSend(row, generation)) continue;
+                MessageType type;
+                try { type = MessageType.valueOf(row.type); }
+                catch (IllegalArgumentException e) { throw new AppException(ErrorCode.VALIDATION); }
+                Attachment attachment = null;
+                if (type != MessageType.TEXT) {
+                    if (row.attachmentJson == null) {
+                        if (mediaStorage == null) throw new AppException(ErrorCode.NOT_FOUND);
+                        attachment = Tasks.await(mediaStorage.upload(row.conversationId, row.messageId, type, row.localFilePath));
+                        if (!canSend(row, generation)) continue;
+                        if (!MediaInput.validAttachment(row.conversationId, row.messageId, uid, type, attachment))
+                            throw new AppException(ErrorCode.VALIDATION);
+                        String json = ChatMapper.attachmentToJson(attachment);
+                        if (json == null) throw new AppException(ErrorCode.UNKNOWN);
+                        // Only the confirmed upload Task may set this column; it is durable before Firestore send.
+                        if (pendingDao.updateAttachment(uid, row.conversationId, row.messageId, json) == 0) continue;
+                    } else {
+                        attachment = ChatMapper.attachmentFromJson(row.attachmentJson);
+                        if (!MediaInput.validAttachment(row.conversationId, row.messageId, uid, type, attachment))
+                            throw new AppException(ErrorCode.VALIDATION);
+                    }
                 }
-                int nextAttempt = item.attemptCount + 1;
-                pendingDao.updateStatus(
-                        uid, item.conversationId, item.messageId,
-                        SendState.SENDING.name(), nextAttempt, null);
-                try {
-                    Message sent = Tasks.await(chatRepository.sendText(
-                            item.conversationId,
-                            item.messageId,
-                            item.text == null ? "" : item.text));
-                    if (!uid.equals(activeUid)) {
-                        break;
-                    }
-                    pendingDao.delete(uid, item.conversationId, item.messageId);
-                    mainHandler.post(() -> {
-                        for (SentListener listener : sentListeners) {
-                            listener.onMessageSent(sent);
-                        }
-                    });
-                } catch (ExecutionException e) {
-                    if (!uid.equals(activeUid)) {
-                        break;
-                    }
-                    Throwable cause = e.getCause();
-                    ErrorCode code = cause instanceof AppException
-                            ? ((AppException) cause).getError().getCode()
-                            : ErrorCode.UNKNOWN;
-                    // Per DATA_CONTRACTS section 7.2: temporary NETWORK errors return to QUEUED;
-                    // permission/validation/permanent errors move to FAILED without infinite retry.
-                    SendState nextState = code == ErrorCode.NETWORK ? SendState.QUEUED : SendState.FAILED;
-                    pendingDao.updateStatus(
-                            uid, item.conversationId, item.messageId,
-                            nextState.name(), nextAttempt, code.name());
-                    if (code == ErrorCode.NETWORK) {
-                        // Stop draining on network outage to avoid tight retry loops.
-                        break;
-                    }
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    pendingDao.updateStatus(
-                            uid, item.conversationId, item.messageId,
-                            SendState.QUEUED.name(), item.attemptCount, ErrorCode.NETWORK.name());
-                    break;
-                }
+                if (!canSend(row, generation)) continue;
+                Message sent = Tasks.await(send(row, type, attachment, () -> requestActive(row, generation)));
+                // A confirmed committed send wins over a late cancel. It cannot be retracted in v1.
+                pendingDao.delete(uid, row.conversationId, row.messageId);
+                cancelled.remove(key(uid, row.conversationId, row.messageId));
+                mainHandler.post(() -> {
+                    if (!sessionActive(uid, generation)) return;
+                    for (SentListener listener : sentListeners) listener.onMessageSent(sent);
+                });
+            } catch (ExecutionException | AppException e) {
+                if (!sessionActive(uid, generation)) break;
+                if (!canSend(row, generation)) continue;
+                Throwable cause = e instanceof ExecutionException ? e.getCause() : e;
+                ErrorCode code = cause instanceof AppException ? ((AppException) cause).getError().getCode() : ErrorCode.UNKNOWN;
+                SendState state = code == ErrorCode.NETWORK ? SendState.QUEUED : SendState.FAILED;
+                pendingDao.updateStatus(uid, row.conversationId, row.messageId, state.name(), row.attemptCount, code.name());
+                if (code == ErrorCode.NETWORK) break;
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                if (canSend(row, generation)) pendingDao.updateStatus(uid, row.conversationId, row.messageId,
+                        SendState.QUEUED.name(), row.attemptCount, ErrorCode.NETWORK.name());
+                break;
             }
-        } finally {
-            processing = false;
         }
     }
 

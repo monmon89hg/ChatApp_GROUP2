@@ -34,6 +34,8 @@ public final class ChatFragment extends Fragment {
     public static final String ARG_CONVERSATION_ID = "conversationId";
     private static final long HIGHLIGHT_DURATION_MS = 2000L;
 
+    private final vn.edu.hcmute.group2.chatapp.ui.media.ChatMediaController media =
+            new vn.edu.hcmute.group2.chatapp.ui.media.ChatMediaController(this);
     private FragmentChatBinding binding;
     private ChatViewModel model;
     private MessageAdapter adapter;
@@ -71,6 +73,7 @@ public final class ChatFragment extends Fragment {
         accessLostHandled = false;
 
         setupMenu();
+        media.attach(binding, conversationId);
         layoutManager = new LinearLayoutManager(requireContext());
         layoutManager.setStackFromEnd(true);
         adapter = new MessageAdapter(new MessageAdapter.Listener() {
@@ -82,6 +85,10 @@ public final class ChatFragment extends Fragment {
             @Override
             public void onCancel(String messageId) {
                 model.cancelMessage(messageId);
+            }
+
+            @Override public void onOpenMedia(MessageMerger.DisplayMessage message) {
+                media.open(message);
             }
         });
         binding.messageList.setLayoutManager(layoutManager);
@@ -166,10 +173,14 @@ public final class ChatFragment extends Fragment {
                 MenuItem videoItem =
                         menu.findItem(R.id.action_video_call);
                 if (infoItem != null) {
-                    infoItem.setVisible(isDirectChat);
+                    infoItem.setVisible(latestState != null && (latestState.isGroup
+                            || latestState.peerUid != null));
+                    infoItem.setTitle(latestState != null && latestState.isGroup
+                            ? R.string.group_details : R.string.chat_menu_info);
                 }
                 if (voiceItem != null) {
                     voiceItem.setVisible(canCall);
+                    voiceItem.setEnabled(canCall);
                 }
                 if (videoItem != null) {
                     videoItem.setVisible(canCall);
@@ -211,6 +222,10 @@ public final class ChatFragment extends Fragment {
 
                 if (id == R.id.action_search_messages) {
                     ChatSearchFragment.open(ChatFragment.this, conversationId);
+                    return true;
+                }
+                if (id == R.id.action_conversation_info && latestState != null && latestState.isGroup) {
+                    vn.edu.hcmute.group2.chatapp.ui.group.GroupFragment.open(ChatFragment.this, conversationId);
                     return true;
                 }
                 if (id == R.id.action_conversation_info
@@ -373,8 +388,14 @@ public final class ChatFragment extends Fragment {
         super.onPause();
     }
 
+    @Override public void onStop() {
+        media.stop();
+        super.onStop();
+    }
+
     @Override
     public void onDestroyView() {
+        media.detach();
         if (clearHighlightTask != null) {
             handler.removeCallbacks(clearHighlightTask);
             clearHighlightTask = null;

@@ -1,8 +1,10 @@
-# media-access: user avatars (work in progress)
+# media-access: user avatars and chat attachments
 
-This function handles user avatar upload and download authorization. It does not
-implement group avatars or chat attachments. Do not deploy until integration
-tests have verified Firebase token validation, Firestore access and Storage.
+This source handles user-avatar and private chat-attachment authorization. Group
+avatars are outside these handlers. Chat-attachment actions are implemented and
+covered by local adapter/Rules tests; they are not proof of a live deployed media
+service. Deploy only through the group's authorized review process after verifying
+Firebase token validation, Firestore access, the private bucket and Storage.
 
 The function requires server-only `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`
 and `FIREBASE_PROJECT_ID`. Never put service role keys, Firebase tokens, or

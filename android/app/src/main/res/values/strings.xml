@@ -156,7 +156,7 @@
     <string name="call_active_title">Cuộc gọi</string>
     <string name="call_waiting_media">Đã chấp nhận. Chưa kết nối âm thanh.</string>
     <string name="call_duration">Thời gian cuộc gọi</string>
-    <string name="call_Witing_peer">Đang chờ đối phương kết nối…</string>
+    <string name="call_Waiting_peer">Đang chờ đối phương kết nối…</string>
     <string name="call_permission_denied">Chưa cấp quyền cần thiết cho cuộc gọi</string>
     <string name="call_token_failed">Không thể lấy mã kết nối cuộc gọi</string>
     <string name="call_rtc_failed">Không thể kết nối âm thanh</string>
@@ -172,4 +172,3 @@
     <string name="call_Local_video">Camera của bạn</string>
     <string name="call_Remote_video">Camera đối phương</string>
 </resources>
-

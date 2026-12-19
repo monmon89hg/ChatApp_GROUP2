@@ -1,0 +1,12 @@
+RESULT=PASS
+PROJECT=chatapp-group-2-dev
+GROUP_ID=group_043d3501-40c6-4325-ae48-c8a8c2970891
+GROUP_TITLE=DEMO TV4 Khang 1215-170429
+MESSAGE_ID_A=d76ad8c5-09f1-497e-9cd8-93adf0fbec3e
+MESSAGE_ID_B=d9cf6c52-73ad-47b4-a1b8-05afc046087e
+MEMBERS=2
+MESSAGES=2
+NEXT_SEQUENCE=3
+STABLE_CREATE_RETRY=PASS
+MESSAGE_RETRY=PASS
+METHOD=Android SDK instrumentation; two Auth sessions on one emulator, not two physical devices.

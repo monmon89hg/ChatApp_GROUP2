@@ -1,0 +1,215 @@
+package vn.edu.hcmute.group2.chatapp.ui.group;
+
+import android.os.Bundle;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.NavOptions;
+import androidx.navigation.fragment.NavHostFragment;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.snackbar.Snackbar;
+import java.util.ArrayList;
+import java.util.List;
+import vn.edu.hcmute.group2.chatapp.R;
+import vn.edu.hcmute.group2.chatapp.databinding.FragmentGroupBinding;
+import vn.edu.hcmute.group2.chatapp.domain.GroupInput;
+import vn.edu.hcmute.group2.chatapp.domain.model.UserProfile;
+import vn.edu.hcmute.group2.chatapp.ui.AccountUi;
+import vn.edu.hcmute.group2.chatapp.ui.chat.ChatFragment;
+
+/** Create and manage share a small form, but use separate navigation destinations. */
+public final class GroupFragment extends Fragment {
+    private FragmentGroupBinding binding;
+    private GroupViewModel model;
+    private boolean managing;
+    private boolean navigationHandled;
+    private boolean syncingTitle;
+
+    public GroupFragment() { super(R.layout.fragment_group); }
+    public static void open(Fragment origin, String id) {
+        Bundle args = new Bundle(); args.putString("conversationId", id);
+        NavHostFragment.findNavController(origin).navigate(R.id.group_detail, args);
+    }
+    @Override public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        binding = FragmentGroupBinding.bind(view);
+        model = new ViewModelProvider(this).get(GroupViewModel.class);
+        String id = getArguments() == null ? null : getArguments().getString("conversationId");
+        managing = id != null;
+        navigationHandled = false;
+        model.init(id);
+        binding.titleInput.setText(model.title());
+        AccountUi.watch(binding.titleInput, text -> {
+            if (!syncingTitle) model.titleChanged(text);
+            binding.titleLayout.setError(text.isEmpty() || GroupInput.validTitle(text)
+                    ? null : getString(R.string.group_title_error));
+            updateButtons();
+        });
+        binding.save.setText(managing ? R.string.common_save : R.string.group_create);
+        binding.save.setOnClickListener(v -> { if (managing) model.rename(); else model.create(); });
+        binding.retry.setOnClickListener(v -> model.retry());
+        binding.openCreated.setOnClickListener(v -> {
+            if (model.creation != null && !model.creation.isComplete())
+                confirm(R.string.group_open_partial_confirm, model::openCreated);
+            else model.openCreated();
+        });
+        binding.addMember.setOnClickListener(v -> chooseMember());
+        binding.leave.setOnClickListener(v -> confirm(R.string.group_leave_confirm, model::leave));
+        model.changes.observe(getViewLifecycleOwner(), ignored -> render());
+    }
+    private void render() {
+        if (binding == null) return;
+        if (!navigationHandled && model.createdId != null) {
+            navigationHandled = true;
+            String id = model.createdId; model.createdId = null;
+            Bundle args = new Bundle(); args.putString(ChatFragment.ARG_CONVERSATION_ID, id);
+            // Keep an incomplete creation screen on the back stack so pending additions can resume.
+            NavOptions options = model.creation != null && model.creation.isComplete()
+                    ? new NavOptions.Builder().setPopUpTo(R.id.group_create, true).build() : null;
+            NavHostFragment.findNavController(this).navigate(R.id.chat_detail, args, options);
+            return;
+        }
+        if (!navigationHandled && (model.left || model.accessLost)) {
+            navigationHandled = true;
+            Snackbar.make(binding.getRoot(), model.left ? R.string.group_left
+                    : R.string.chat_access_lost, Snackbar.LENGTH_LONG).show();
+            NavHostFragment.findNavController(this).popBackStack();
+            return;
+        }
+        binding.progress.setVisibility(model.busy || model.loading ? View.VISIBLE : View.GONE);
+        AccountUi.notice(binding.status, model.error != 0 ? model.error : model.notice, model.error != 0);
+        boolean creationPending = !managing && model.creation != null && !model.creation.isComplete();
+        binding.retry.setText(creationPending ? R.string.group_retry_pending : R.string.common_retry);
+        binding.retry.setVisibility((model.error != 0 || creationPending) && !model.busy
+                ? View.VISIBLE : View.GONE);
+        binding.openCreated.setVisibility(!managing && model.creation != null
+                && model.creation.isCreated() ? View.VISIBLE : View.GONE);
+        binding.openCreated.setEnabled(!model.busy && !model.accessLost);
+        renderCreationStatus();
+        binding.members.removeAllViews();
+        binding.ownerHint.setVisibility(managing && model.owner() ? View.VISIBLE : View.GONE);
+        binding.addMember.setVisibility(managing && model.owner() ? View.VISIBLE : View.GONE);
+        binding.leave.setVisibility(managing ? View.VISIBLE : View.GONE);
+        if (managing) renderMembers(); else renderContacts();
+        if (managing && binding.titleInput.getText() != null
+                && !binding.titleInput.getText().toString().equals(model.title())) {
+            syncingTitle = true;
+            try { binding.titleInput.setText(model.title()); }
+            finally { syncingTitle = false; }
+        }
+        updateButtons();
+    }
+    private void updateButtons() {
+        if (binding == null) return;
+        boolean ready = !model.busy && !model.accessLost && model.actor() != null;
+        boolean editable = managing ? model.owner() : model.creation == null;
+        binding.titleInput.setEnabled(ready && editable);
+        binding.save.setEnabled(ready && editable && GroupInput.validTitle(model.title())
+                && (managing ? model.titleEdited()
+                    : (!model.selected.isEmpty() && model.selected.size() < GroupInput.MAX_MEMBERS)));
+        binding.addMember.setEnabled(ready && model.owner() && model.group != null
+                && model.group.getMemberIds().size() < GroupInput.MAX_MEMBERS);
+        binding.leave.setEnabled(ready && model.group != null && !model.owner());
+    }
+    private void renderCreationStatus() {
+        if (managing || model.creation == null) {
+            binding.creationStatus.setVisibility(View.GONE); return;
+        }
+        binding.creationStatus.setVisibility(View.VISIBLE);
+        int message = model.creation.isComplete() ? R.string.group_creation_complete
+                : model.creation.isCreated() ? R.string.group_creation_partial
+                : R.string.group_creation_unconfirmed;
+        String summary = getString(message, model.creation.getId(),
+                model.creation.getConfirmedCount(), model.creation.getMembers().size());
+        if (model.busy) summary += "\n" + getString(model.creation.isCreated()
+                ? R.string.group_creation_adding : R.string.group_creation_creating);
+        binding.creationStatus.setText(summary);
+    }
+    private void renderContacts() {
+        if (model.creation != null) {
+            binding.memberCount.setText(getString(R.string.group_selection_count,
+                    model.creation.getMembers().size(), GroupInput.MAX_MEMBERS));
+            for (String uid : model.creation.getMembers()) {
+                boolean confirmed = model.creation.isCreated() && !model.creation.getPending().contains(uid);
+                binding.members.addView(label(getString(confirmed ? R.string.group_creation_member_added
+                        : R.string.group_creation_member_pending, model.name(uid))));
+            }
+            return;
+        }
+        binding.memberCount.setText(getString(R.string.group_selection_count, model.selected.size() + 1,
+                GroupInput.MAX_MEMBERS));
+        if (model.contacts.isEmpty() && !model.loading) {
+            TextView empty = label(getString(R.string.group_contacts_empty));
+            binding.members.addView(empty);
+        }
+        for (UserProfile contact : model.contacts) {
+            MaterialCheckBox check = new MaterialCheckBox(requireContext());
+            check.setText(contact.getDisplayName()); check.setMinHeight(touchTarget());
+            check.setChecked(model.selected.contains(contact.getUid()));
+            check.setEnabled(!model.busy && (check.isChecked()
+                    || model.selected.size() < GroupInput.MAX_MEMBERS - 1));
+            check.setOnCheckedChangeListener((button, checked) -> model.select(contact.getUid(), checked));
+            binding.members.addView(check);
+        }
+    }
+    private void renderMembers() {
+        if (model.group == null) {
+            binding.memberCount.setText(R.string.group_loading); return;
+        }
+        binding.memberCount.setText(getString(R.string.group_member_count, model.group.getMemberIds().size()));
+        for (String uid : model.group.getMemberIds()) {
+            LinearLayout row = new LinearLayout(requireContext());
+            row.setOrientation(LinearLayout.VERTICAL);
+            boolean isOwner = uid.equals(model.group.getOwnerId());
+            row.addView(label(isOwner ? getString(R.string.group_owner_name, model.name(uid)) : model.name(uid)));
+            if (model.owner() && !isOwner) {
+                MaterialButton transfer = button(R.string.group_transfer);
+                transfer.setOnClickListener(v -> confirm(R.string.group_transfer_confirm, () -> model.transfer(uid)));
+                row.addView(transfer);
+                MaterialButton remove = button(R.string.group_remove);
+                remove.setOnClickListener(v -> confirm(R.string.group_remove_confirm, () -> model.remove(uid)));
+                row.addView(remove);
+            }
+            binding.members.addView(row);
+        }
+    }
+    private void chooseMember() {
+        if (model.group == null || model.busy) return;
+        List<UserProfile> available = new ArrayList<>();
+        for (UserProfile p : model.contacts)
+            if (!model.group.getMemberIds().contains(p.getUid())) available.add(p);
+        if (available.isEmpty()) {
+            Snackbar.make(binding.getRoot(), R.string.group_no_candidates, Snackbar.LENGTH_LONG).show(); return;
+        }
+        String[] names = new String[available.size()];
+        for (int i = 0; i < available.size(); i++) names[i] = available.get(i).getDisplayName();
+        new MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.group_add_member)
+                .setItems(names, (dialog, which) -> model.add(available.get(which).getUid()))
+                .setNegativeButton(R.string.group_cancel, null).show();
+    }
+    private void confirm(int message, Runnable action) {
+        new MaterialAlertDialogBuilder(requireContext()).setMessage(message)
+                .setPositiveButton(R.string.group_confirm, (dialog, which) -> action.run())
+                .setNegativeButton(R.string.group_cancel, null).show();
+    }
+    private int touchTarget() { return getResources().getDimensionPixelSize(R.dimen.touch_target_min); }
+    private TextView label(String text) {
+        TextView label = new TextView(requireContext()); label.setText(text);
+        label.setTextAppearance(R.style.TextAppearance_ChatApp_Support);
+        label.setMinHeight(touchTarget()); label.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        return label;
+    }
+    private MaterialButton button(int title) {
+        MaterialButton button = new MaterialButton(requireContext(), null,
+                com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        button.setText(title); button.setMinHeight(touchTarget()); button.setEnabled(!model.busy);
+        return button;
+    }
+    @Override public void onDestroyView() { binding = null; super.onDestroyView(); }
+}

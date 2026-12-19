@@ -1,7 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Accounts, direct/group text chat, and 1-to-1 call signaling. Media messages remain denied.
+    // Accounts, direct/group text and media chat, and 1-to-1 call signaling. Storage remains private.
     function signedIn() { return request.auth != null; }
     function owns(uid) { return signedIn() && request.auth.uid == uid; }
     function hasPhone(phone) {
@@ -51,15 +51,45 @@ service cloud.firestore {
         return signedIn() && request.auth.uid in resource.data.memberIds;
       }
 
-      function validTextMessage(d, messageId, seq) {
+      function positiveMediaInt(n) {
+        return n is int && n > 0 && n <= 9007199254740991;
+      }
+
+      // These are metadata constraints, not a proof of uploaded bytes/codec or server confirmation.
+      // Firestore Rules cannot read Supabase Storage. media-access independently authorizes every URL.
+      function validAttachment(a, type, messageId, senderId) {
+        return a is map
+            && a.keys().hasAll(['provider', 'bucket', 'objectPath', 'fileName', 'mimeType', 'sizeBytes', 'durationMs', 'width', 'height'])
+            && a.keys().hasOnly(['provider', 'bucket', 'objectPath', 'fileName', 'mimeType', 'sizeBytes', 'durationMs', 'width', 'height'])
+            && a.provider == 'SUPABASE' && a.bucket == 'chat-media'
+            && conversationId.matches('^(dm_[0-9a-f]{64}|group_[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$')
+            && senderId is string && senderId.matches('^[A-Za-z0-9_-]{1,128}$')
+            && a.objectPath == conversationId + '/' + messageId + '/' + senderId + '/' + messageId
+            && a.fileName is string && a.fileName.size() >= 1 && a.fileName.size() <= 120
+            && a.fileName.matches('^[A-Za-z0-9][A-Za-z0-9._-]*$') && !a.fileName.matches('.*\\.\\..*')
+            && a.mimeType is string && positiveMediaInt(a.sizeBytes)
+            && ((type == 'IMAGE' && a.mimeType in ['image/jpeg', 'image/png', 'image/webp']
+                  && a.sizeBytes <= 5242880 && a.durationMs == null
+                  && positiveMediaInt(a.width) && positiveMediaInt(a.height) && a.width <= 32000000 / a.height)
+                || (type == 'VIDEO' && a.mimeType == 'video/mp4' && a.sizeBytes <= 20971520
+                  && positiveMediaInt(a.durationMs) && positiveMediaInt(a.width) && positiveMediaInt(a.height))
+                || (type == 'AUDIO' && a.mimeType == 'audio/mp4' && a.sizeBytes <= 5242880
+                  && positiveMediaInt(a.durationMs) && a.durationMs <= 60000 && a.width == null && a.height == null)
+                || (type == 'FILE' && a.mimeType in ['application/pdf', 'text/plain', 'application/zip']
+                  && a.sizeBytes <= 10485760 && a.durationMs == null && a.width == null && a.height == null));
+      }
+
+      function validMessage(d, messageId, seq) {
         return messageId.matches('^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')
             && d.keys().hasAll(['senderId', 'type', 'text', 'attachment', 'sequence', 'createdAt', 'schemaVersion'])
             && d.keys().hasOnly(['senderId', 'type', 'text', 'attachment', 'sequence', 'createdAt', 'schemaVersion'])
             && d.senderId == request.auth.uid
-            && d.type == 'TEXT' && d.text is string
-            && d.text.size() >= 1 && d.text.size() <= 2000
-            && d.text.matches('^\\S([\\s\\S]*\\S)?$')
-            && d.attachment == null && d.sequence is int && d.sequence == seq
+            && ((d.type == 'TEXT' && d.text is string
+                  && d.text.size() >= 1 && d.text.size() <= 2000
+                  && d.text.matches('^\\S([\\s\\S]*\\S)?$') && d.attachment == null)
+                || (d.type in ['IMAGE', 'VIDEO', 'AUDIO', 'FILE'] && d.text == null
+                  && validAttachment(d.attachment, d.type, messageId, d.senderId)))
+            && d.sequence is int && d.sequence == seq
             && d.createdAt == request.time && d.schemaVersion == 1;
       }
 
@@ -82,7 +112,7 @@ service cloud.firestore {
             && d.diff(resource.data).affectedKeys().hasOnly(['nextSequence', 'lastMessage', 'lastMessageAt', 'updatedAt'])
             && resource.data.nextSequence is int && d.nextSequence == resource.data.nextSequence + 1
             && d.updatedAt == request.time && d.lastMessageAt == request.time
-            && !exists(msgPath) && validTextMessage(msg, messageId, resource.data.nextSequence)
+            && !exists(msgPath) && validMessage(msg, messageId, resource.data.nextSequence)
             && matchesPreview(preview, msg, messageId);
       }
 
@@ -213,7 +243,7 @@ service cloud.firestore {
         allow get, list: if memberOfConversation();
         allow create: if memberOfConversation()
             && get(conversationPath()).data.type in ['DIRECT', 'GROUP']
-            && validTextMessage(request.resource.data, messageId, get(conversationPath()).data.nextSequence)
+            && validMessage(request.resource.data, messageId, get(conversationPath()).data.nextSequence)
             && getAfter(conversationPath()).data.nextSequence == get(conversationPath()).data.nextSequence + 1
             && matchesPreview(getAfter(conversationPath()).data.lastMessage, request.resource.data, messageId)
             && getAfter(conversationPath()).data.lastMessageAt == request.time
