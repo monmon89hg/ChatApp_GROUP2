@@ -142,6 +142,12 @@ Chạy build, unit test và lint từ thư mục `android/` trước khi mở PR
 ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 ```
 
+### Kiểm tra tự động trên GitHub
+
+Workflow `CI` chạy khi tạo hoặc cập nhật pull request, khi push lên `develop`/`main`, và có thể chạy thủ công từ tab Actions. Workflow có ba job độc lập: build Android debug cùng unit test và lint; kiểm thử toàn bộ Firestore Rules bằng Emulator; và unit test Edge Function media. Android dùng cấu hình Firebase Emulator, không cần `google-services.json` hoặc khóa cloud.
+
+Test Rules cho hai người gửi đồng thời dùng cơ chế thử lại có giới hạn tương tự Android; test vẫn kiểm tra tính duy nhất của sequence, nội dung hai tin và preview. Workflow chưa chạy Android instrumentation, kiểm thử trên hai thiết bị hay triển khai dịch vụ.
+
 ### Chạy phần TV2
 
 Phần Android của TV2 dùng Java, XML/ViewBinding, Firebase Phone Auth với **số test**, và schema Firestore v1 theo [hợp đồng dữ liệu](docs/DATA_CONTRACTS.md). Dùng JDK 21 cho Gradle daemon và giữ SDK của starter (compile/target 37, min 26). Mở thư mục `android/` trong Android Studio.
