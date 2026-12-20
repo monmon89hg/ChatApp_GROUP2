@@ -601,9 +601,9 @@ test("tin đã gửi không thể sửa xóa hoặc dùng lại để tăng bộ
   }));
 });
 
-test("hai người mở cùng một hội thoại và gửi đồng thời với sequence duy nhất", async () => {
+test("hai người mở cùng một hội thoại và gửi đồng thời với sequence duy nhất", { timeout: 30000 }, async () => {
   const assert = require("node:assert/strict");
-  const { runTransaction, serverTimestamp } = require("firebase/firestore");
+  const { getDocFromServer, runTransaction, serverTimestamp } = require("firebase/firestore");
   await env.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), "users", "alice"), { displayName: "Alice" });
     await setDoc(doc(ctx.firestore(), "users", "bob"), { displayName: "Bob" });
@@ -612,31 +612,75 @@ test("hai người mở cùng một hội thoại và gửi đồng thời với
   const bob = env.authenticatedContext("bob").firestore();
   async function open(db, uid) {
     const ref = doc(db, "conversations", CHAT_ID);
-    await runTransaction(db, async (tx) => {
-      const existing = await tx.get(ref);
-      if (!existing.exists()) tx.set(ref, {
-        type: "DIRECT", memberIds: ["alice", "bob"], ownerId: null, title: null,
-        avatar: null, createdBy: uid, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
-        nextSequence: 1, lastMessage: null, lastMessageAt: serverTimestamp(), schemaVersion: 1,
+    let attemptedCreate = false;
+    try {
+      await runTransaction(db, async (tx) => {
+        const existing = await tx.get(ref);
+        if (!existing.exists()) {
+          attemptedCreate = true;
+          tx.set(ref, {
+            type: "DIRECT", memberIds: ["alice", "bob"], ownerId: null, title: null,
+            avatar: null, createdBy: uid, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+            nextSequence: 1, lastMessage: null, lastMessageAt: serverTimestamp(), schemaVersion: 1,
+          });
+        }
       });
-    });
+    } catch (error) {
+      if (!attemptedCreate || !["permission-denied", "aborted"].includes(error.code)) throw error;
+      const current = await getDocFromServer(ref);
+      const data = current.data();
+      if (!current.exists() || data.type !== "DIRECT" || !Array.isArray(data.memberIds) ||
+          data.memberIds.length !== 2 || !data.memberIds.includes("alice") ||
+          !data.memberIds.includes("bob")) throw error;
+    }
   }
   await Promise.all([open(alice, "alice"), open(bob, "bob")]);
-  async function send(db, uid, id, text) {
+  // Force both clients to read the same initial sequence before either attempts its write.
+  let arrivals = 0;
+  let release;
+  const bothHaveRead = new Promise(resolve => { release = resolve; });
+  async function send(db, uid, id, text, forceCollision = true) {
     const conv = doc(db, "conversations", CHAT_ID);
     const msg = doc(db, "conversations", CHAT_ID, "messages", id);
-    return runTransaction(db, async (tx) => {
-      const snapshot = await tx.get(conv);
-      const existing = await tx.get(msg);
-      if (existing.exists()) return existing.data().sequence;
-      const seq = snapshot.data().nextSequence;
-      tx.set(msg, { senderId: uid, type: "TEXT", text, attachment: null,
-        sequence: seq, createdAt: serverTimestamp(), schemaVersion: 1 });
-      tx.update(conv, { nextSequence: seq + 1,
-        lastMessage: { messageId: id, sequence: seq, senderId: uid, type: "TEXT", text, createdAt: serverTimestamp() },
-        lastMessageAt: serverTimestamp(), updatedAt: serverTimestamp() });
-      return seq;
-    });
+    let firstRead = forceCollision;
+    for (let attempt = 0; ; attempt++) {
+      let attemptedSequence = 0;
+      try {
+        return await runTransaction(db, async (tx) => {
+          const snapshot = await tx.get(conv);
+          const existing = await tx.get(msg);
+          if (existing.exists()) {
+            const saved = existing.data();
+            if (saved.senderId !== uid || saved.type !== "TEXT" || saved.text !== text)
+              throw new Error("Message ID already belongs to another payload");
+            return saved.sequence;
+          }
+          const seq = snapshot.data().nextSequence;
+          attemptedSequence = seq;
+          if (firstRead) {
+            firstRead = false;
+            assert.equal(seq, 1);
+            if (++arrivals === 2) release();
+            await bothHaveRead;
+          }
+          tx.set(msg, { senderId: uid, type: "TEXT", text, attachment: null,
+            sequence: seq, createdAt: serverTimestamp(), schemaVersion: 1 });
+          tx.update(conv, { nextSequence: seq + 1,
+            lastMessage: { messageId: id, sequence: seq, senderId: uid, type: "TEXT", text, createdAt: serverTimestamp() },
+            lastMessageAt: serverTimestamp(), updatedAt: serverTimestamp() });
+          return seq;
+        });
+      } catch (error) {
+        if (attempt >= 6 || attemptedSequence <= 0 ||
+            !["permission-denied", "aborted"].includes(error.code)) throw error;
+        let latest;
+        try { latest = await getDocFromServer(conv); } catch { throw error; }
+        const data = latest.data();
+        if (!latest.exists() || !Array.isArray(data.memberIds) || !data.memberIds.includes(uid) ||
+            !Number.isInteger(data.nextSequence) || data.nextSequence <= attemptedSequence) throw error;
+        await new Promise(resolve => setTimeout(resolve, 25 * (attempt + 1)));
+      }
+    }
   }
   const id2 = "123e4567-e89b-42d3-a456-426614174001";
   const seqs = await Promise.all([send(alice, "alice", MSG_ID, "Một"), send(bob, "bob", id2, "Hai")]);
@@ -645,6 +689,27 @@ test("hai người mở cùng một hội thoại và gửi đồng thời với
   assert.equal(repeat, seqs[0]);
   const conv = await getDoc(doc(alice, "conversations", CHAT_ID));
   assert.equal(conv.data().nextSequence, 3);
+  const first = await getDoc(doc(alice, "conversations", CHAT_ID, "messages", MSG_ID));
+  const second = await getDoc(doc(alice, "conversations", CHAT_ID, "messages", id2));
+  assert.equal(first.data().senderId, "alice");
+  assert.equal(first.data().text, "Một");
+  assert.equal(first.data().sequence, seqs[0]);
+  assert.equal(second.data().senderId, "bob");
+  assert.equal(second.data().text, "Hai");
+  assert.equal(second.data().sequence, seqs[1]);
+  const preview = conv.data().lastMessage;
+  assert.equal(preview.sequence, 2);
+  assert.equal(preview.messageId, seqs[0] === 2 ? MSG_ID : id2);
+  assert.equal(preview.senderId, seqs[0] === 2 ? "alice" : "bob");
+  assert.equal(preview.text, seqs[0] === 2 ? "Một" : "Hai");
+  const outsider = env.authenticatedContext("charlie").firestore();
+  const deniedId = "123e4567-e89b-42d3-a456-426614174002";
+  await assert.rejects(send(outsider, "charlie", deniedId, "Not a member", false),
+    error => error.code === "permission-denied");
+  await assert.rejects(send(alice, "alice", deniedId, "", false),
+    error => error.code === "permission-denied");
+  const afterDenied = await getDoc(doc(alice, "conversations", CHAT_ID));
+  assert.equal(afterDenied.data().nextSequence, 3);
 });
 
 test("không cho tạo hội thoại tự chat hoặc giả trạng thái ban đầu", async () => {

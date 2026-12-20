@@ -146,7 +146,7 @@ Chạy build, unit test và lint từ thư mục `android/` trước khi mở PR
 
 Workflow `CI` chạy khi tạo hoặc cập nhật pull request, khi push lên `develop`/`main`, và có thể chạy thủ công từ tab Actions. Workflow có ba job độc lập: build Android debug cùng unit test và lint; kiểm thử toàn bộ Firestore Rules bằng Emulator; và unit test Edge Function media. Android dùng cấu hình Firebase Emulator, không cần `google-services.json` hoặc khóa cloud.
 
-Job Rules hiện dự kiến báo lỗi vì bài kiểm thử gửi đồng thời 1–1 trong `firestore.rules.test.js` còn thất bại. Bài này vẫn được chạy đầy đủ để nhóm TV1/TV3 theo dõi; không bỏ qua lỗi. Workflow chưa chạy Android instrumentation, kiểm thử trên hai thiết bị hay triển khai dịch vụ.
+Test Rules cho hai người gửi đồng thời dùng cơ chế thử lại có giới hạn tương tự Android; test vẫn kiểm tra tính duy nhất của sequence, nội dung hai tin và preview. Workflow chưa chạy Android instrumentation, kiểm thử trên hai thiết bị hay triển khai dịch vụ.
 
 ### Chạy phần TV2
 
