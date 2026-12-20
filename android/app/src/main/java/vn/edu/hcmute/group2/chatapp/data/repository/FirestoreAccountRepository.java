@@ -118,26 +118,29 @@ public final class FirestoreAccountRepository implements AccountRepository {
     }
 
     @Override
-    public Task<Void> saveProfile(String displayName, @Nullable AvatarRef newAvatar) {
+    public Task<Void> saveProfile(@Nullable String displayName, @Nullable AvatarRef newAvatar) {
         String uid = currentUid();
         if (uid == null) {
             return failure(ErrorCode.UNAUTHENTICATED);
         }
-        final String name;
-        try {
-            name = AccountInput.displayName(displayName);
-        } catch (IllegalArgumentException e) {
-            return failure(ErrorCode.VALIDATION);
-        }
         Map<String, Object> change = new HashMap<>();
-        change.put("displayName", name);
-        change.put("updatedAt", FieldValue.serverTimestamp());
+        if (displayName != null) {
+            try {
+                change.put("displayName", AccountInput.displayName(displayName));
+            } catch (IllegalArgumentException e) {
+                return failure(ErrorCode.VALIDATION);
+            }
+        }
         if (newAvatar != null) {
             if (!newAvatar.belongsToUser(uid)) {
                 return failure(ErrorCode.VALIDATION);
             }
             change.put("avatar", ProfileMapper.writeAvatar(newAvatar));
         }
+        if (change.isEmpty()) {
+            return failure(ErrorCode.VALIDATION);
+        }
+        change.put("updatedAt", FieldValue.serverTimestamp());
         // An online transaction avoids carrying an unsent profile write into the next session.
         DocumentReference profile = userRef(uid);
         return scoped(uid, db.<Void>runTransaction(transaction -> {

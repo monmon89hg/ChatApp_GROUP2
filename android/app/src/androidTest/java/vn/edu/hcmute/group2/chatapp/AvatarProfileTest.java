@@ -1,6 +1,7 @@
 package vn.edu.hcmute.group2.chatapp;
 
 import static androidx.test.espresso.Espresso.onView;
+import static androidx.test.espresso.action.ViewActions.replaceText;
 import static androidx.test.espresso.matcher.ViewMatchers.isEnabled;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
@@ -31,6 +32,7 @@ import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.Source;
@@ -104,14 +106,22 @@ public final class AvatarProfileTest {
         }
     }
 
-    /** Local Auth + Firestore, no Supabase access. Exercise failure recovery and a different viewer. */
-    @Test public void localRetryAndOtherViewer() throws Exception {
+    private static AvatarRef testAvatar(String owner) {
+        return new AvatarRef("SUPABASE", "avatars-private", "users/" + owner + "/" + java.util.UUID.randomUUID());
+    }
+
+    private void startLocalSession() {
         assumeTrue(BuildConfig.USE_LOCAL_EMULATORS && Build.VERSION.SDK_INT >= 29);
         if (Build.VERSION.SDK_INT >= 37) {
             InstrumentationRegistry.getInstrumentation().getUiAutomation().grantRuntimePermission(
                     app.getPackageName(), Manifest.permission.ACCESS_LOCAL_NETWORK);
         }
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> app.auth().signOut());
+    }
+
+    /** Local Auth + Firestore, no Supabase access. Exercise failure recovery and a different viewer. */
+    @Test public void localRetryAndOtherViewer() throws Exception {
+        startLocalSession();
         Uri sample = fixture();
         AvatarStorage original = app.avatarStorage();
         String ownerPhone = "+16505550186";
@@ -119,8 +129,7 @@ public final class AvatarProfileTest {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
             signIn(scenario, app, ownerPhone, false);
             String owner = app.auth().getCurrentUser().getUid();
-            AvatarRef ref = new AvatarRef("SUPABASE", "avatars-private", "users/" + owner + "/"
-                    + java.util.UUID.randomUUID());
+            AvatarRef ref = testAvatar(owner);
             AtomicBoolean failUpload = new AtomicBoolean(true);
             AtomicBoolean failDownload = new AtomicBoolean(false);
             AtomicBoolean otherViewer = new AtomicBoolean(false);
@@ -140,16 +149,21 @@ public final class AvatarProfileTest {
                 }
             });
             choose(sample);
+            String oldName = await(app.accounts().getProfile(owner)).getDisplayName();
+            String newName = "Minh".equals(oldName) ? "An" : "Minh";
+            onView(withId(R.id.name)).perform(replaceText(newName));
             scenario.recreate();
             awaitVisible(allOf(withId(R.id.save), isEnabled()));
             onView(withId(R.id.save)).perform(activate());
             awaitVisible(withText(R.string.profile_avatar_upload_failed));
             assertNotEquals(ref, await(app.accounts().getProfile(owner)).getAvatar());
+            assertEquals(oldName, await(app.accounts().getProfile(owner)).getDisplayName());
             onView(withId(R.id.save)).perform(activate());
             awaitVisible(withId(R.id.retry_photo));
             onView(withId(R.id.retry_photo)).perform(activate());
             awaitPhoto(scenario);
             assertEquals(ref, await(app.accounts().getProfile(owner)).getAvatar());
+            awaitVisible(allOf(withId(R.id.name), withText(newName)));
             screenshot("10-avatar");
             signOut(app);
             signIn(scenario, app, viewerPhone, false);
@@ -158,7 +172,7 @@ public final class AvatarProfileTest {
             awaitVisible(withId(R.id.find_people));
             onView(withId(R.id.find_people)).perform(activate());
             awaitVisible(withId(R.id.search));
-            onView(withId(R.id.phone)).perform(androidx.test.espresso.action.ViewActions.replaceText(ownerPhone));
+            onView(withId(R.id.phone)).perform(replaceText(ownerPhone));
             onView(withId(R.id.search)).perform(activate());
             awaitVisible(withId(R.id.details));
             awaitPhoto(scenario);
@@ -184,6 +198,73 @@ public final class AvatarProfileTest {
         } finally {
             app.registerAvatarStorage(original);
             app.getContentResolver().delete(sample, null, null);
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> app.auth().signOut());
+        }
+    }
+
+    @Test public void avatarOnlyShouldPreserveUpdatedServerName() throws Exception {
+        startLocalSession();
+        Uri sample = fixture();
+        AvatarStorage original = app.avatarStorage();
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            signIn(scenario, app, "+16505550188", false);
+            String owner = app.auth().getCurrentUser().getUid();
+            AvatarRef ref = testAvatar(owner);
+            app.registerAvatarStorage(new AvatarStorage() {
+                @Override public Task<AvatarRef> uploadUserAvatar(Uri source) { return Tasks.forResult(ref); }
+                @Override public Task<Bitmap> downloadUserAvatar(String uid, AvatarRef avatar) {
+                    return Tasks.forResult(sampleBitmap());
+                }
+            });
+            DocumentReference profile = FirebaseFirestore.getInstance(app.auth().getApp())
+                    .collection("users").document(owner);
+            await(app.accounts().saveProfile("Original", null));
+            choose(sample);
+            awaitVisible(allOf(withId(R.id.name), withText("Original")));
+
+            // Simulate the same user's other session updating the name while the edit screen is open.
+            await(profile.update("displayName", "Edited elsewhere", "updatedAt", FieldValue.serverTimestamp()));
+            assertEquals("Edited elsewhere", await(profile.get(Source.SERVER)).getString("displayName"));
+            onView(withId(R.id.save)).perform(activate());
+            awaitVisible(withId(R.id.edit));
+            DocumentSnapshot saved = await(profile.get(Source.SERVER));
+            assertEquals(ProfileMapper.writeAvatar(ref), saved.get("avatar"));
+            assertEquals("Edited elsewhere", saved.getString("displayName"));
+            awaitVisible(allOf(withId(R.id.name), withText("Edited elsewhere")));
+        } finally {
+            app.registerAvatarStorage(original);
+            app.getContentResolver().delete(sample, null, null);
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> app.auth().signOut());
+        }
+    }
+
+    @Test public void nameOnlyShouldPreserveUpdatedServerAvatar() throws Exception {
+        startLocalSession();
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            signIn(scenario, app, "+16505550189", false);
+            String owner = app.auth().getCurrentUser().getUid();
+            DocumentReference profile = FirebaseFirestore.getInstance(app.auth().getApp())
+                    .collection("users").document(owner);
+            AvatarRef first = testAvatar(owner);
+            await(app.accounts().saveProfile("Original", first));
+            DocumentSnapshot initial = await(profile.get(Source.SERVER));
+            assertEquals("Original", initial.getString("displayName"));
+            assertEquals(ProfileMapper.writeAvatar(first), initial.get("avatar"));
+
+            onView(withId(R.id.profile)).perform(activate());
+            awaitVisible(withId(R.id.edit));
+            onView(withId(R.id.edit)).perform(activate());
+            awaitVisible(allOf(withId(R.id.name), withText("Original"), isEnabled()));
+            onView(withId(R.id.name)).perform(replaceText("  Updated here  "));
+            AvatarRef other = testAvatar(owner);
+            await(profile.update("avatar", ProfileMapper.writeAvatar(other), "updatedAt", FieldValue.serverTimestamp()));
+            onView(withId(R.id.save)).perform(activate());
+            awaitVisible(withId(R.id.edit));
+            DocumentSnapshot saved = await(profile.get(Source.SERVER));
+            assertEquals("Updated here", saved.getString("displayName"));
+            assertEquals(ProfileMapper.writeAvatar(other), saved.get("avatar"));
+            assertEquals(initial.getTimestamp("createdAt"), saved.getTimestamp("createdAt"));
+        } finally {
             InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> app.auth().signOut());
         }
     }
