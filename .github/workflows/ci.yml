@@ -27,7 +27,7 @@ jobs:
           cache: gradle
       - uses: android-actions/setup-android@v4
       - name: Install Android SDK 37
-        run: sdkmanager "platforms;android-37"
+        run: sdkmanager "platforms;android-37.0"
       - name: Build and test without cloud credentials
         working-directory: android
         run: ./gradlew -PchatappEmulator=true :app:assembleDebug :app:testDebugUnitTest :app:lintDebug --no-daemon --console=plain
