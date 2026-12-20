@@ -74,12 +74,19 @@ public final class ProfileViewModel extends AndroidViewModel {
     }
 
     void setDraft(String value) {
-        saved.set(DRAFT_NAME, value);
+        if (profile.getValue() == null) return;
+        // Restoring an untouched field must not turn the old server name into an edit.
+        if (nameChanged(value)) saved.set(DRAFT_NAME, value);
+        else saved.remove(DRAFT_NAME);
+    }
+
+    private boolean nameChanged(String draft) {
+        UserProfile original = profile.getValue();
+        return original != null && !original.getDisplayName().equals(AccountInput.trimmedName(draft));
     }
 
     boolean hasChanges(String draft) {
-        UserProfile original = profile.getValue();
-        return original != null && (!original.getDisplayName().equals(AccountInput.trimmedName(draft)) || preview.getValue() != null);
+        return nameChanged(draft) || preview.getValue() != null;
     }
 
     boolean canSave(String draft) {
@@ -128,6 +135,8 @@ public final class ProfileViewModel extends AndroidViewModel {
         if (!canSave(draft)) {
             return;
         }
+        // Capture the user's intent before the upload. Another device may have renamed the profile.
+        String changedName = nameChanged(draft) ? draft : null;
         busy.setValue(true);
         notice.setValue(0);
         AvatarPreview selected = preview.getValue();
@@ -141,7 +150,7 @@ public final class ProfileViewModel extends AndroidViewModel {
                 return Tasks.forException(new IllegalStateException("Session ended"));
             }
             uploadedAvatar = avatar;
-            return app.accounts().saveProfile(draft, avatar);
+            return app.accounts().saveProfile(changedName, avatar);
         }).addOnCompleteListener(task -> {
             if (!sameSession()) {
                 return;
