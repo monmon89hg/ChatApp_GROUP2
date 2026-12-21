@@ -48,7 +48,6 @@ public final class ChatFragment extends Fragment {
     private Runnable clearHighlightTask;
     private boolean initialScrollDone;
     private String lastNewestMessageId;
-    private boolean applyingDraftProgrammatically;
     private boolean accessLostHandled;
 
     public ChatFragment() {
@@ -117,35 +116,32 @@ public final class ChatFragment extends Fragment {
             scrollToBottom();
         });
 
-        AccountUi.watch(binding.messageInput, text -> {
-            binding.sendButton.setEnabled(ChatInput.isValidMessageText(text));
-            if (!applyingDraftProgrammatically) {
-                model.onDraftChanged(text);
-            }
-        });
-
         binding.sendButton.setOnClickListener(v -> {
             String text = AccountUi.text(binding.messageInput);
             if (model.sendText(text)) {
-                applyingDraftProgrammatically = true;
-                binding.messageInput.setText("");
-                applyingDraftProgrammatically = false;
-                binding.sendButton.setEnabled(false);
                 scrollToBottom();
             }
         });
 
-        model.loadedDraftEvent().observe(getViewLifecycleOwner(), draft -> {
+        model.draft().observe(getViewLifecycleOwner(), draft -> {
             if (draft != null && !draft.equals(AccountUi.text(binding.messageInput))) {
-                applyingDraftProgrammatically = true;
                 binding.messageInput.setText(draft);
                 binding.messageInput.setSelection(draft.length());
-                applyingDraftProgrammatically = false;
-                binding.sendButton.setEnabled(ChatInput.isValidMessageText(draft));
             }
         });
 
         model.state().observe(getViewLifecycleOwner(), this::render);
+    }
+
+    @Override
+    public void onViewStateRestored(@Nullable Bundle savedInstanceState) {
+        super.onViewStateRestored(savedInstanceState);
+        // Android restores the EditText before this callback. Only track subsequent edits.
+        binding.sendButton.setEnabled(ChatInput.isValidMessageText(AccountUi.text(binding.messageInput)));
+        AccountUi.watch(binding.messageInput, text -> {
+            binding.sendButton.setEnabled(ChatInput.isValidMessageText(text));
+            model.onDraftChanged(text);
+        });
     }
 
     private void setupMenu() {
