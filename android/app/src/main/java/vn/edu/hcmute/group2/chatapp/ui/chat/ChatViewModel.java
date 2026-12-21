@@ -89,7 +89,6 @@ public final class ChatViewModel extends AndroidViewModel {
 
     private final SavedStateHandle savedState;
     private final MutableLiveData<UiState> state = new MutableLiveData<>();
-    private final MutableLiveData<String> loadedDraftEvent = new MutableLiveData<>();
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Map<String, UserProfile> profileCache = new HashMap<>();
     private final Set<String> loadingProfiles = new HashSet<>();
@@ -106,7 +105,6 @@ public final class ChatViewModel extends AndroidViewModel {
     private long lastSyncedSequence;
     @StringRes private int currentError;
     private boolean accessLost;
-    private boolean draftLoadedFromDb;
 
     private Subscription conversationSub;
     private Subscription messagesSub;
@@ -156,24 +154,14 @@ public final class ChatViewModel extends AndroidViewModel {
             return;
         }
 
-        if (!draftLoadedFromDb) {
-            String savedDraft = savedState.get(KEY_DRAFT);
-            if (savedDraft != null) {
-                draftLoadedFromDb = true;
-                loadedDraftEvent.setValue(savedDraft);
-            } else {
-                outbox.loadDraft(uid, convId, text -> {
-                    if (!Objects.equals(conversationId, convId) || !Objects.equals(observedUid, uid)) {
-                        return;
-                    }
-                    draftLoadedFromDb = true;
-                    String existing = savedState.get(KEY_DRAFT);
-                    if (existing == null || existing.isEmpty()) {
-                        savedState.set(KEY_DRAFT, text);
-                        loadedDraftEvent.setValue(text);
-                    }
-                });
-            }
+        if (!savedState.contains(KEY_DRAFT)) {
+            outbox.loadDraft(uid, convId, text -> {
+                // A user edit (including clearing the draft) takes priority over a late Room read.
+                if (Objects.equals(conversationId, convId) && Objects.equals(observedUid, uid)
+                        && !savedState.contains(KEY_DRAFT)) {
+                    savedState.set(KEY_DRAFT, text);
+                }
+            });
         }
 
         sentListener = sent -> {
@@ -397,8 +385,8 @@ public final class ChatViewModel extends AndroidViewModel {
         return state;
     }
 
-    public LiveData<String> loadedDraftEvent() {
-        return loadedDraftEvent;
+    public LiveData<String> draft() {
+        return savedState.getLiveData(KEY_DRAFT);
     }
 
     public List<Message> loadedServerMessages() {

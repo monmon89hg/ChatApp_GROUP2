@@ -38,6 +38,8 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.HashMap;
 import java.util.Map;
 public class MainActivity extends AppCompatActivity {
+    private static final String STATE_GRAPH = "navigation.graph";
+    private static final String STATE_GRAPH_UID = "navigation.uid";
 
     private ActivityMainBinding binding;
     private NavController navigation;
@@ -123,6 +125,16 @@ public class MainActivity extends AppCompatActivity {
         });
         binding.toolbar.setNavigationOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
 
+        // FragmentActivity restores child views in onStart, before the session observer
+        // becomes active. Give NavHost its original graph now to restore the back stack.
+        if (savedInstanceState != null) {
+            graph = savedInstanceState.getInt(STATE_GRAPH);
+            graphUid = savedInstanceState.getString(STATE_GRAPH_UID);
+            if (graph != 0) {
+                navigation.setGraph(graph);
+            }
+        }
+
         // TV5 - Observe call states
         observeCalls();
 
@@ -151,6 +163,13 @@ public class MainActivity extends AppCompatActivity {
         }
 
         observeSession();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        outState.putInt(STATE_GRAPH, graph);
+        outState.putString(STATE_GRAPH_UID, graphUid);
+        super.onSaveInstanceState(outState);
     }
 
     private void observeSession() {
