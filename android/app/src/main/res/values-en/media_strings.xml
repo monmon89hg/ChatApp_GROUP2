@@ -4,9 +4,8 @@
     <string name="media_video">Video</string>
     <string name="media_file">PDF/TXT/ZIP file</string>
     <string name="media_record">Record audio</string>
-    <string name="media_record_short">Mic</string>
-    <string name="media_stop">Stop</string>
-    <string name="media_recording">Recording — up to 60 seconds. Stop to preview or Cancel.</string>
+    <string name="media_stop_recording">Stop recording</string>
+    <string name="media_recording">Recording — up to 60 seconds. Tap the stop icon to preview or Cancel.</string>
     <string name="media_record_error">Recording failed. Check microphone permission and try again.</string>
     <string name="media_record_cancelled">Recording stopped and cancelled.</string>
     <string name="media_finish_selection">Send or cancel the selected file before recording.</string>

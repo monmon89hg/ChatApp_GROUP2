@@ -4,9 +4,8 @@
     <string name="media_video">Video</string>
     <string name="media_file">Tệp PDF/TXT/ZIP</string>
     <string name="media_record">Ghi âm</string>
-    <string name="media_record_short">Mic</string>
-    <string name="media_stop">Dừng</string>
-    <string name="media_recording">Đang ghi âm — tối đa 60 giây. Bấm Dừng để xem trước hoặc Hủy.</string>
+    <string name="media_stop_recording">Dừng ghi âm</string>
+    <string name="media_recording">Đang ghi âm — tối đa 60 giây. Bấm biểu tượng dừng để xem trước hoặc Hủy.</string>
     <string name="media_record_error">Không ghi âm được. Kiểm tra quyền micro và thử lại.</string>
     <string name="media_record_cancelled">Đã dừng và hủy ghi âm.</string>
     <string name="media_finish_selection">Gửi hoặc hủy tệp đang chọn trước khi ghi âm.</string>

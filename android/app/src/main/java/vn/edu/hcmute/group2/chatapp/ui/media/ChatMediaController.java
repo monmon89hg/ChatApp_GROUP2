@@ -105,7 +105,7 @@ public final class ChatMediaController {
             recorder.setMaxFileSize(MediaInput.AUDIO_LIMIT_BYTES);
             recorder.setOnInfoListener((mp,what,extra)->{if(what==MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED||what==MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED)finishRecording(false);});
             recorder.setOnErrorListener((mp,what,extra)->finishRecording(true));recorder.prepare();recorder.start();recording=true;
-            binding.recordButton.setText(R.string.media_stop);binding.mediaPreview.setVisibility(View.VISIBLE);
+            renderRecordButton(true);binding.mediaPreview.setVisibility(View.VISIBLE);
             binding.mediaPreviewText.setText(R.string.media_recording);binding.mediaSendButton.setEnabled(false);
             binding.mediaCancelButton.setEnabled(true);binding.attachButton.setEnabled(false);
             handler.postDelayed(recordingLimit,MediaInput.AUDIO_MAX_DURATION_MS);
@@ -115,9 +115,12 @@ public final class ChatMediaController {
         if(!recording)return;recording=false;handler.removeCallbacks(recordingLimit);
         File source=recorded;boolean valid=!cancel&&recordUid!=null&&owner.isAdded()&&recordUid.equals(uid());
         try{if(recorder!=null)recorder.stop();}catch(RuntimeException e){valid=false;}finally{releaseRecorder();recorded=null;}
-        if(binding!=null){binding.recordButton.setText(R.string.media_record_short);binding.attachButton.setEnabled(true);}
+        if(binding!=null){renderRecordButton(false);binding.attachButton.setEnabled(true);}
         if(valid&&source!=null&&source.length()>0&&model!=null)model.prepare(Uri.fromFile(source),MessageType.AUDIO);
         else {if(model!=null)model.clear();if(binding!=null)notice(R.string.media_record_cancelled);}
+    }
+    private void renderRecordButton(boolean active){
+        if(binding!=null)RecordingButtonUi.render(binding.recordButton,active);
     }
     private void releaseRecorder(){if(recorder!=null){recorder.release();recorder=null;}}
     private void clearPreview(){previewGeneration++;if(binding!=null){binding.mediaThumbnail.setImageDrawable(null);binding.mediaThumbnail.setVisibility(View.GONE);}if(preview!=null){preview.recycle();preview=null;}}
@@ -125,7 +128,7 @@ public final class ChatMediaController {
         if(binding==null||state==null)return;
         if(recording){if(recordUid!=null&&!recordUid.equals(uid()))finishRecording(true);return;}
         boolean busy=state.stage==ChatMediaViewModel.Stage.PREPARING||state.stage==ChatMediaViewModel.Stage.QUEUING;
-        binding.attachButton.setEnabled(!busy);binding.recordButton.setEnabled(!busy);binding.recordButton.setText(R.string.media_record_short);
+        binding.attachButton.setEnabled(!busy);binding.recordButton.setEnabled(!busy);renderRecordButton(false);
         binding.mediaPreview.setVisibility(state.stage==ChatMediaViewModel.Stage.EMPTY||state.stage==ChatMediaViewModel.Stage.QUEUED?View.GONE:View.VISIBLE);
         binding.mediaSendButton.setEnabled(state.stage==ChatMediaViewModel.Stage.READY);
         binding.mediaCancelButton.setEnabled(state.stage!=ChatMediaViewModel.Stage.QUEUING);
