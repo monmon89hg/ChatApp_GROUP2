@@ -73,6 +73,10 @@ public final class IncomingCallDialog extends DialogFragment {
         binding.callStatus.setText(R.string.call_incoming);
 
         binding.acceptButton.setOnClickListener(v -> {
+            if (!AgoraTokenClient.isConfigured()) {
+                binding.callStatus.setText(R.string.call_not_configured);
+                return;
+            }
             model.acceptCall(callId);
         });
 

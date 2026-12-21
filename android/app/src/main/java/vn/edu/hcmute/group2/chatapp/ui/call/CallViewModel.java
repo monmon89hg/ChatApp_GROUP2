@@ -1,6 +1,8 @@
 package vn.edu.hcmute.group2.chatapp.ui.call;
 
 import android.app.Application;
+import android.os.Handler;
+import android.os.Looper;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
@@ -15,6 +17,7 @@ import java.util.List;
 
 import vn.edu.hcmute.group2.chatapp.ChatApplication;
 import vn.edu.hcmute.group2.chatapp.domain.call.CallSession;
+import vn.edu.hcmute.group2.chatapp.domain.call.CallRinging;
 import vn.edu.hcmute.group2.chatapp.domain.call.CallStatus;
 import vn.edu.hcmute.group2.chatapp.domain.call.CallType;
 import vn.edu.hcmute.group2.chatapp.domain.repository.CallRepository;
@@ -39,6 +42,9 @@ public final class CallViewModel extends AndroidViewModel {
     private ListenerRegistration incomingCallListener;
 
     private String activeCallId;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable expireIncoming = () -> publishIncoming(incomingCalls.getValue());
+    private final Runnable expireOutgoing = this::cancelUnanswered;
     private int generation = 0;
     private boolean cleared = false;
 
@@ -117,6 +123,7 @@ public final class CallViewModel extends AndroidViewModel {
             return;
         }
 
+        int request = generation;
         incomingCallListener =
                 repository.observeIncomingCalls(
                         new CallRepository.IncomingCallsListener() {
@@ -125,19 +132,45 @@ public final class CallViewModel extends AndroidViewModel {
                             public void onChanged(
                                     List<CallSession> calls) {
 
-                                if (!cleared) {
-                                    incomingCalls.setValue(calls);
+                                if (!cleared && request == generation) {
+                                    publishIncoming(calls);
                                 }
                             }
 
                             @Override
                             public void onError(Exception e) {
-                                reportError(e);
+                                if (!cleared && request == generation) reportError(e);
                             }
                         });
     }
 
-    // Observe the current call
+    // Recheck even when a disconnected caller no longer writes to Firestore.
+    private void publishIncoming(List<CallSession> calls) {
+        handler.removeCallbacks(expireIncoming);
+        List<CallSession> fresh = new ArrayList<>();
+        long now = System.currentTimeMillis();
+        long next = CallRinging.TIMEOUT_MS;
+        if (calls != null) {
+            for (CallSession call : calls) {
+                long left = CallRinging.remainingMillis(call, now);
+                if (left > 0) {
+                    fresh.add(call);
+                    next = Math.min(next, left);
+                }
+            }
+        }
+        incomingCalls.setValue(fresh);
+        if (!fresh.isEmpty()) handler.postDelayed(expireIncoming, next);
+    }
+
+    private void cancelUnanswered() {
+        CallSession call = activeCall.getValue();
+        if (cleared || call == null || activeCallId == null || !activeCallId.equals(call.getCallId())
+                || !CallStatus.RINGING.name().equals(call.getStatus())) return;
+        // The transaction checks the caller and current state, so an accepted call wins the race.
+        cancelCall(activeCallId);
+    }
+
     public void observeCall(String callId) {
 
         if (!repositoryReady()) {
@@ -161,13 +194,17 @@ public final class CallViewModel extends AndroidViewModel {
                             return;
                         }
 
+                        handler.removeCallbacks(expireOutgoing);
                         activeCall.setValue(session);
 
                         try {
                             CallStatus status = CallStatus.valueOf(
                                     session.getStatus());
 
-                            if (status.isTerminal()) {
+                            if (status == CallStatus.RINGING && session.getCreatedAt() != null) {
+                                handler.postDelayed(expireOutgoing,
+                                        CallRinging.remainingMillis(session, System.currentTimeMillis()));
+                            } else if (status.isTerminal()) {
                                 removeActiveListener();
                                 activeCallId = null;
                             }
@@ -298,6 +335,7 @@ public final class CallViewModel extends AndroidViewModel {
     }
 
     private void removeActiveListener() {
+        handler.removeCallbacks(expireOutgoing);
 
         if (activeCallListener != null) {
             activeCallListener.remove();
@@ -306,6 +344,7 @@ public final class CallViewModel extends AndroidViewModel {
     }
 
     public void stopIncomingListener() {
+        handler.removeCallbacks(expireIncoming);
 
         if (incomingCallListener != null) {
             incomingCallListener.remove();

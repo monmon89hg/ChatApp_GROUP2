@@ -18,8 +18,13 @@ import vn.edu.hcmute.group2.chatapp.BuildConfig;
 
 public final class AgoraTokenClient {
 
-    private static final String TOKEN_URL =
-            "http://10.0.2.2:3000/rtc/token";
+    static boolean usesEmulatorHost() {
+        return BuildConfig.DEBUG && "http://10.0.2.2:3000/rtc/token".equals(BuildConfig.RTC_TOKEN_URL);
+    }
+
+    public static boolean isConfigured() {
+        return usesEmulatorHost() || BuildConfig.RTC_TOKEN_URL.startsWith("https://");
+    }
 
     private static final Handler MAIN =
             new Handler(Looper.getMainLooper());
@@ -58,9 +63,9 @@ public final class AgoraTokenClient {
             Callback callback
     ) {
 
-        if (!BuildConfig.DEBUG) {
+        if (!isConfigured()) {
             reportError(callback,
-                    "Local token server is debug only");
+                    "RTC token service is not configured");
             return;
         }
 
@@ -109,7 +114,7 @@ public final class AgoraTokenClient {
 
         try {
 
-            URL url = new URL(TOKEN_URL);
+            URL url = new URL(BuildConfig.RTC_TOKEN_URL);
 
             connection =
                     (HttpURLConnection) url.openConnection();
@@ -189,6 +194,12 @@ public final class AgoraTokenClient {
                     json.getInt("expiresIn")
             );
 
+            if (!("call_" + callId).equals(result.channelName) || result.appId.trim().isEmpty()
+                    || result.token.trim().isEmpty() || result.expiresIn <= 0
+                    || (result.uid != 1001 && result.uid != 1002)) {
+                reportError(callback, "Invalid RTC session");
+                return;
+            }
             MAIN.post(() -> callback.onSuccess(result));
 
         } catch (Exception error) {

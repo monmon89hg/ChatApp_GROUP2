@@ -159,6 +159,7 @@
     <string name="call_Waiting_peer">Đang chờ đối phương kết nối…</string>
     <string name="call_permission_denied">Chưa cấp quyền cần thiết cho cuộc gọi</string>
     <string name="call_token_failed">Không thể lấy mã kết nối cuộc gọi</string>
+    <string name="call_not_configured">Bản cài đặt này chưa được cấu hình máy chủ cuộc gọi.</string>
     <string name="call_rtc_failed">Không thể kết nối âm thanh</string>
     <string name="call_peer_offline">Đối phương đã mất kết nối</string>
     <string name="call_Unmute">Bật microphone</string>

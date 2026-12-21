@@ -1,4 +1,6 @@
 
+import java.net.URI
+
 plugins {
     alias(libs.plugins.android.application)
 }
@@ -13,6 +15,17 @@ if (!emulator && file("google-services.json").isFile) {
 // TV5 - Agora configuration
 val agoraAppId = providers.gradleProperty("chatappAgoraAppId")
     .orElse("").get()
+
+// Only a team-controlled HTTPS endpoint may receive Firebase ID tokens outside the emulator.
+val rtcTokenUrl = providers.gradleProperty("chatappRtcTokenUrl").orElse("").get().trim()
+if (rtcTokenUrl.isNotEmpty()) {
+    val endpoint = runCatching { URI(rtcTokenUrl) }.getOrNull()
+    require(endpoint != null && endpoint.scheme == "https" && !endpoint.host.isNullOrEmpty()
+        && endpoint.rawUserInfo == null && endpoint.rawQuery == null && endpoint.rawFragment == null
+        && endpoint.rawPath == "/rtc/token" && endpoint.port in -1..65535 && endpoint.port != 0
+        && endpoint.rawAuthority == endpoint.host + if (endpoint.port == -1) "" else ":${endpoint.port}"
+    ) { "chatappRtcTokenUrl must be https://<trusted-host>[:port]/rtc/token without credentials or query" }
+}
 
 val cloudTestPhones = providers.gradleProperty("chatappTestPhones")
     .orElse("").get()
@@ -30,6 +43,7 @@ android {
     }
 
     defaultConfig {
+        buildConfigField("String", "RTC_TOKEN_URL", "\"$rtcTokenUrl\"")
         applicationId = "vn.edu.hcmute.group2.chatapp"
         minSdk = 26
         targetSdk = 37
@@ -59,6 +73,9 @@ android {
 
     buildTypes {
         debug {
+            if (rtcTokenUrl.isEmpty()) {
+                buildConfigField("String", "RTC_TOKEN_URL", "\"http://10.0.2.2:3000/rtc/token\"")
+            }
             // Keep the test database, outbox and auth session
             // separate from the team's dev app.
             if (emulator) applicationIdSuffix = ".local"

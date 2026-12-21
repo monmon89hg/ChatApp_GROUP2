@@ -202,6 +202,10 @@ public final class ChatFragment extends Fragment {
                             || conversationId == null) {
                         return true;
                     }
+                    if (!vn.edu.hcmute.group2.chatapp.ui.call.AgoraTokenClient.isConfigured()) {
+                        Snackbar.make(binding.getRoot(), R.string.call_not_configured, Snackbar.LENGTH_LONG).show();
+                        return true;
+                    }
                     CallViewModel callModel =
                             new ViewModelProvider(requireActivity())
                                     .get(CallViewModel.class);
