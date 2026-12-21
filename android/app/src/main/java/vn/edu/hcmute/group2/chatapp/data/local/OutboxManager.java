@@ -1,5 +1,6 @@
 package vn.edu.hcmute.group2.chatapp.data.local;
 
+import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import androidx.annotation.Nullable;
@@ -20,6 +21,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import vn.edu.hcmute.group2.chatapp.data.mapper.ChatMapper;
+import vn.edu.hcmute.group2.chatapp.data.media.MediaFiles;
 import vn.edu.hcmute.group2.chatapp.domain.ChatInput;
 import vn.edu.hcmute.group2.chatapp.domain.MediaInput;
 import vn.edu.hcmute.group2.chatapp.data.repository.FirestoreChatRepository;
@@ -47,6 +49,7 @@ public final class OutboxManager {
     private final PendingMessageDao pendingDao;
     private final ChatRepository chatRepository;
     @Nullable private final MediaStorage mediaStorage;
+    @Nullable private final Context appContext;
     private final Set<String> cancelled = ConcurrentHashMap.newKeySet();
     private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
     private final ExecutorService workerExecutor = Executors.newSingleThreadExecutor();
@@ -61,6 +64,12 @@ public final class OutboxManager {
     }
 
     public OutboxManager(ChatDatabase db, ChatRepository chatRepository, @Nullable MediaStorage mediaStorage) {
+        this(db, chatRepository, mediaStorage, null);
+    }
+
+    public OutboxManager(ChatDatabase db, ChatRepository chatRepository, @Nullable MediaStorage mediaStorage,
+                         @Nullable Context context) {
+        this.appContext = context == null ? null : context.getApplicationContext();
         this.draftDao = db.draftDao();
         this.pendingDao = db.pendingMessageDao();
         this.chatRepository = chatRepository;
@@ -181,13 +190,33 @@ public final class OutboxManager {
         });
     }
 
+    /** Serialize selection cleanup with enqueueMedia. A restored screen may lag behind Room. */
+    public void discardSelection(String uid, String cid, String mid, String path) {
+        if (appContext == null || path == null || !MediaInput.validIds(cid, mid, uid)) return;
+        ioExecutor.execute(() -> {
+            if (pendingDao.getById(uid, cid, mid) == null) {
+                MediaFiles.deletePrivateCopy(appContext, path, uid, cid, mid);
+            }
+        });
+    }
+
+    private void deleteMediaCopy(PendingMessageEntity row) {
+        if (appContext != null && row != null && row.localFilePath != null) {
+            MediaFiles.deletePrivateCopy(appContext, row.localFilePath, row.uid, row.conversationId, row.messageId);
+        }
+    }
+
     public void cancel(String uid, String conversationId, String messageId) {
         if (uid == null) {
             return;
         }
         // Immediate fence plus persisted tombstone; a late upload callback must not resurrect the row.
         cancelled.add(key(uid, conversationId, messageId));
-        ioExecutor.execute(() -> pendingDao.cancel(uid, conversationId, messageId));
+        ioExecutor.execute(() -> {
+            pendingDao.cancel(uid, conversationId, messageId);
+            PendingMessageEntity row = pendingDao.getById(uid, conversationId, messageId);
+            if (row != null && SendState.CANCELLED.name().equals(row.state)) deleteMediaCopy(row);
+        });
     }
 
     public void loadDraft(String uid, String conversationId, DraftCallback callback) {
@@ -300,6 +329,7 @@ public final class OutboxManager {
                 Message sent = Tasks.await(send(row, type, attachment, () -> requestActive(row, generation)));
                 // A confirmed committed send wins over a late cancel. It cannot be retracted in v1.
                 pendingDao.delete(uid, row.conversationId, row.messageId);
+                deleteMediaCopy(row);
                 cancelled.remove(key(uid, row.conversationId, row.messageId));
                 mainHandler.post(() -> {
                     if (!sessionActive(uid, generation)) return;

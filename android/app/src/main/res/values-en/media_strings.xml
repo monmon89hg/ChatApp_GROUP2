@@ -6,6 +6,10 @@
     <string name="media_record">Record audio</string>
     <string name="media_record_short">Mic</string>
     <string name="media_stop">Stop</string>
+    <string name="media_listen">Listen</string>
+    <string name="media_rerecord">Redo</string>
+    <string name="media_replace_audio">Discard this recording and record again?</string>
+    <string name="media_audio_ready">Recording ready (%1$s KiB). Listen, send or record again.</string>
     <string name="media_recording">Recording — up to 60 seconds. Stop to preview or Cancel.</string>
     <string name="media_record_error">Recording failed. Check microphone permission and try again.</string>
     <string name="media_record_cancelled">Recording stopped and cancelled.</string>
