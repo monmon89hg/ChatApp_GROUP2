@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import vn.edu.hcmute.group2.chatapp.domain.call.CallSession;
+import vn.edu.hcmute.group2.chatapp.domain.call.CallRinging;
 import vn.edu.hcmute.group2.chatapp.domain.call.CallStatus;
 import vn.edu.hcmute.group2.chatapp.domain.call.CallType;
 import vn.edu.hcmute.group2.chatapp.domain.repository.CallRepository;
@@ -171,7 +172,10 @@ public final class FirestoreCallRepository
             switch (nextStatus) {
 
                 case ACCEPTED:
-                    allowed = ringing && isCallee;
+                    com.google.firebase.Timestamp created = snapshot.getTimestamp("createdAt");
+                    allowed = ringing && isCallee && created != null
+                            && CallRinging.remainingMillis(created.toDate().getTime(),
+                                    System.currentTimeMillis()) > 0;
                     updates.put(
                             "answeredAt",
                             FieldValue.serverTimestamp());

@@ -520,7 +520,11 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        FirebaseFirestore.getInstance()
+        // Emulator builds use a named FirebaseApp, not the default dev instance.
+        com.google.firebase.auth.FirebaseAuth auth = ((ChatApplication) getApplication()).auth();
+        if (auth == null || auth.getCurrentUser() == null
+                || !currentUid.equals(auth.getCurrentUser().getUid())) return;
+        FirebaseFirestore.getInstance(auth.getApp())
                 .collection("users")
                 .document(peerUid)
                 .get()

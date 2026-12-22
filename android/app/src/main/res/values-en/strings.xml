@@ -159,6 +159,7 @@
     <string name="call_Waiting_peer">Waiting for the other participant…</string>
     <string name="call_permission_denied">Required call permissions were not granted</string>
     <string name="call_token_failed">Could not obtain call token</string>
+    <string name="call_not_configured">This build has no call server configured.</string>
     <string name="call_rtc_failed">Could not connect audio</string>
     <string name="call_peer_offline">The other participant disconnected</string>
     <string name="call_Unmute">Unmute microphone</string>
