@@ -12,6 +12,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.FirebaseApp;
+import com.google.firebase.FirebaseOptions;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -61,7 +62,13 @@ public class CallLifecycleEmulatorTest {
         if (Build.VERSION.SDK_INT >= 37) {
             inst.getUiAutomation().grantRuntimePermission(app.getPackageName(), Manifest.permission.ACCESS_LOCAL_NETWORK);
         }
-        FirebaseApp peer = FirebaseApp.initializeApp(app, app.auth().getApp().getOptions(), "test-" + UUID.randomUUID());
+        // Auth keeps emulator callbacks by API key across named FirebaseApp instances.
+        // Isolate this disposable client so deleting it cannot affect the next test.
+        String peerId = "demo-call-" + UUID.randomUUID();
+        FirebaseOptions options = new FirebaseOptions.Builder(app.auth().getApp().getOptions())
+                .setApiKey(peerId)
+                .build();
+        FirebaseApp peer = FirebaseApp.initializeApp(app, options, peerId);
         FirebaseAuth auth = FirebaseAuth.getInstance(peer);
         FirebaseFirestore db = FirebaseFirestore.getInstance(peer);
         auth.useEmulator("10.0.2.2", 19099);
