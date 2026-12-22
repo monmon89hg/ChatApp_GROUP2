@@ -51,7 +51,7 @@ public final class GroupFragment extends Fragment {
                     ? null : getString(R.string.group_title_error));
             updateButtons();
         });
-        binding.save.setText(managing ? R.string.common_save : R.string.group_create);
+        AccountUi.action(binding.save, R.drawable.ic_account_check, managing ? R.string.common_save : R.string.group_create);
         binding.save.setOnClickListener(v -> { if (managing) model.rename(); else model.create(); });
         binding.retry.setOnClickListener(v -> model.retry());
         binding.openCreated.setOnClickListener(v -> {
@@ -85,7 +85,7 @@ public final class GroupFragment extends Fragment {
         binding.progress.setVisibility(model.busy || model.loading ? View.VISIBLE : View.GONE);
         AccountUi.notice(binding.status, model.error != 0 ? model.error : model.notice, model.error != 0);
         boolean creationPending = !managing && model.creation != null && !model.creation.isComplete();
-        binding.retry.setText(creationPending ? R.string.group_retry_pending : R.string.common_retry);
+        AccountUi.action(binding.retry, R.drawable.ic_retry, creationPending ? R.string.group_retry_pending : R.string.common_retry);
         binding.retry.setVisibility((model.error != 0 || creationPending) && !model.busy
                 ? View.VISIBLE : View.GONE);
         binding.openCreated.setVisibility(!managing && model.creation != null
@@ -165,9 +165,11 @@ public final class GroupFragment extends Fragment {
         binding.memberCount.setText(getString(R.string.group_member_count, model.group.getMemberIds().size()));
         for (String uid : model.group.getMemberIds()) {
             LinearLayout row = new LinearLayout(requireContext());
-            row.setOrientation(LinearLayout.VERTICAL);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
             boolean isOwner = uid.equals(model.group.getOwnerId());
-            row.addView(label(isOwner ? getString(R.string.group_owner_name, model.name(uid)) : model.name(uid)));
+            row.addView(label(isOwner ? getString(R.string.group_owner_name, model.name(uid)) : model.name(uid)),
+                    new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
             if (model.owner() && !isOwner) {
                 MaterialButton transfer = button(R.string.group_transfer);
                 transfer.setOnClickListener(v -> confirm(R.string.group_transfer_confirm, () -> model.transfer(uid)));
@@ -208,7 +210,16 @@ public final class GroupFragment extends Fragment {
     private MaterialButton button(int title) {
         MaterialButton button = new MaterialButton(requireContext(), null,
                 com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        button.setText(title); button.setMinHeight(touchTarget()); button.setEnabled(!model.busy);
+        button.setLayoutParams(new LinearLayout.LayoutParams(touchTarget(), touchTarget()));
+        button.setMinWidth(0);
+        button.setPadding(0, 0, 0, 0);
+        button.setStrokeWidth(0);
+        button.setIconPadding(0);
+        button.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
+        button.setIconResource(title == R.string.group_transfer ? R.drawable.ic_crown : R.drawable.ic_person_remove);
+        button.setContentDescription(getString(title));
+        button.setTooltipText(getString(title));
+        button.setEnabled(!model.busy);
         return button;
     }
     @Override public void onDestroyView() { binding = null; super.onDestroyView(); }

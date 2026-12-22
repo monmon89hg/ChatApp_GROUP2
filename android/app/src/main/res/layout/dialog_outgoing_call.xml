@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -43,7 +44,15 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="32dp"
-        android:text="@string/call_cancel"
+        android:contentDescription="@string/call_cancel"
+            android:tooltipText="@string/call_cancel"
+            android:minHeight="48dp"
+            app:cornerRadius="28dp"
+            app:icon="@drawable/ic_hangup"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="24dp"
+            app:iconTint="@color/white"
         android:backgroundTint="#DC2626"
         android:textColor="#FFFFFF" />
 

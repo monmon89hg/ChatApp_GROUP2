@@ -10,9 +10,12 @@
         <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:textAppearance="@style/TextAppearance.ChatApp.Support" android:layout_marginTop="@dimen/spacing_small"
             android:accessibilityLiveRegion="polite" android:visibility="gone" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/retry"
-            style="@style/Widget.ChatApp.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_small" android:text="@string/common_retry" android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/retry" style="@style/Widget.ChatApp.Icon"
+            android:layout_gravity="center_horizontal"
+            android:contentDescription="@string/common_retry" android:tooltipText="@string/common_retry"
+            android:layout_marginTop="@dimen/spacing_small" android:visibility="gone"
+            app:icon="@drawable/ic_retry" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="vertical" android:background="@drawable/bg_account_panel"
             android:layout_marginTop="@dimen/spacing_small" android:layout_marginBottom="@dimen/spacing_medium"
@@ -28,15 +31,20 @@
                     android:layout_height="match_parent" android:scaleType="centerCrop"
                     android:visibility="gone" android:contentDescription="@string/profile_avatar_pending" />
             </FrameLayout>
-            <com.google.android.material.button.MaterialButton android:id="@+id/pick_avatar"
-                app:icon="@drawable/ic_account_photo" app:iconGravity="textStart" android:layout_gravity="center_horizontal"
-                style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_small" android:text="@string/profile_change_avatar" android:enabled="false" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/pick_avatar" style="@style/Widget.ChatApp.Icon"
+                android:layout_gravity="center_horizontal"
+                android:contentDescription="@string/profile_change_avatar" android:tooltipText="@string/profile_change_avatar"
+                android:layout_marginTop="@dimen/spacing_small" android:enabled="false"
+                app:icon="@drawable/ic_account_photo" />
             <TextView android:id="@+id/avatar_status" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:textAppearance="@style/TextAppearance.ChatApp.Support" android:gravity="center" android:visibility="gone" android:layout_marginTop="@dimen/spacing_small" android:accessibilityLiveRegion="polite" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/cancel_avatar"
-                style="@style/Widget.ChatApp.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_small" android:text="@string/profile_clear_preview" android:visibility="gone" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/cancel_avatar" style="@style/Widget.ChatApp.Icon"
+                android:layout_gravity="center_horizontal"
+                android:contentDescription="@string/profile_clear_preview" android:tooltipText="@string/profile_clear_preview"
+                android:layout_marginTop="@dimen/spacing_small" android:visibility="gone"
+                app:icon="@drawable/ic_close" />
         </LinearLayout>
         <com.google.android.material.textfield.TextInputLayout android:id="@+id/name_layout"
             style="@style/Widget.ChatApp.Input" android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -48,9 +56,11 @@
         <TextView android:id="@+id/name_count" android:layout_width="wrap_content"
             android:layout_height="wrap_content" android:layout_gravity="end"
             android:textAppearance="@style/TextAppearance.ChatApp.Support" android:layout_marginTop="4dp" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/save"
-            android:minHeight="56dp" app:icon="@drawable/ic_account_check" app:iconGravity="textStart"
-            style="@style/Widget.ChatApp.Button.Primary" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_small" android:text="@string/common_save" android:enabled="false" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/save" style="@style/Widget.ChatApp.Icon.Filled"
+            android:layout_gravity="center_horizontal"
+            android:contentDescription="@string/common_save" android:tooltipText="@string/common_save"
+            android:layout_marginTop="@dimen/spacing_small" android:enabled="false"
+            app:icon="@drawable/ic_account_check" />
     </LinearLayout>
 </ScrollView>

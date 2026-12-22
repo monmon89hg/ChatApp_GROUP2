@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="300dp"
+    android:background="@color/chat_surface" android:orientation="vertical"
+    android:visibility="gone">
+
+    <FrameLayout android:id="@+id/grip" android:layout_width="match_parent"
+        android:layout_height="20dp" android:contentDescription="@string/tray_expand"
+        android:background="?attr/selectableItemBackground">
+        <View android:layout_width="38dp" android:layout_height="4dp"
+            android:layout_gravity="center" android:background="@drawable/bg_compose"
+            android:backgroundTint="@color/chat_outline" android:alpha=".48" />
+    </FrameLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingHorizontal="10dp" android:gravity="center_vertical" android:orientation="horizontal">
+        <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
+            <TextView android:id="@+id/album" android:layout_width="wrap_content" android:drawablePadding="4dp"
+            android:layout_height="48dp" android:paddingHorizontal="4dp" android:gravity="center_vertical"
+            android:textStyle="bold" android:textSize="17sp" android:textColor="@color/chat_text_primary"
+            android:ellipsize="end" android:maxLines="1" android:text="@string/tray_all"
+            android:background="?attr/selectableItemBackground"
+            app:drawableEndCompat="@drawable/ic_album_down" app:drawableTint="@color/chat_text_primary" />
+        </FrameLayout>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/browse" style="@style/Widget.ChatApp.Icon"
+            app:icon="@drawable/ic_photo_folder" app:iconSize="23dp"
+            android:tooltipText="@string/tray_browse" android:contentDescription="@string/tray_browse" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/quality" style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content" android:layout_height="48dp"
+            android:insetTop="6dp" android:insetBottom="6dp" android:paddingHorizontal="14dp"
+            android:minWidth="78dp" android:textAllCaps="false" android:textStyle="bold"
+            android:text="@string/tray_hd_off" android:textColor="@color/chat_text_primary"
+            app:backgroundTint="@color/chat_bubble_received" app:cornerRadius="20dp" />
+    </LinearLayout>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/photos"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:clipToPadding="false" android:scrollbars="vertical" />
+        <ProgressBar android:id="@+id/tray_loading" android:layout_width="32dp" android:layout_height="32dp"
+            android:layout_gravity="center" android:visibility="gone" />
+        <ScrollView android:id="@+id/empty" android:layout_width="match_parent"
+            android:layout_height="match_parent" android:fillViewport="true" android:visibility="gone">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:paddingHorizontal="22dp" android:orientation="vertical" android:gravity="center">
+                <TextView android:id="@+id/reason" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:gravity="center" android:layout_marginVertical="8dp"
+                    android:textColor="@color/chat_text_secondary" android:textSize="14sp" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/access" style="@style/Widget.ChatApp.Button.Primary"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="@string/tray_allow" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/device" style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="@string/tray_device" />
+            </LinearLayout>
+        </ScrollView>
+    </FrameLayout>
+</LinearLayout>

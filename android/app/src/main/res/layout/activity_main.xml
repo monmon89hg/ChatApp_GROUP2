@@ -6,7 +6,8 @@
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:minHeight="56dp"
-            android:background="@color/chat_surface" app:titleTextColor="@color/chat_text_primary" />
+            android:background="@color/chat_surface" app:titleTextAppearance="@style/TextAppearance.ChatApp.Title"
+            app:titleTextColor="@color/chat_text_primary" />
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/nav_host" android:name="androidx.navigation.fragment.NavHostFragment"
             android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"

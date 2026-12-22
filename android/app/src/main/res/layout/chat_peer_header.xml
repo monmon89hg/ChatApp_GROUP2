@@ -2,6 +2,8 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:minHeight="48dp"
+    android:foreground="?attr/selectableItemBackground"
     android:layout_gravity="start|center_vertical"
     android:gravity="center_vertical"
     android:orientation="horizontal">
@@ -25,6 +27,8 @@
         android:layout_weight="1"
         android:ellipsize="end"
         android:maxLines="1"
-        android:textAppearance="@style/TextAppearance.Material3.TitleLarge"
+        android:textSize="17sp"
+        android:textStyle="bold"
+        android:importantForAccessibility="no"
         android:textColor="@color/chat_text_primary" />
 </LinearLayout>

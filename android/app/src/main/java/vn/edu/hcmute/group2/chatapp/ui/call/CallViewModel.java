@@ -35,6 +35,9 @@ public final class CallViewModel extends AndroidViewModel {
     private final MutableLiveData<Boolean> loading =
             new MutableLiveData<>(false);
 
+    private final MutableLiveData<Boolean> incomingUnavailable = new MutableLiveData<>(false);
+    public LiveData<Boolean> incomingUnavailable() { return incomingUnavailable; }
+
     private final MutableLiveData<String> error =
             new MutableLiveData<>();
 
@@ -133,13 +136,16 @@ public final class CallViewModel extends AndroidViewModel {
                                     List<CallSession> calls) {
 
                                 if (!cleared && request == generation) {
+                                    incomingUnavailable.setValue(false);
                                     publishIncoming(calls);
                                 }
                             }
 
                             @Override
                             public void onError(Exception e) {
-                                if (!cleared && request == generation) reportError(e);
+                                if (!cleared && request == generation) {
+                                    incomingUnavailable.setValue(true);
+                                }
                             }
                         });
     }
@@ -356,6 +362,7 @@ public final class CallViewModel extends AndroidViewModel {
 
     // Reset when the user signs out
     public void resetSession() {
+        incomingUnavailable.setValue(false);
 
         generation++;
 

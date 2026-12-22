@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingVertical="4dp">
+    android:paddingVertical="3dp">
 
     <vn.edu.hcmute.group2.chatapp.ui.UserAvatarView
         android:id="@+id/sender_avatar"
@@ -39,19 +39,25 @@
         android:layout_marginStart="@dimen/spacing_small"
         android:background="@drawable/bg_bubble_received"
         android:orientation="vertical"
-        android:paddingHorizontal="14dp"
-        android:paddingVertical="10dp"
+        android:padding="0dp"
         app:layout_constrainedWidth="true"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="0"
         app:layout_constraintStart_toEndOf="@id/sender_avatar"
         app:layout_constraintTop_toBottomOf="@id/sender_name"
         app:layout_goneMarginStart="0dp"
-        app:layout_constraintWidth_max="wrap"
-        app:layout_constraintWidth_percent="0.8">
+        android:layout_marginEnd="42dp">
+
+        <FrameLayout
+            android:id="@+id/media_container"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/message_text"
+            android:paddingHorizontal="14dp"
+            android:paddingTop="9dp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="@color/chat_text_primary"
@@ -62,8 +68,10 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="start"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="2dp"
+            android:layout_marginHorizontal="14dp"
+            android:layout_marginBottom="6dp"
             android:textColor="@color/chat_text_tertiary"
-            android:textSize="12sp" />
+            android:textSize="11sp" />
     </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

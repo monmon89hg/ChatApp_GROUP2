@@ -27,12 +27,19 @@ public class ChatToolbarTest {
             toolbar.inflateMenu(R.menu.chat_detail_menu);
             toolbar.getMenu().findItem(R.id.action_voice_call).setVisible(true);
             toolbar.getMenu().findItem(R.id.action_video_call).setVisible(true);
+            int[] detailRequests = {0};
+            toolbar.getMenu().findItem(R.id.action_conversation_info).setOnMenuItemClickListener(item -> {
+                detailRequests[0]++;
+                return true;
+            });
             ChatToolbar chat = new ChatToolbar(toolbar);
             chat.render(state("Member2", false));
             layout(toolbar, 360);
             UserAvatarView avatar = toolbar.findViewById(R.id.peer_avatar);
             TextView name = toolbar.findViewById(R.id.peer_name);
             assertEquals("M", avatar.getText().toString());
+            assertTrue(((View) name.getParent()).performClick());
+            assertEquals(1, detailRequests[0]);
             assertEquals("Member2", name.getText().toString());
             assertTrue(avatar.getWidth() > 0 && avatar.getRight() < name.getLeft());
             assertTrue(name.getWidth() > 0);
@@ -52,11 +59,16 @@ public class ChatToolbarTest {
             chat.render(state("Group", true));
             assertNull(toolbar.findViewById(R.id.peer_avatar));
             assertEquals("Group", toolbar.getTitle());
+            assertTrue(toolbar.performClick());
+            assertEquals(2, detailRequests[0]);
             chat.render(state("Member2", false));
             toolbar.setTitle("Search");
             chat.clear();
             assertNull(toolbar.findViewById(R.id.peer_avatar));
             assertEquals("Search", toolbar.getTitle());
+            assertNull(toolbar.getLogo());
+            assertFalse(toolbar.performClick());
+            assertEquals(2, detailRequests[0]);
         });
     }
 

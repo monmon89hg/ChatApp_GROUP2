@@ -161,7 +161,7 @@ public final class ActiveCallDialog extends DialogFragment {
         binding.callStatus.setText(
                 R.string.call_waiting_media);
 
-        binding.callTimer.setText("00:00");
+        binding.callTimer.setText(R.string.call_initial_time);
 
         binding.muteButton.setEnabled(false);
         binding.speakerButton.setEnabled(false);
@@ -435,7 +435,7 @@ public final class ActiveCallDialog extends DialogFragment {
                             rtcManager.setSpeakerEnabled(true);
                     if (speakerResult == 0) {
                         speakerEnabled = true;
-                        binding.speakerButton.setText(
+                        updateAction(binding.speakerButton, speakerEnabled ? R.drawable.ic_speaker : R.drawable.ic_quiet,
                                 R.string.call_speaker_off);
                     }
                 }
@@ -766,11 +766,8 @@ public final class ActiveCallDialog extends DialogFragment {
 
             cameraEnabled = nextEnabled;
 
-            binding.cameraButton.setText(
-                    cameraEnabled
-                            ? R.string.call_camera_off
-                            : R.string.call_camera_on
-            );
+            updateAction(binding.cameraButton, cameraEnabled ? R.drawable.ic_video_call : R.drawable.ic_camera_off,
+                    cameraEnabled ? R.string.call_camera_off : R.string.call_camera_on);
 
             binding.localVideoContainer.setVisibility(
                     cameraEnabled
@@ -813,11 +810,8 @@ public final class ActiveCallDialog extends DialogFragment {
 
             muted = nextMuted;
 
-            binding.muteButton.setText(
-                    muted
-                            ? R.string.call_unmute
-                            : R.string.call_mute
-            );
+            updateAction(binding.muteButton, muted ? R.drawable.ic_mic_off : R.drawable.ic_mic,
+                    muted ? R.string.call_unmute : R.string.call_mute);
         }
     }
 
@@ -837,11 +831,8 @@ public final class ActiveCallDialog extends DialogFragment {
 
             speakerEnabled = nextSpeaker;
 
-            binding.speakerButton.setText(
-                    speakerEnabled
-                            ? R.string.call_speaker_off
-                            : R.string.call_speaker
-            );
+            updateAction(binding.speakerButton, speakerEnabled ? R.drawable.ic_speaker : R.drawable.ic_quiet,
+                    speakerEnabled ? R.string.call_speaker_off : R.string.call_speaker);
         }
     }
 
@@ -978,5 +969,11 @@ public final class ActiveCallDialog extends DialogFragment {
         binding = null;
 
         super.onDestroyView();
+    }
+
+    private void updateAction(com.google.android.material.button.MaterialButton button, int icon, int text) {
+        button.setIconResource(icon);
+        button.setContentDescription(getString(text));
+        button.setTooltipText(getString(text));
     }
 }

@@ -21,11 +21,11 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.snackbar.Snackbar;
 import java.util.List;
 import vn.edu.hcmute.group2.chatapp.R;
+import vn.edu.hcmute.group2.chatapp.ui.media.InlineMedia;
 import vn.edu.hcmute.group2.chatapp.databinding.FragmentChatBinding;
 import vn.edu.hcmute.group2.chatapp.domain.ChatInput;
 import vn.edu.hcmute.group2.chatapp.domain.MessageMerger;
 import vn.edu.hcmute.group2.chatapp.ui.AccountUi;
-import vn.edu.hcmute.group2.chatapp.BuildConfig;
 import vn.edu.hcmute.group2.chatapp.ui.call.CallViewModel;
 import vn.edu.hcmute.group2.chatapp.domain.call.CallType;
 
@@ -87,12 +87,19 @@ public final class ChatFragment extends Fragment {
                 model.cancelMessage(messageId);
             }
 
+            @Override public InlineMedia inlineMedia() { return media.inline(); }
+
             @Override public void onOpenMedia(MessageMerger.DisplayMessage message) {
                 media.open(message);
             }
         });
         binding.messageList.setLayoutManager(layoutManager);
         binding.messageList.setAdapter(adapter);
+        RecyclerView.ItemAnimator animator = binding.messageList.getItemAnimator();
+        if (animator instanceof androidx.recyclerview.widget.SimpleItemAnimator) {
+            ((androidx.recyclerview.widget.SimpleItemAnimator) animator).setSupportsChangeAnimations(false);
+            animator.setAddDuration(160);
+        }
         binding.messageList.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
@@ -139,8 +146,10 @@ public final class ChatFragment extends Fragment {
         super.onViewStateRestored(savedInstanceState);
         // Android restores the EditText before this callback. Only track subsequent edits.
         binding.sendButton.setEnabled(ChatInput.isValidMessageText(AccountUi.text(binding.messageInput)));
+        media.draftChanged(binding.messageInput.length() > 0);
         AccountUi.watch(binding.messageInput, text -> {
             binding.sendButton.setEnabled(ChatInput.isValidMessageText(text));
+            media.draftChanged(!text.isEmpty());
             model.onDraftChanged(text);
         });
     }
@@ -395,7 +404,10 @@ public final class ChatFragment extends Fragment {
     public void onDestroyView() {
         chatToolbar.clear();
         chatToolbar = null;
+        binding.messageList.setAdapter(null);
         media.detach();
+        adapter = null;
+        layoutManager = null;
         if (clearHighlightTask != null) {
             handler.removeCallbacks(clearHighlightTask);
             clearHighlightTask = null;
