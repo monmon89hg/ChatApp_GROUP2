@@ -309,7 +309,7 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
                 return false;
             }
             return oldItem.highlighted == newItem.highlighted
-                    && oldItem.senderDisplay == newItem.senderDisplay
+                    && Objects.equals(oldItem.senderDisplay, newItem.senderDisplay)
                     && Objects.equals(oldItem.sender, newItem.sender)
                     && Objects.equals(oldItem.message.getText(), newItem.message.getText())
                     && Objects.equals(oldItem.message.getType(), newItem.message.getType())
