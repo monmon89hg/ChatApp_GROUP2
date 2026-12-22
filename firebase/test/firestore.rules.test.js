@@ -33,6 +33,22 @@ test("chưa đăng nhập không đọc được hồ sơ", async () => {
   await assertFails(getDoc(doc(db, "users", "alice")));
 });
 
+test("chỉ đọc chính xác số test; client không liệt kê hay thay đổi danh sách", async () => {
+  const { collection, getDocs, deleteDoc } = require("firebase/firestore");
+  const phone = "+16505550101";
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "testPhoneAllowlist", phone), { enabled: true });
+  });
+  for (const db of [env.unauthenticatedContext().firestore(), env.authenticatedContext("alice").firestore()]) {
+    await assertSucceeds(getDoc(doc(db, "testPhoneAllowlist", phone)));
+    await assertSucceeds(getDoc(doc(db, "testPhoneAllowlist", "+16505550102")));
+    await assertFails(getDoc(doc(db, "testPhoneAllowlist", "invalid")));
+    await assertFails(getDocs(collection(db, "testPhoneAllowlist")));
+    await assertFails(setDoc(doc(db, "testPhoneAllowlist", phone), { enabled: false }));
+    await assertFails(deleteDoc(doc(db, "testPhoneAllowlist", phone)));
+  }
+});
+
 test("đã đăng nhập đọc được hồ sơ theo UID", async () => {
   await env.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(context.firestore(), "users", "alice"), {

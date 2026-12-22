@@ -167,12 +167,14 @@ Build và cài **ChatApp Local** vào máy ảo Android. Bản này có mã ứn
 
 Trên macOS/Linux dùng `./gradlew` với cùng các đối số.
 
-**Firebase project dev của nhóm.** TV1 cung cấp `android/app/google-services.json` đúng package `vn.edu.hcmute.group2.chatapp`, bật Phone Auth, cấu hình số giả và OTP, đăng ký dấu vân tay SHA của bản build và triển khai Rules của nhóm. Build thông thường dùng danh sách số giả qua `-PchatappTestPhones=+16505550101,+16505550102`, thay bằng đúng số đã cấu hình trên Console. Mã OTP chỉ lấy từ cấu hình test của nhóm và không đưa vào repo. Giữ SMS thật tắt trên Firebase project demo.
+**Firebase project dev của nhóm.** TV1 cung cấp `android/app/google-services.json` đúng package `vn.edu.hcmute.group2.chatapp`, bật Phone Auth, cấu hình số giả và OTP, đăng ký dấu vân tay SHA của bản build và triển khai Rules của nhóm. Mỗi số test được phép còn cần một document trong Firestore: collection `testPhoneAllowlist`, document ID là số E.164 (ví dụ `+16505550101`), field `enabled` kiểu Boolean bằng `true`. Chỉ người quản trị thêm/sửa document qua Firebase Console; không lưu mã OTP trong document hoặc Git. App đọc trực tiếp từ server trước mỗi yêu cầu mã, không dùng dữ liệu cache; nếu mất mạng hoặc thiếu cấu hình thì không gửi yêu cầu OTP. Giữ SMS thật tắt trên Firebase project demo.
 
-**Chạy bản dev trên máy ảo.** Tại thư mục `android/`, thay danh sách bên dưới bằng các số thử nghiệm của nhóm. Nếu chạy trực tiếp trong Android Studio, truyền cùng thuộc tính `chatappTestPhones` cho Gradle. Không đưa mã OTP, file cấu hình và khóa ký vào Git.
+Khi thêm số test mới, thêm số và mã tương ứng trong Authentication và tạo document Firestore như trên; không cần build lại app đã hỗ trợ danh sách này. Một số bài instrumentation cũ vẫn dùng `-PchatappTestPhones` để chọn tài khoản kiểm thử. Danh sách này là dữ liệu công khai theo từng số đoán được, không phải mật khẩu; chỉ đưa số giả vào. Việc kiểm tra trong ứng dụng không ngăn được client sửa đổi trực tiếp gọi Firebase Auth, nên không dựa vào nó để bảo đảm không phát sinh phí SMS nếu bật billing.
+
+**Chạy bản dev trên máy ảo.** Không đưa mã OTP, file cấu hình và khóa ký vào Git.
 
 ```powershell
-.\gradlew.bat "-PchatappEmulator=false" "-PchatappTestPhones=+16505550101,+16505550102" :app:installDebug
+.\gradlew.bat "-PchatappEmulator=false" :app:installDebug
 ```
 
 **Điểm nối bàn giao.** `ChatApplication.accounts()` cung cấp thao tác hồ sơ và danh bạ. Màn chi tiết chuyển `peerUid` sang `openDirect` của TV3 rồi mở chat theo `conversationId`. Khi chỉ sửa tên, ứng dụng giữ nguyên ảnh đã lưu.
