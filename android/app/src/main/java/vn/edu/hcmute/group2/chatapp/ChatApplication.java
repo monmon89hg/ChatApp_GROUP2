@@ -72,7 +72,7 @@ public final class ChatApplication extends Application {
         chatRepository = new FirestoreChatRepository(auth, firestore);
         callRepository = new FirestoreCallRepository(auth, firestore);
         ChatDatabase db = ChatDatabase.create(this);
-        outbox = new OutboxManager(db, chatRepository, mediaStorage);
+        outbox = new OutboxManager(db, chatRepository, mediaStorage, this);
         auth.addAuthStateListener(firebaseAuth -> {
             FirebaseUser user = firebaseAuth.getCurrentUser();
             outbox.onSessionChanged(user == null ? null : user.getUid());

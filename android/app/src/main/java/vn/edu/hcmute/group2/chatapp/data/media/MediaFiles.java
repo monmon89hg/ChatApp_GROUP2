@@ -75,6 +75,19 @@ public final class MediaFiles {
         return new File(new File(new File(new File(context.getFilesDir(), "media-outbox"), uid), cid), mid);
     }
 
+    /** Outbox calls this off the UI thread after checking Room ownership. Never delete picker URIs. */
+    public static void deletePrivateCopy(Context context, String path, String uid, String cid, String mid) {
+        try {
+            File file = ownedFile(context, path, uid, cid, mid);
+            if (file.delete()) {
+                // Only this message's directory, and only if empty.
+                file.getParentFile().delete();
+            }
+        } catch (AppException | SecurityException ignored) {
+            // Missing files and paths outside this exact account/room/message are left alone.
+        }
+    }
+
     static File ownedFile(Context context, String path, String uid, String cid, String mid) throws AppException {
         if (!MediaInput.validIds(cid, mid, uid) || path == null) throw invalid();
         try {
