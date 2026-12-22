@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.TimeUnit;
 import vn.edu.hcmute.group2.chatapp.R;
 import vn.edu.hcmute.group2.chatapp.databinding.ItemDateHeaderBinding;
 import vn.edu.hcmute.group2.chatapp.databinding.ItemMessageReceivedBinding;
@@ -21,6 +22,7 @@ import vn.edu.hcmute.group2.chatapp.databinding.ItemMessageSentBinding;
 import vn.edu.hcmute.group2.chatapp.domain.MessageMerger;
 import vn.edu.hcmute.group2.chatapp.domain.model.MessageType;
 import vn.edu.hcmute.group2.chatapp.domain.model.SendState;
+import vn.edu.hcmute.group2.chatapp.domain.model.UserProfile;
 
 public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, RecyclerView.ViewHolder> {
     private static final int TYPE_DATE = 0;
@@ -33,32 +35,53 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
         default void onOpenMedia(MessageMerger.DisplayMessage message) {}
     }
 
+    enum SenderDisplay {
+        NONE, GROUP_NAME, AVATAR, AVATAR_SPACE;
+
+        private static final long GROUP_GAP_MS = TimeUnit.MINUTES.toMillis(5);
+
+        static SenderDisplay forMessage(boolean sent, boolean isGroup,
+                MessageMerger.DisplayMessage current, @Nullable MessageMerger.DisplayMessage next) {
+            if (sent) return NONE;
+            if (isGroup) return GROUP_NAME;
+            if (next == null || !current.getSenderId().equals(next.getSenderId())) return AVATAR;
+
+            long time = current.getTimestampMs();
+            long nextTime = next.getTimestampMs();
+            if (time <= 0 || nextTime < time || nextTime - time >= GROUP_GAP_MS
+                    || ChatTimeFormat.dayKey(time) != ChatTimeFormat.dayKey(nextTime)) {
+                return AVATAR;
+            }
+            return AVATAR_SPACE;
+        }
+    }
+
     public static final class Row {
         final int viewType;
         final String stableId;
         @Nullable final String dateLabel;
         @Nullable final MessageMerger.DisplayMessage message;
-        @Nullable final String senderName;
-        final boolean showSenderName;
+        @Nullable final UserProfile sender;
+        final SenderDisplay senderDisplay;
         final boolean highlighted;
 
         static Row dateHeader(long dayKey, String label) {
-            return new Row(TYPE_DATE, "date_" + dayKey, label, null, null, false, false);
+            return new Row(TYPE_DATE, "date_" + dayKey, label, null, null, SenderDisplay.NONE, false);
         }
 
         static Row message(
                 boolean sent,
                 MessageMerger.DisplayMessage msg,
-                @Nullable String senderName,
-                boolean showSenderName,
+                @Nullable UserProfile sender,
+                SenderDisplay senderDisplay,
                 boolean highlighted) {
             return new Row(
                     sent ? TYPE_SENT : TYPE_RECEIVED,
                     msg.getId(),
                     null,
                     msg,
-                    senderName,
-                    showSenderName,
+                    sender,
+                    senderDisplay,
                     highlighted);
         }
 
@@ -67,15 +90,15 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
                 String stableId,
                 @Nullable String dateLabel,
                 @Nullable MessageMerger.DisplayMessage message,
-                @Nullable String senderName,
-                boolean showSenderName,
+                @Nullable UserProfile sender,
+                SenderDisplay senderDisplay,
                 boolean highlighted) {
             this.viewType = viewType;
             this.stableId = stableId;
             this.dateLabel = dateLabel;
             this.message = message;
-            this.senderName = senderName;
-            this.showSenderName = showSenderName;
+            this.sender = sender;
+            this.senderDisplay = senderDisplay;
             this.highlighted = highlighted;
         }
     }
@@ -92,11 +115,12 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
             String currentUid,
             boolean isGroup,
             List<MessageMerger.DisplayMessage> messages,
-            Map<String, String> senderNames,
+            Map<String, UserProfile> senderProfiles,
             @Nullable String highlightedMessageId) {
         List<Row> rows = new ArrayList<>();
         long previousDay = Long.MIN_VALUE;
-        for (MessageMerger.DisplayMessage msg : messages) {
+        for (int i = 0; i < messages.size(); i++) {
+            MessageMerger.DisplayMessage msg = messages.get(i);
             long ts = msg.getTimestampMs();
             if (ts > 0L) {
                 long day = ChatTimeFormat.dayKey(ts);
@@ -106,13 +130,13 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
                 }
             }
             boolean sent = currentUid != null && currentUid.equals(msg.getSenderId());
-            String senderName = senderNames.get(msg.getSenderId());
-            if (senderName == null) {
-                senderName = context.getString(R.string.profile_default_name);
-            }
+            MessageMerger.DisplayMessage next = i + 1 < messages.size() ? messages.get(i + 1) : null;
+            SenderDisplay display = SenderDisplay.forMessage(sent, isGroup, msg, next);
+            UserProfile sender = display == SenderDisplay.GROUP_NAME || display == SenderDisplay.AVATAR
+                    ? senderProfiles.get(msg.getSenderId()) : null;
             boolean highlighted = highlightedMessageId != null
                     && highlightedMessageId.equals(msg.getId());
-            rows.add(Row.message(sent, msg, senderName, isGroup && !sent, highlighted));
+            rows.add(Row.message(sent, msg, sender, display, highlighted));
         }
         return rows;
     }
@@ -164,7 +188,7 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
         } else if (holder instanceof SentHolder && row.message != null) {
             ((SentHolder) holder).bind(row.message, row.highlighted, listener);
         } else if (holder instanceof ReceivedHolder && row.message != null) {
-            ((ReceivedHolder) holder).bind(row.message, row.senderName, row.showSenderName, row.highlighted, listener);
+            ((ReceivedHolder) holder).bind(row.message, row.sender, row.senderDisplay, row.highlighted, listener);
         }
     }
 
@@ -239,14 +263,27 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
 
         void bind(
                 MessageMerger.DisplayMessage msg,
-                @Nullable String senderName,
-                boolean showSenderName,
+                @Nullable UserProfile sender,
+                SenderDisplay display,
                 boolean highlighted,
                 Listener listener) {
             Context context = binding.getRoot().getContext();
-            binding.senderName.setVisibility(showSenderName ? View.VISIBLE : View.GONE);
-            if (showSenderName) {
-                binding.senderName.setText(senderName);
+            boolean group = display == SenderDisplay.GROUP_NAME;
+            binding.senderName.setVisibility(group ? View.VISIBLE : View.GONE);
+            if (group) {
+                binding.senderName.setText(sender == null
+                        ? context.getString(R.string.profile_default_name) : sender.getDisplayName());
+            }
+            if (display == SenderDisplay.AVATAR) {
+                binding.senderAvatar.setVisibility(View.VISIBLE);
+                if (sender == null) {
+                    binding.senderAvatar.bind(null, "?");
+                } else {
+                    binding.senderAvatar.bind(sender);
+                }
+            } else {
+                binding.senderAvatar.setVisibility(group ? View.GONE : View.INVISIBLE);
+                binding.senderAvatar.bind(null, "");
             }
             binding.bubble.setBackgroundResource(
                     highlighted ? R.drawable.bg_bubble_highlight : R.drawable.bg_bubble_received);
@@ -272,8 +309,8 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
                 return false;
             }
             return oldItem.highlighted == newItem.highlighted
-                    && oldItem.showSenderName == newItem.showSenderName
-                    && Objects.equals(oldItem.senderName, newItem.senderName)
+                    && Objects.equals(oldItem.senderDisplay, newItem.senderDisplay)
+                    && Objects.equals(oldItem.sender, newItem.sender)
                     && Objects.equals(oldItem.message.getText(), newItem.message.getText())
                     && Objects.equals(oldItem.message.getType(), newItem.message.getType())
                     && vn.edu.hcmute.group2.chatapp.domain.MediaInput.attachmentsEqual(
