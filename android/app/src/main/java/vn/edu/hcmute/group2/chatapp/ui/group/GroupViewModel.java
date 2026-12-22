@@ -22,6 +22,7 @@ import vn.edu.hcmute.group2.chatapp.domain.GroupInput;
 import vn.edu.hcmute.group2.chatapp.domain.GroupTitleDraft;
 import vn.edu.hcmute.group2.chatapp.domain.GroupCreationState;
 import vn.edu.hcmute.group2.chatapp.domain.GroupCreationCoordinator;
+import vn.edu.hcmute.group2.chatapp.domain.SearchNormalizer;
 import vn.edu.hcmute.group2.chatapp.domain.model.*;
 import vn.edu.hcmute.group2.chatapp.domain.repository.*;
 import vn.edu.hcmute.group2.chatapp.ui.AccountUi;
@@ -46,6 +47,7 @@ public final class GroupViewModel extends AndroidViewModel {
     private final FirebaseAuth.AuthStateListener authListener;
     private Subscription subscription;
     private String id;
+    private String query = "";
     private boolean initialized, cleared;
     private int generation;
 
@@ -112,6 +114,34 @@ public final class GroupViewModel extends AndroidViewModel {
     boolean owner() { return group != null && Objects.equals(actor, group.getOwnerId()); }
     String actor() { return actor; }
     String name(String uid) { return names.getOrDefault(uid, uid); }
+    String query() { return query; }
+    void setQuery(String nextQuery) {
+        String clean = nextQuery == null ? "" : nextQuery;
+        if (Objects.equals(query, clean)) return;
+        query = clean;
+        emit();
+    }
+    List<UserProfile> filteredContacts() {
+        if (query.trim().isEmpty()) return contacts;
+        List<UserProfile> matches = new ArrayList<>();
+        for (UserProfile contact : contacts) {
+            if (SearchNormalizer.matches(contact.getDisplayName(), query)) matches.add(contact);
+        }
+        return matches;
+    }
+    boolean canCreate() {
+        return !busy && !accessLost && actor != null && creation == null
+                && !selected.isEmpty() && selected.size() < GroupInput.MAX_MEMBERS
+                && (title().trim().isEmpty() || GroupInput.validTitle(title()));
+    }
+    private String effectiveCreateTitle() {
+        String raw = title();
+        if (!raw.trim().isEmpty()) return raw;
+        List<String> selectedNames = new ArrayList<>();
+        for (String uid : selected) selectedNames.add(name(uid));
+        return GroupTitleDraft.defaultTitle(selectedNames,
+                getApplication().getString(R.string.group_default_name));
+    }
     void retry() {
         if (busy || !sameSession()) return;
         if (creation != null && !creation.isComplete()) { create(); return; }
@@ -173,7 +203,7 @@ public final class GroupViewModel extends AndroidViewModel {
         error = 0; notice = 0;
         if (creation == null) {
             List<String> members = new ArrayList<>(); members.add(actor); members.addAll(selected);
-            try { creation = GroupCreationState.start(GroupInput.newId(), actor, title(), members); }
+            try { creation = GroupCreationState.start(GroupInput.newId(), actor, effectiveCreateTitle(), members); }
             catch (IllegalArgumentException e) { error = R.string.common_invalid_input; emit(); return; }
         }
         if (coordinator == null) configureCoordinator();
@@ -209,7 +239,9 @@ public final class GroupViewModel extends AndroidViewModel {
             @Override public void changed(GroupCreationState state, boolean running) {
                 if (!validCallback(token)) return;
                 creation = state; busy = running;
-                persistCreation(); emit();
+                persistCreation();
+                if (!running && state.isComplete() && createdId == null) createdId = state.getId();
+                emit();
             }
             @Override public void failed(Exception failure) {
                 if (!validCallback(token)) return;

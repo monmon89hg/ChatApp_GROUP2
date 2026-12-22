@@ -3,6 +3,10 @@
     <string name="group_create">Create group</string>
     <string name="group_details">Group information</string>
     <string name="group_name">Group name</string>
+    <string name="group_name_optional">Group name (optional)</string>
+    <string name="group_search_contacts">Search contacts by name…</string>
+    <string name="group_search_no_results">No matching contacts found.</string>
+    <string name="group_default_name">New group</string>
     <string name="group_title_error">Use 1–60 characters on one line.</string>
     <string name="group_selection_count">%1$d/%2$d members including you</string>
     <string name="group_member_count">%1$d members</string>

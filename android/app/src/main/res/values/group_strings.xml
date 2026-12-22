@@ -3,6 +3,10 @@
     <string name="group_create">Tạo nhóm</string>
     <string name="group_details">Thông tin nhóm</string>
     <string name="group_name">Tên nhóm</string>
+    <string name="group_name_optional">Tên nhóm (không bắt buộc)</string>
+    <string name="group_search_contacts">Tìm bạn bè theo tên…</string>
+    <string name="group_search_no_results">Không tìm thấy liên hệ phù hợp.</string>
+    <string name="group_default_name">Nhóm mới</string>
     <string name="group_title_error">Nhập 1–60 ký tự trên một dòng.</string>
     <string name="group_selection_count">%1$d/%2$d thành viên, tính cả bạn</string>
     <string name="group_member_count">%1$d thành viên</string>

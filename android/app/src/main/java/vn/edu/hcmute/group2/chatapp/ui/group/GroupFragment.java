@@ -10,8 +10,9 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.NavOptions;
 import androidx.navigation.fragment.NavHostFragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.chip.Chip;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import java.util.ArrayList;
@@ -27,6 +28,8 @@ import vn.edu.hcmute.group2.chatapp.ui.chat.ChatFragment;
 public final class GroupFragment extends Fragment {
     private FragmentGroupBinding binding;
     private GroupViewModel model;
+    private GroupContactAdapter contactAdapter;
+    private final List<String> renderedChipUids = new ArrayList<>();
     private boolean managing;
     private boolean navigationHandled;
     private boolean syncingTitle;
@@ -44,15 +47,22 @@ public final class GroupFragment extends Fragment {
         managing = id != null;
         navigationHandled = false;
         model.init(id);
+        binding.titleLayout.setHint(getString(managing ? R.string.group_name : R.string.group_name_optional));
         binding.titleInput.setText(model.title());
         AccountUi.watch(binding.titleInput, text -> {
             if (!syncingTitle) model.titleChanged(text);
-            binding.titleLayout.setError(text.isEmpty() || GroupInput.validTitle(text)
+            binding.titleLayout.setError(text.trim().isEmpty() || GroupInput.validTitle(text)
                     ? null : getString(R.string.group_title_error));
             updateButtons();
         });
-        binding.save.setText(managing ? R.string.common_save : R.string.group_create);
-        binding.save.setOnClickListener(v -> { if (managing) model.rename(); else model.create(); });
+        binding.searchInput.setText(model.query());
+        AccountUi.watch(binding.searchInput, text -> model.setQuery(text));
+        contactAdapter = new GroupContactAdapter((contact, checked) -> model.select(contact.getUid(), checked));
+        binding.contactsList.setLayoutManager(new LinearLayoutManager(requireContext()));
+        binding.contactsList.setAdapter(contactAdapter);
+        binding.save.setText(R.string.common_save);
+        binding.save.setOnClickListener(v -> model.rename());
+        binding.createButton.setOnClickListener(v -> model.create());
         binding.retry.setOnClickListener(v -> model.retry());
         binding.openCreated.setOnClickListener(v -> {
             if (model.creation != null && !model.creation.isComplete())
@@ -92,11 +102,23 @@ public final class GroupFragment extends Fragment {
                 && model.creation.isCreated() ? View.VISIBLE : View.GONE);
         binding.openCreated.setEnabled(!model.busy && !model.accessLost);
         renderCreationStatus();
+        boolean createPickerMode = !managing && model.creation == null;
+        binding.save.setVisibility(managing ? View.VISIBLE : View.GONE);
+        binding.searchLayout.setVisibility(createPickerMode ? View.VISIBLE : View.GONE);
+        binding.createBar.setVisibility(createPickerMode ? View.VISIBLE : View.GONE);
+        binding.contactsList.setVisibility(createPickerMode ? View.VISIBLE : View.GONE);
+        binding.manageScroll.setVisibility(createPickerMode ? View.GONE : View.VISIBLE);
         binding.members.removeAllViews();
         binding.ownerHint.setVisibility(managing && model.owner() ? View.VISIBLE : View.GONE);
         binding.addMember.setVisibility(managing && model.owner() ? View.VISIBLE : View.GONE);
         binding.leave.setVisibility(managing ? View.VISIBLE : View.GONE);
-        if (managing) renderMembers(); else renderContacts();
+        if (managing) {
+            binding.contactsEmpty.setVisibility(View.GONE);
+            binding.selectedChipsScroll.setVisibility(View.GONE);
+            renderMembers();
+        } else {
+            renderContacts();
+        }
         if (managing && binding.titleInput.getText() != null
                 && !binding.titleInput.getText().toString().equals(model.title())) {
             syncingTitle = true;
@@ -110,9 +132,10 @@ public final class GroupFragment extends Fragment {
         boolean ready = !model.busy && !model.accessLost && model.actor() != null;
         boolean editable = managing ? model.owner() : model.creation == null;
         binding.titleInput.setEnabled(ready && editable);
-        binding.save.setEnabled(ready && editable && GroupInput.validTitle(model.title())
-                && (managing ? model.titleEdited()
-                    : (!model.selected.isEmpty() && model.selected.size() < GroupInput.MAX_MEMBERS)));
+        binding.searchInput.setEnabled(ready && !managing && model.creation == null);
+        binding.save.setEnabled(ready && managing && model.owner()
+                && GroupInput.validTitle(model.title()) && model.titleEdited());
+        binding.createButton.setEnabled(model.canCreate());
         binding.addMember.setEnabled(ready && model.owner() && model.group != null
                 && model.group.getMemberIds().size() < GroupInput.MAX_MEMBERS);
         binding.leave.setEnabled(ready && model.group != null && !model.owner());
@@ -133,6 +156,8 @@ public final class GroupFragment extends Fragment {
     }
     private void renderContacts() {
         if (model.creation != null) {
+            binding.contactsEmpty.setVisibility(View.GONE);
+            binding.selectedChipsScroll.setVisibility(View.GONE);
             binding.memberCount.setText(getString(R.string.group_selection_count,
                     model.creation.getMembers().size(), GroupInput.MAX_MEMBERS));
             for (String uid : model.creation.getMembers()) {
@@ -142,20 +167,34 @@ public final class GroupFragment extends Fragment {
             }
             return;
         }
-        binding.memberCount.setText(getString(R.string.group_selection_count, model.selected.size() + 1,
-                GroupInput.MAX_MEMBERS));
-        if (model.contacts.isEmpty() && !model.loading) {
-            TextView empty = label(getString(R.string.group_contacts_empty));
-            binding.members.addView(empty);
+        binding.createMemberCount.setText(getString(R.string.group_selection_count,
+                model.selected.size() + 1, GroupInput.MAX_MEMBERS));
+        renderSelectedChips();
+        List<UserProfile> visible = model.filteredContacts();
+        boolean pickerEnabled = !model.busy && !model.accessLost && model.actor() != null;
+        contactAdapter.submit(visible, model.selected, pickerEnabled);
+        if (visible.isEmpty() && !model.loading) {
+            binding.contactsEmpty.setText(model.contacts.isEmpty()
+                    ? R.string.group_contacts_empty : R.string.group_search_no_results);
+            binding.contactsEmpty.setVisibility(View.VISIBLE);
+        } else {
+            binding.contactsEmpty.setVisibility(View.GONE);
         }
-        for (UserProfile contact : model.contacts) {
-            MaterialCheckBox check = new MaterialCheckBox(requireContext());
-            check.setText(contact.getDisplayName()); check.setMinHeight(touchTarget());
-            check.setChecked(model.selected.contains(contact.getUid()));
-            check.setEnabled(!model.busy && (check.isChecked()
-                    || model.selected.size() < GroupInput.MAX_MEMBERS - 1));
-            check.setOnCheckedChangeListener((button, checked) -> model.select(contact.getUid(), checked));
-            binding.members.addView(check);
+    }
+    private void renderSelectedChips() {
+        List<String> current = new ArrayList<>(model.selected);
+        binding.selectedChipsScroll.setVisibility(current.isEmpty() ? View.GONE : View.VISIBLE);
+        if (current.equals(renderedChipUids)) return;
+        renderedChipUids.clear();
+        renderedChipUids.addAll(current);
+        binding.selectedChips.removeAllViews();
+        for (String uid : current) {
+            Chip chip = new Chip(requireContext());
+            chip.setText(model.name(uid));
+            chip.setCloseIconVisible(true);
+            chip.setOnCloseIconClickListener(v -> model.select(uid, false));
+            chip.setOnClickListener(v -> model.select(uid, false));
+            binding.selectedChips.addView(chip);
         }
     }
     private void renderMembers() {
@@ -211,5 +250,10 @@ public final class GroupFragment extends Fragment {
         button.setText(title); button.setMinHeight(touchTarget()); button.setEnabled(!model.busy);
         return button;
     }
-    @Override public void onDestroyView() { binding = null; super.onDestroyView(); }
+    @Override public void onDestroyView() {
+        renderedChipUids.clear();
+        contactAdapter = null;
+        binding = null;
+        super.onDestroyView();
+    }
 }
