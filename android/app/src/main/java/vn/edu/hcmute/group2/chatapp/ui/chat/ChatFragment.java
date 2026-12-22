@@ -18,7 +18,6 @@ import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.snackbar.Snackbar;
 import java.util.List;
 import vn.edu.hcmute.group2.chatapp.R;
@@ -37,6 +36,7 @@ public final class ChatFragment extends Fragment {
     private final vn.edu.hcmute.group2.chatapp.ui.media.ChatMediaController media =
             new vn.edu.hcmute.group2.chatapp.ui.media.ChatMediaController(this);
     private FragmentChatBinding binding;
+    private ChatToolbar chatToolbar;
     private ChatViewModel model;
     private MessageAdapter adapter;
     private LinearLayoutManager layoutManager;
@@ -64,6 +64,7 @@ public final class ChatFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         binding = FragmentChatBinding.bind(view);
+        chatToolbar = new ChatToolbar(requireActivity().findViewById(R.id.toolbar));
         conversationId = requireArguments().getString(ARG_CONVERSATION_ID);
         NavController nav = NavHostFragment.findNavController(this);
         model = new ViewModelProvider(nav.getBackStackEntry(R.id.chat_detail)).get(ChatViewModel.class);
@@ -243,10 +244,7 @@ public final class ChatFragment extends Fragment {
 
     private void render(ChatViewModel.UiState state) {
         latestState = state;
-        MaterialToolbar toolbar = requireActivity().findViewById(R.id.toolbar);
-        if (toolbar != null) {
-            toolbar.setTitle(state.title);
-        }
+        chatToolbar.render(state);
         requireActivity().invalidateMenu();
 
         if (state.accessLost && !accessLostHandled) {
@@ -282,7 +280,7 @@ public final class ChatFragment extends Fragment {
                 state.currentUid,
                 state.isGroup,
                 state.messages,
-                state.senderNames,
+                state.senderProfiles,
                 highlightedMessageId);
 
         adapter.submitList(rows, () -> {
@@ -348,7 +346,7 @@ public final class ChatFragment extends Fragment {
                 latestState.currentUid,
                 latestState.isGroup,
                 latestState.messages,
-                latestState.senderNames,
+                latestState.senderProfiles,
                 highlightedMessageId);
         adapter.submitList(rows);
     }
@@ -395,6 +393,8 @@ public final class ChatFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        chatToolbar.clear();
+        chatToolbar = null;
         media.detach();
         if (clearHighlightTask != null) {
             handler.removeCallbacks(clearHighlightTask);
