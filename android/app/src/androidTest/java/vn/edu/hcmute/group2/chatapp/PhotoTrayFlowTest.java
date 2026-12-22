@@ -50,6 +50,7 @@ public final class PhotoTrayFlowTest {
         assertTrue(BuildConfig.DEBUG);
         boolean local = BuildConfig.USE_LOCAL_EMULATORS;
         if (local) {
+            Tv2EmulatorFlowTest.requireLocalNetwork();
             assertEquals("demo-chatapp-group2", app.auth().getApp().getOptions().getProjectId());
             runner.runOnMainSync(() -> app.auth().signOut());
         } else {

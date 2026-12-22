@@ -95,7 +95,7 @@ final class PhotoTray {
         ui.getRoot().setVisibility(View.VISIBLE);
         ui.getRoot().setTranslationY(22 * ui.getRoot().getResources().getDisplayMetrics().density);
         ui.getRoot().animate().translationY(0).setDuration(155).start();
-        chat.galleryButton.setBackgroundTintList(tint(R.color.chat_bubble_sent));
+        chat.galleryButton.setBackgroundTintList(tint(R.color.chat_tint));
         load();
     }
 
@@ -116,7 +116,7 @@ final class PhotoTray {
         boolean hd = model.hd();
         ui.quality.setText(hd ? R.string.tray_hd_on : R.string.tray_hd_off);
         ui.quality.setTooltipText(owner.getString(hd ? R.string.tray_original : R.string.tray_optimize));
-        ui.quality.setBackgroundTintList(tint(hd ? R.color.chat_bubble_sent : R.color.chat_bubble_received));
+        ui.quality.setBackgroundTintList(tint(hd ? R.color.chat_tint : R.color.chat_bubble_received));
         ui.quality.setTextColor(tint(hd ? R.color.chat_primary : R.color.chat_text_primary));
     }
 

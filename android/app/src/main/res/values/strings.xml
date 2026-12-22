@@ -174,4 +174,10 @@
     <string name="call_Local_video">Camera của bạn</string>
     <string name="call_Remote_video">Camera đối phương</string>
     <string name="call_incoming_unavailable">Tạm thời chưa nhận được thông báo cuộc gọi đến.</string>
+    <string name="chat_meta_sent">Đã gửi · %1$s</string>
+    <string name="chat_meta_seen">%1$s · %2$s</string>
+    <string name="chat_greet">Vẫy tay chào 👋</string>
+    <string name="chat_greeting">Xin chào 👋</string>
+    <string name="chat_start_hint">Bắt đầu cuộc trò chuyện</string>
+    <string name="profile_actions_heading">Tài khoản</string>
 </resources>

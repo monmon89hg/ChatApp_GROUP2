@@ -178,6 +178,8 @@ public final class SessionViewModel extends AndroidViewModel {
 
     public void signOut() {
         if (auth != null) {
+            vn.edu.hcmute.group2.chatapp.data.repository.Presence.publish(app, false);
+            vn.edu.hcmute.group2.chatapp.data.push.ChatPush.disable(app);
             auth.signOut();
             authChanged(auth);
         }

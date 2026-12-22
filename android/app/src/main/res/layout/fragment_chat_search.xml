@@ -17,7 +17,7 @@
         app:startIconDrawable="@drawable/ic_search">
 
         <com.google.android.material.textfield.TextInputEditText
-            android:hint="@string/chat_search_messages_hint"
+            android:textColorHint="@color/chat_text_tertiary" android:hint="@string/chat_search_messages_hint"
             android:id="@+id/search_input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -44,7 +44,7 @@
             android:textSize="12sp" />
 
         <TextView
-            android:id="@+id/result_count"
+            android:id="@+id/result_count" android:background="@drawable/bg_chat_quote" android:paddingHorizontal="9dp" android:paddingVertical="4dp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="@color/chat_text_secondary"

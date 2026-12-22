@@ -52,6 +52,7 @@ public final class GroupFragment extends Fragment {
             updateButtons();
         });
         AccountUi.action(binding.save, R.drawable.ic_account_check, managing ? R.string.common_save : R.string.group_create);
+        binding.save.setText(managing ? R.string.common_save : R.string.group_create);
         binding.save.setOnClickListener(v -> { if (managing) model.rename(); else model.create(); });
         binding.retry.setOnClickListener(v -> model.retry());
         binding.openCreated.setOnClickListener(v -> {

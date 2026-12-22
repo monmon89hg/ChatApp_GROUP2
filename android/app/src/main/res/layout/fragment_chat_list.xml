@@ -17,7 +17,7 @@
         app:startIconDrawable="@drawable/ic_search">
 
         <com.google.android.material.textfield.TextInputEditText
-            android:hint="@string/chat_search_hint"
+            android:textColorHint="@color/chat_text_tertiary" android:hint="@string/chat_search_hint"
             android:id="@+id/search_input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -33,7 +33,7 @@
         android:paddingHorizontal="@dimen/spacing_medium"
         android:paddingTop="4dp"
         android:paddingBottom="@dimen/spacing_small"
-        android:text="@string/chat_search_loaded_only"
+        android:visibility="gone" android:text="@string/chat_search_loaded_only"
         android:textColor="@color/chat_text_tertiary"
         android:textSize="12sp" />
 
@@ -61,7 +61,7 @@
         android:layout_weight="1">
 
         <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/conversation_list"
+            android:id="@+id/conversation_list" android:paddingTop="6dp"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
@@ -85,6 +85,10 @@
             android:padding="@dimen/spacing_large"
             android:visibility="gone">
 
+            <ImageView android:layout_width="72dp" android:layout_height="72dp"
+                android:importantForAccessibility="no" android:src="@drawable/ic_chat"
+                android:background="@drawable/bg_chat_avatar" android:padding="17dp"
+                app:tint="@color/chat_primary" android:layout_marginBottom="12dp" />
             <TextView
                 android:id="@+id/state_message"
                 android:layout_width="match_parent"

@@ -1,6 +1,6 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="56dp" android:height="56dp" android:viewportWidth="56" android:viewportHeight="56">
-    <path android:fillColor="@color/chat_bubble_sent"
+    <path android:fillColor="@color/chat_tint"
         android:pathData="M16,0H40Q56,0 56,16V40Q56,56 40,56H16Q0,56 0,40V16Q0,0 16,0Z" />
     <path android:fillColor="@color/chat_primary"
         android:pathData="M28,11C17,11 10,17 10,26C10,31 12,35 16,38L14,45L24,41Q26,41.5 28,41.5C39,41.5 46,35 46,26S39,11 28,11Z" />

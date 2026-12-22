@@ -347,6 +347,9 @@ public final class ChatViewModel extends AndroidViewModel {
         }
     }
 
+    @Nullable String replyTarget() { return savedState.get("chat_reply_to"); }
+    void replyTo(@Nullable String id) { savedState.set("chat_reply_to", id); }
+
     public boolean sendText(String rawText) {
         if (!ChatInput.isValidMessageText(rawText) || observedUid == null || conversationId == null) {
             return false;
@@ -361,7 +364,8 @@ public final class ChatViewModel extends AndroidViewModel {
             pendingDraftSave = null;
         }
         savedState.set(KEY_DRAFT, "");
-        outbox.enqueueText(observedUid, conversationId, rawText);
+        outbox.enqueueText(observedUid, conversationId, rawText, replyTarget());
+        replyTo(null);
         return true;
     }
 
@@ -387,6 +391,17 @@ public final class ChatViewModel extends AndroidViewModel {
 
     public LiveData<String> draft() {
         return savedState.getLiveData(KEY_DRAFT);
+    }
+
+    boolean member(String uid) {
+        return conversation != null && conversation.getMemberIds().contains(uid);
+    }
+
+    void refreshMessages(List<Message> updated) {
+        if (!updated.isEmpty() && updated.get(0).getConversationId().equals(conversationId) && !accessLost) {
+            serverMessages = MessageMerger.mergeServerMessages(serverMessages, updated);
+            publish();
+        }
     }
 
     public List<Message> loadedServerMessages() {

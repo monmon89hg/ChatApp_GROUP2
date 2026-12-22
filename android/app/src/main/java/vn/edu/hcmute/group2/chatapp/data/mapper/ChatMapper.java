@@ -18,6 +18,7 @@ import vn.edu.hcmute.group2.chatapp.domain.model.ConversationType;
 import vn.edu.hcmute.group2.chatapp.domain.model.ErrorCode;
 import vn.edu.hcmute.group2.chatapp.domain.model.Message;
 import vn.edu.hcmute.group2.chatapp.domain.model.MessagePreview;
+import vn.edu.hcmute.group2.chatapp.domain.model.MessageExtras;
 import vn.edu.hcmute.group2.chatapp.domain.model.MessageType;
 import vn.edu.hcmute.group2.chatapp.domain.model.PendingMessage;
 import vn.edu.hcmute.group2.chatapp.domain.model.SendState;
@@ -68,7 +69,9 @@ public final class ChatMapper {
         Attachment attachment = readAttachment(doc.get("attachment"));
         long createdAtMs = timestampMs(doc.getTimestamp("createdAt"));
         return new Message(
-                doc.getId(), conversationId, senderId, type, text, attachment, seqObj, createdAtMs);
+                doc.getId(), conversationId, senderId, type, text, attachment, seqObj, createdAtMs,
+                new MessageExtras(doc.getString("replyTo"), doc.get("reactions"),
+                        Boolean.TRUE.equals(doc.getBoolean("recalled"))));
     }
 
     public static Map<String, Object> writeAttachment(Attachment attachment) {
@@ -165,7 +168,7 @@ public final class ChatMapper {
                 state,
                 entity.localCreatedAtMs,
                 entity.attemptCount,
-                errorCode);
+                errorCode, new MessageExtras(entity.replyTo, null, false));
     }
 
     @Nullable

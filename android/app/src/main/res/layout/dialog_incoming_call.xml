@@ -6,12 +6,12 @@
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:gravity="center"
-    android:padding="24dp">
+    android:padding="24dp" android:background="@drawable/bg_profile_blush">
 
     <ImageView
         android:layout_width="72dp"
         android:layout_height="72dp"
-        android:src="@drawable/ic_call"
+        android:src="@drawable/ic_call" android:background="@drawable/bg_chat_avatar" android:padding="19dp" app:tint="@color/chat_primary"
         android:contentDescription="@string/call_incoming" />
 
     <TextView
@@ -21,7 +21,7 @@
         android:gravity="center"
         android:layout_marginTop="20dp"
         android:text="@string/call_unknown_user"
-        android:textSize="24sp"
+        android:textSize="23sp" android:textColor="@color/chat_text_primary"
         android:textStyle="bold" />
 
     <TextView
@@ -45,7 +45,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginEnd="8dp"
-            android:backgroundTint="#DC2626"
+            android:backgroundTint="@color/chat_bubble_sent"
             android:textColor="#FFFFFF"
             android:contentDescription="@string/call_decline"
             android:tooltipText="@string/call_decline"

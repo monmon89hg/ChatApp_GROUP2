@@ -28,6 +28,8 @@ import vn.edu.hcmute.group2.chatapp.domain.repository.CallRepository;
 public final class ChatApplication extends Application {
     private static final String DEMO_PROJECT = "demo-chatapp-group2";
     private FirebaseAuth auth;
+    private FirebaseFirestore firestore;
+    public FirebaseFirestore firestore() { return firestore; }
     private AccountRepository accounts;
     private FirestoreChatRepository chatRepository;
     private OutboxManager outbox;
@@ -57,7 +59,7 @@ public final class ChatApplication extends Application {
         if (BuildConfig.DEBUG && !BuildConfig.USE_LOCAL_EMULATORS) {
             auth.getFirebaseAuthSettings().setAppVerificationDisabledForTesting(true);
         }
-        FirebaseFirestore firestore = FirebaseFirestore.getInstance(app);
+        firestore = FirebaseFirestore.getInstance(app);
         if (BuildConfig.USE_LOCAL_EMULATORS) {
             auth.useEmulator("10.0.2.2", 19099);
             auth.getFirebaseAuthSettings().setAppVerificationDisabledForTesting(true);

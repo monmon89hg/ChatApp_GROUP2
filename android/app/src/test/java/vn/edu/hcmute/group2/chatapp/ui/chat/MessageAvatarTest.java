@@ -49,4 +49,22 @@ public class MessageAvatarTest {
         assertEquals(SenderDisplay.AVATAR, SenderDisplay.forMessage(false, false,
                 message("peer", midnight - 1000), message("peer", midnight)));
     }
+
+    @Test public void sentBubblesJoinOnlyConsecutiveMessagesUnderFiveMinutes() {
+        DisplayMessage first = message("me", NOON);
+        org.junit.Assert.assertTrue(MessageAdapter.grouped(first, message("me", NOON + 299999)));
+        org.junit.Assert.assertFalse(MessageAdapter.grouped(first, message("me", NOON + 300000)));
+        org.junit.Assert.assertFalse(MessageAdapter.grouped(first, message("peer", NOON + 100)));
+        org.junit.Assert.assertFalse(MessageAdapter.grouped(first, null));
+    }
+
+    @Test public void quotesAndRecallsStartFreshBubbles() {
+        DisplayMessage first = message("peer", NOON);
+        for (boolean recall : new boolean[]{false, true}) {
+            DisplayMessage next = DisplayMessage.fromServer(new Message("b", "chat", "peer",
+                    MessageType.TEXT, "text", null, 2, NOON + 4,
+                    new vn.edu.hcmute.group2.chatapp.domain.model.MessageExtras("a", null, recall)));
+            org.junit.Assert.assertFalse(MessageAdapter.grouped(first, next));
+        }
+    }
 }

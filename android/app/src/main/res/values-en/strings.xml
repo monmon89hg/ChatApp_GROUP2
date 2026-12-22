@@ -173,4 +173,10 @@
     <string name="call_Local_video">Your camera</string>
     <string name="call_Remote_video">Remote camera</string>
     <string name="call_incoming_unavailable">Incoming call alerts are temporarily unavailable.</string>
+    <string name="chat_meta_sent">Sent · %1$s</string>
+    <string name="chat_meta_seen">%1$s · %2$s</string>
+    <string name="chat_greet">Say hello 👋</string>
+    <string name="chat_greeting">Hello 👋</string>
+    <string name="chat_start_hint">Start your conversation</string>
+    <string name="profile_actions_heading">Account</string>
 </resources>

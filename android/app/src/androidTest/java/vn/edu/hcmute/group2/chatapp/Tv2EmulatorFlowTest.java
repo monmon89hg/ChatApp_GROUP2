@@ -60,7 +60,8 @@ public class Tv2EmulatorFlowTest {
     private static final String AUTH_CODES =
             "http://10.0.2.2:19099/emulator/v1/projects/demo-chatapp-group2/verificationCodes";
 
-    private static ChatApplication prepareLocalSession() {
+    // API 37 blocks the host emulator until the test APK has local-network access.
+    static ChatApplication requireLocalNetwork() {
         assumeTrue(BuildConfig.USE_LOCAL_EMULATORS);
         ChatApplication app = (ChatApplication) InstrumentationRegistry.getInstrumentation()
                 .getTargetContext().getApplicationContext();
@@ -68,6 +69,11 @@ public class Tv2EmulatorFlowTest {
             InstrumentationRegistry.getInstrumentation().getUiAutomation().grantRuntimePermission(
                     app.getPackageName(), Manifest.permission.ACCESS_LOCAL_NETWORK);
         }
+        return app;
+    }
+
+    static ChatApplication prepareLocalSession() {
+        ChatApplication app = requireLocalNetwork();
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> app.auth().signOut());
         return app;
     }

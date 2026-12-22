@@ -7,13 +7,13 @@
 
     <vn.edu.hcmute.group2.chatapp.ui.UserAvatarView
         android:id="@+id/sender_avatar"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
         android:background="@drawable/bg_chat_avatar"
         android:gravity="center"
         android:importantForAccessibility="no"
         android:textColor="@color/chat_primary"
-        android:textSize="14sp"
+        android:textSize="13sp"
         android:textStyle="bold"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="@id/bubble"
@@ -48,6 +48,15 @@
         app:layout_goneMarginStart="0dp"
         android:layout_marginEnd="42dp">
 
+        <TextView android:id="@+id/reply_quote"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginHorizontal="10dp" android:layout_marginVertical="3dp"
+            android:maxLines="2" android:ellipsize="end"
+            android:background="@drawable/bg_chat_quote"
+            android:paddingHorizontal="9dp" android:paddingVertical="4dp"
+            android:textColor="@color/chat_primary" android:textSize="14sp"
+            android:visibility="gone" />
+
         <FrameLayout
             android:id="@+id/media_container"
             android:layout_width="wrap_content"
@@ -57,21 +66,35 @@
         <TextView
             android:id="@+id/message_text"
             android:paddingHorizontal="14dp"
-            android:paddingTop="9dp"
+            android:paddingVertical="9dp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="@color/chat_text_primary"
-            android:textSize="16sp" />
+            android:textSize="15sp" />
 
-        <TextView
-            android:id="@+id/message_meta"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="start"
-            android:layout_marginTop="2dp"
-            android:layout_marginHorizontal="14dp"
-            android:layout_marginBottom="6dp"
-            android:textColor="@color/chat_text_tertiary"
-            android:textSize="11sp" />
+        <TextView android:id="@+id/reaction_summary"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginHorizontal="10dp" android:layout_marginVertical="3dp"
+            android:maxLines="2" android:ellipsize="end"
+            android:background="@drawable/bg_chat_quote"
+            android:paddingHorizontal="9dp" android:paddingVertical="4dp"
+            android:textColor="@color/chat_primary" android:textSize="14sp"
+            android:visibility="gone" />
+
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/message_meta"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:layout_marginStart="5dp"
+        android:gravity="center_vertical"
+        android:drawablePadding="4dp"
+        android:textColor="@color/chat_text_tertiary"
+        android:textSize="12sp"
+        android:visibility="gone"
+        app:layout_constrainedWidth="true"
+        app:layout_constraintStart_toStartOf="@id/bubble"
+        app:layout_constraintTop_toBottomOf="@id/bubble" />
 </androidx.constraintlayout.widget.ConstraintLayout>

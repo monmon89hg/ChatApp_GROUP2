@@ -38,7 +38,7 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/add" style="@style/Widget.ChatApp.Icon.Filled"
                 android:layout_marginHorizontal="6dp" android:contentDescription="@string/people_add_contact"
-                android:tooltipText="@string/people_add_contact" app:icon="@drawable/ic_account_add" android:visibility="gone" app:backgroundTint="@color/chat_bubble_sent" app:iconTint="@color/chat_primary" />
+                android:tooltipText="@string/people_add_contact" app:icon="@drawable/ic_account_add" android:visibility="gone" app:backgroundTint="@color/chat_tint" app:iconTint="@color/chat_primary" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

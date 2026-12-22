@@ -17,11 +17,15 @@
         android:id="@+id/action_search_messages"
         android:icon="@drawable/ic_search"
         android:title="@string/chat_menu_search"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="never" />
     <item
         android:id="@+id/action_conversation_info"
         android:icon="@drawable/ic_info"
         android:title="@string/chat_menu_info"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="never" />
 
+    <item android:id="@+id/action_media" android:title="@string/social_media" app:showAsAction="never" />
+    <item android:id="@+id/action_history" android:title="@string/social_history" app:showAsAction="never" />
+    <item android:id="@+id/action_wall" android:title="@string/social_wall" app:showAsAction="never" />
+    <item android:id="@+id/action_pin" android:title="@string/social_pin" app:showAsAction="never" />
 </menu>

@@ -748,3 +748,70 @@ test("không cho tạo hội thoại tự chat hoặc giả trạng thái ban đ
   await assertFails(setDoc(ref, { ...valid(), memberIds: ["alice", "nonexistent"] }));
   await assertSucceeds(setDoc(ref, valid()));
 });
+
+test("reactions, replies and recall respect membership, author and atomic preview", async () => {
+  const {updateDoc, writeBatch, deleteField, serverTimestamp} = require("firebase/firestore");
+  await seedDirect();
+  const alice = env.authenticatedContext("alice").firestore();
+  const bob = env.authenticatedContext("bob").firestore();
+  const outsider = env.authenticatedContext("mallory").firestore();
+  const msg = db => doc(db, "conversations", CHAT_ID, "messages", MSG_ID);
+  await assertSucceeds(sendBatch(alice));
+  await assertSucceeds(updateDoc(msg(bob), {"reactions.bob":"❤️"}));
+  await assertFails(updateDoc(msg(alice), {"reactions.bob":"😂"}));
+  await assertFails(updateDoc(msg(outsider), {"reactions.mallory":"😂"}));
+  await assertFails(updateDoc(msg(bob), {"reactions.bob":"spam"}));
+  await assertSucceeds(updateDoc(msg(bob), {"reactions.bob":deleteField()}));
+  const tombstone = {type:"TEXT", text:null, attachment:null, recalled:true,
+    reactions:deleteField(), replyTo:deleteField()};
+  await assertFails(updateDoc(msg(alice), tombstone));
+  const recall = db => {
+    const batch = writeBatch(db);
+    batch.update(msg(db), tombstone);
+    batch.update(doc(db,"conversations",CHAT_ID),{"lastMessage.text":null,"lastMessage.type":"TEXT"});
+    return batch.commit();
+  };
+  await assertFails(recall(bob));
+  await assertSucceeds(recall(alice));
+  await assertFails(updateDoc(msg(alice), {text:"restore"}));
+  await assertFails(updateDoc(msg(bob), {"reactions.bob":"👍"}));
+  const reply = replyTo => {
+    const id = MSG_ID.slice(0,-1)+"2";
+    const batch = writeBatch(bob);
+    const preview = {senderId:"bob", type:"TEXT", text:"ok", sequence:2, createdAt:serverTimestamp()};
+    batch.set(doc(bob,"conversations",CHAT_ID,"messages",id),{...preview, attachment:null,schemaVersion:1,replyTo});
+    batch.update(doc(bob,"conversations",CHAT_ID),{lastMessage:{...preview,messageId:id},
+      nextSequence:3,lastMessageAt:serverTimestamp(),updatedAt:serverTimestamp()});
+    return batch.commit();
+  };
+  await assertFails(reply(MSG_ID.slice(0,-1)+"1"));
+  await assertSucceeds(reply(MSG_ID));
+});
+
+test("read sequence cannot decrease, typing and presence use server time, push tokens are private",async()=>{
+  const {updateDoc,serverTimestamp,Timestamp,deleteDoc} = require("firebase/firestore");
+  await seedDirect();
+  const a=env.authenticatedContext("alice").firestore();
+  const b=env.authenticatedContext("bob").firestore();
+  const other=env.authenticatedContext("eve").firestore();
+  const signal=(db,uid)=>doc(db,"conversations",CHAT_ID,"signals",uid);
+  await assertSucceeds(sendBatch(a));
+  await assertSucceeds(setDoc(signal(b,"bob"),{typingAt:serverTimestamp()}));
+  await assertSucceeds(updateDoc(signal(b,"bob"),{readSequence:1}));
+  await assertSucceeds(updateDoc(signal(b,"bob"),{typingAt:null}));
+  await assertFails(updateDoc(signal(b,"bob"),{readSequence:0}));
+  await assertFails(updateDoc(signal(b,"bob"),{readSequence:2}));
+  await assertFails(updateDoc(signal(b,"bob"),{typingAt:Timestamp.now()}));
+  await assertFails(updateDoc(signal(a,"bob"),{typingAt:null}));
+  await assertFails(getDoc(signal(other,"bob")));
+  await assertFails(setDoc(signal(other,"eve"),{readSequence:1}));
+  const active={active:true,lastSeen:serverTimestamp()};
+  await assertSucceeds(setDoc(doc(a,"presence","alice"),active));
+  await assertFails(setDoc(doc(b,"presence","alice"),active));
+  const device=db=>doc(db,"users","alice","pushDevices",MSG_ID);
+  const token={token:"f".repeat(48),updatedAt:serverTimestamp()};
+  await assertSucceeds(setDoc(device(a),token));
+  await assertFails(getDoc(device(b)));
+  await assertFails(setDoc(device(b),token));
+  await assertSucceeds(deleteDoc(device(a)));
+});

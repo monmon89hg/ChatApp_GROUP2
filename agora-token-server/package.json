@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test token-handler.test.js"
+    "test": "node --test token-handler.test.js chat-push.test.js"
   },
   "keywords": [],
   "author": "",

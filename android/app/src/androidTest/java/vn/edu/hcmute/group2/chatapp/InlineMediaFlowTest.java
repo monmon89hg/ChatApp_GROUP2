@@ -4,7 +4,6 @@ import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.matcher.ViewMatchers.*;
 import static org.hamcrest.Matchers.allOf;
 import static org.junit.Assert.*;
-import static org.junit.Assume.assumeTrue;
 import static vn.edu.hcmute.group2.chatapp.Tv2EmulatorFlowTest.*;
 
 import android.app.Instrumentation;
@@ -15,6 +14,7 @@ import android.widget.ImageView;
 import android.widget.SeekBar;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.Navigation;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.google.android.gms.tasks.Tasks;
@@ -26,6 +26,7 @@ import java.util.function.Predicate;
 import org.junit.Test;
 import vn.edu.hcmute.group2.chatapp.data.media.Tv4SyntheticMediaFixtures;
 import vn.edu.hcmute.group2.chatapp.domain.model.MessageType;
+import vn.edu.hcmute.group2.chatapp.ui.chat.MessageAdapter;
 import vn.edu.hcmute.group2.chatapp.ui.media.ChatMediaViewModel;
 
 /** Real Room queue and codecs, no remote storage, real camera or microphone required. */
@@ -41,10 +42,24 @@ public class InlineMediaFlowTest {
         fail(label);
     }
 
+    // Each text row also contains a hidden media slot. Always check the new pending message.
+    private static int position(MainActivity activity, String id) {
+        RecyclerView list = activity.findViewById(R.id.message_list);
+        if (list == null || !(list.getAdapter() instanceof MessageAdapter)) return RecyclerView.NO_POSITION;
+        return ((MessageAdapter) list.getAdapter()).findPositionByMessageId(id);
+    }
+
+    private static View mediaSlot(MainActivity activity, String id) {
+        int pos = position(activity, id);
+        if (pos == RecyclerView.NO_POSITION) return null;
+        RecyclerView list = activity.findViewById(R.id.message_list);
+        RecyclerView.ViewHolder row = list.findViewHolderForAdapterPosition(pos);
+        return row == null ? null : row.itemView.findViewById(R.id.media_container);
+    }
+
     @Test public void renderPendingMediaPlayAndCancel() throws Exception {
-        assumeTrue(BuildConfig.USE_LOCAL_EMULATORS);
         Instrumentation runner = InstrumentationRegistry.getInstrumentation();
-        ChatApplication app = (ChatApplication) runner.getTargetContext().getApplicationContext();
+        ChatApplication app = requireLocalNetwork();
         assertNull(app.mediaStorage());
         File samples = new File(app.getCacheDir(), "inline-examples");
         Tv4SyntheticMediaFixtures.ensure(samples);
@@ -87,10 +102,11 @@ public class InlineMediaFlowTest {
                 });
                 awaitVisible(allOf(withId(R.id.media_send_button), isEnabled()));
                 File pending = new File(draft.get().state().getValue().path);
+                String messageId = pending.getParentFile().getName();
                 try {
                     onView(withId(R.id.media_send_button)).perform(activate());
                     await(screen, "Missing " + type, activity -> {
-                        View slot = activity.findViewById(R.id.media_container);
+                        View slot = mediaSlot(activity, messageId);
                         if (slot == null || !slot.isShown() || slot.findViewById(R.id.inline_progress).isShown()) return false;
                         ImageView poster = slot.findViewById(R.id.poster);
                         SeekBar seek = slot.findViewById(R.id.seek);
@@ -99,23 +115,26 @@ public class InlineMediaFlowTest {
                     });
                     screenshot("inline-" + type);
                     if (type != MessageType.IMAGE) {
-                        screen.onActivity(activity -> activity.findViewById(R.id.play).performClick());
-                        await(screen, "Playback did not advance for " + type, activity ->
-                                ((SeekBar) activity.findViewById(R.id.seek)).getProgress() > 0);
-                        screen.onActivity(activity -> activity.findViewById(R.id.play).performClick());
+                        screen.onActivity(activity -> mediaSlot(activity, messageId).findViewById(R.id.play).performClick());
+                        await(screen, "Playback did not advance for " + type, activity -> {
+                            View slot = mediaSlot(activity, messageId);
+                            return slot != null && ((SeekBar) slot.findViewById(R.id.seek)).getProgress() > 0;
+                        });
+                        screen.onActivity(activity -> mediaSlot(activity, messageId).findViewById(R.id.play).performClick());
                     } else {
                         screen.recreate();
                         await(screen, "Image lost on recreation", activity -> {
-                            ImageView image = activity.findViewById(R.id.poster);
+                            View slot = mediaSlot(activity, messageId);
+                            ImageView image = slot == null ? null : slot.findViewById(R.id.poster);
                             return image != null && image.getDrawable() != null;
                         });
                     }
                     assertTrue(pending.isFile());
                 } finally {
-                    app.outbox().cancel(uid, room, pending.getParentFile().getName());
+                    app.outbox().cancel(uid, room, messageId);
                 }
                 await(screen, "Cancelled row retained", activity ->
-                        !pending.exists() && activity.findViewById(R.id.media_container) == null);
+                        !pending.exists() && position(activity, messageId) == RecyclerView.NO_POSITION);
             }
         } finally {
             runner.runOnMainSync(() -> app.auth().signOut());
