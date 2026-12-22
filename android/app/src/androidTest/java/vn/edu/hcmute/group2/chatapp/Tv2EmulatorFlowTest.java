@@ -4,9 +4,12 @@ import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.Espresso.pressBack;
 import static androidx.test.espresso.action.ViewActions.replaceText;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.matcher.ViewMatchers.hasDescendant;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.isEnabled;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
+import static androidx.test.espresso.matcher.ViewMatchers.withParent;
+import static androidx.test.espresso.matcher.ViewMatchers.withSubstring;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.not;
@@ -24,6 +27,10 @@ import android.graphics.Bitmap;
 import android.os.Build;
 import android.os.SystemClock;
 import android.view.View;
+import androidx.appcompat.widget.Toolbar;
+import androidx.lifecycle.Lifecycle;
+import androidx.navigation.NavController;
+import androidx.navigation.Navigation;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.espresso.UiController;
@@ -40,6 +47,7 @@ import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import org.hamcrest.Matcher;
 import org.json.JSONArray;
@@ -52,8 +60,7 @@ public class Tv2EmulatorFlowTest {
     private static final String AUTH_CODES =
             "http://10.0.2.2:19099/emulator/v1/projects/demo-chatapp-group2/verificationCodes";
 
-    @Test
-    public void otpProfileContactsAndLogoutUseTheFirebaseEmulators() throws Exception {
+    private static ChatApplication prepareLocalSession() {
         assumeTrue(BuildConfig.USE_LOCAL_EMULATORS);
         ChatApplication app = (ChatApplication) InstrumentationRegistry.getInstrumentation()
                 .getTargetContext().getApplicationContext();
@@ -62,6 +69,83 @@ public class Tv2EmulatorFlowTest {
                     app.getPackageName(), Manifest.permission.ACCESS_LOCAL_NETWORK);
         }
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> app.auth().signOut());
+        return app;
+    }
+
+    @Test
+    public void chatAndSearchRestoreAcrossRotationAndClearOnSignOut() throws Exception {
+        ChatApplication app = prepareLocalSession();
+        String tag = UUID.randomUUID().toString().substring(0, 8);
+        String message = "Hẹn gặp ở Đà Nẵng " + tag;
+        String query = "da nang " + tag;
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            signIn(scenario, app, "+16505550191", false);
+            String peer = app.auth().getCurrentUser().getUid();
+            signOut(app);
+            signIn(scenario, app, "+16505550192", false);
+            String room = Tasks.await(app.chats().openDirect(peer), 15, TimeUnit.SECONDS);
+            Tasks.await(app.chats().sendText(room, UUID.randomUUID().toString(), message),
+                    15, TimeUnit.SECONDS);
+            Matcher<View> preview = allOf(withId(R.id.preview), withSubstring(message));
+            awaitVisible(preview);
+            // Activate the clickable row itself, not the non-clickable preview TextView.
+            onView(allOf(withParent(withId(R.id.conversation_list)), hasDescendant(preview)))
+                    .perform(activate());
+            awaitVisible(withId(R.id.message_input));
+            String draft = "Nháp " + tag;
+            onView(withId(R.id.message_input)).perform(replaceText(draft));
+            int[] orientations = {Configuration.ORIENTATION_LANDSCAPE, Configuration.ORIENTATION_PORTRAIT};
+            for (int orientation : orientations) {
+                rotate(scenario, app, orientation);
+                awaitVisible(allOf(withId(R.id.message_input), withText(draft)));
+                assertOpenRoom(scenario, room);
+            }
+
+            scenario.onActivity(activity -> {
+                Toolbar toolbar = activity.findViewById(R.id.toolbar);
+                assertTrue(toolbar.getMenu().performIdentifierAction(R.id.action_search_messages, 0));
+            });
+            awaitVisible(withId(R.id.search_input));
+            onView(withId(R.id.search_input)).perform(replaceText(query));
+            Matcher<View> result = allOf(withId(R.id.snippet), withText(message));
+            awaitVisible(result);
+            for (int orientation : orientations) {
+                rotate(scenario, app, orientation);
+                awaitVisible(allOf(withId(R.id.search_input), withText(query)));
+                awaitVisible(result);
+            }
+            pressBack();
+            awaitVisible(allOf(withId(R.id.message_input), withText(draft)));
+            assertOpenRoom(scenario, room);
+            onView(withId(R.id.message_input)).perform(replaceText(""));
+            scenario.recreate();
+            awaitVisible(allOf(withId(R.id.message_input), withText("")));
+
+            // Simulate the session ending while Android has saved the chat screen.
+            scenario.moveToState(Lifecycle.State.CREATED);
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> app.auth().signOut());
+            scenario.recreate();
+            scenario.moveToState(Lifecycle.State.RESUMED);
+            awaitVisible(withId(R.id.request_code));
+            scenario.onActivity(activity -> {
+                NavController nav = Navigation.findNavController(activity.findViewById(R.id.request_code));
+                assertEquals(R.id.auth_login, nav.getCurrentDestination().getId());
+                assertTrue(nav.getPreviousBackStackEntry() == null);
+            });
+        }
+    }
+
+    private static void assertOpenRoom(ActivityScenario<MainActivity> scenario, String room) {
+        scenario.onActivity(activity -> {
+            NavController nav = Navigation.findNavController(activity.findViewById(R.id.message_input));
+            assertEquals(R.id.chat_detail, nav.getCurrentDestination().getId());
+            assertEquals(room, nav.getCurrentBackStackEntry().getArguments().getString("conversationId"));
+        });
+    }
+
+    @Test
+    public void otpProfileContactsAndLogoutUseTheFirebaseEmulators() throws Exception {
+        ChatApplication app = prepareLocalSession();
         final String firstPhone = "+16505550181";
         final String secondPhone = "+16505550182";
         String firstName = "Minh Anh";

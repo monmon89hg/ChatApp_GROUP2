@@ -48,6 +48,12 @@ Khởi động Firebase Emulator theo [README của dự án](../../../README.md
 
 Các bài thử giao diện dùng số giả riêng trên môi trường cục bộ. `AvatarProfileTest.localRetryAndOtherViewer` kiểm tra chọn ảnh, tạo lại màn hình, thử lại sau lỗi và đổi người xem trên API 29 trở lên. Chỉ khi truyền thêm `-Pandroid.testInstrumentationRunnerArguments.tv2Screens=true` mới ghi ảnh PNG vào thư mục nội bộ của ChatApp Local. Kiểm tra ảnh trước khi đưa vào báo cáo.
 
+### Xoay màn hình và đổi phiên
+
+`Tv2EmulatorFlowTest.chatAndSearchRestoreAcrossRotationAndClearOnSignOut` mở phòng từ danh sách, nhập nháp, xoay ngang và dọc rồi tìm một tin nhắn bằng từ khóa không dấu. Bài thử kiểm tra đúng phòng, nháp, truy vấn, kết quả và thao tác xóa nháp trước khi tạo lại màn hình.
+
+Khi Android tạo lại Activity, ứng dụng chỉ khôi phục màn hình đã lưu nếu đồ thị điều hướng và UID còn khớp với Firebase Auth. Thử đưa app về nền, kết thúc phiên, mở lại và nhấn Back. Không được thấy phòng chat hay nội dung của tài khoản cũ. Sau khi đăng nhập bằng tài khoản khác, kiểm tra lại danh bạ, hồ sơ và tab đang chọn.
+
 ### Kiểm tra với Firebase và Supabase dev
 
 Để demo thủ công, đăng nhập hai tài khoản thử nghiệm trên hai máy. Máy A đổi ảnh trong **Cá nhân**. Mở lại ứng dụng trên A, sau đó dùng máy B tìm số A trong **Danh bạ**, mở chi tiết, kiểm tra ảnh và đối chiếu với máy A. Chỉ dùng ảnh mẫu được phép chia sẻ.

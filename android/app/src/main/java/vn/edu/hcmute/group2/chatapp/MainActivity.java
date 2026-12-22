@@ -22,6 +22,9 @@ import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.NavigationUI;
 
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+
 import java.util.List;
 import java.util.Objects;
 
@@ -45,6 +48,7 @@ public class MainActivity extends AppCompatActivity {
     private NavController navigation;
     private int graph;
     private String graphUid;
+    private boolean discardPreviousSession;
 
     // TV5 - Call management
     private CallViewModel callModel;
@@ -70,7 +74,12 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-
+        // The fragment manager consumes the previous back stack inside super.onCreate.
+        // A later setGraph() alone cannot prevent old fragments from being instantiated.
+        discardPreviousSession = savedInstanceState != null && !canRestoreSession(savedInstanceState);
+        if (discardPreviousSession) {
+            savedInstanceState = null;
+        }
         super.onCreate(savedInstanceState);
 
         WindowCompat.enableEdgeToEdge(getWindow());
@@ -163,6 +172,24 @@ public class MainActivity extends AppCompatActivity {
         }
 
         observeSession();
+    }
+
+    private boolean canRestoreSession(Bundle state) {
+        int savedGraph = state.getInt(STATE_GRAPH);
+        FirebaseAuth auth = ((ChatApplication) getApplication()).auth();
+        if (auth == null) return false;
+        FirebaseUser current = auth.getCurrentUser();
+        if (current == null) {
+            return savedGraph == R.navigation.auth_graph && state.getString(STATE_GRAPH_UID) == null;
+        }
+        return savedGraph == R.navigation.main_graph
+                && current.getUid().equals(state.getString(STATE_GRAPH_UID));
+    }
+
+    @Override
+    protected void onRestoreInstanceState(Bundle state) {
+        // Android also supplies the original window hierarchy after onStart.
+        super.onRestoreInstanceState(discardPreviousSession ? new Bundle() : state);
     }
 
     @Override
