@@ -15,5 +15,8 @@
       ]
     }
   ],
-  "fieldOverrides": []
+  "fieldOverrides": [
+    { "collectionGroup": "mediaPreviews", "fieldPath": "preview", "indexes": [] },
+    { "collectionGroup": "videoPosters", "fieldPath": "jpeg", "indexes": [] }
+  ]
 }

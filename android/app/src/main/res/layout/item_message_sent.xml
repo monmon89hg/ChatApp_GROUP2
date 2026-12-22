@@ -21,6 +21,12 @@
         app:layout_constraintWidth_max="wrap"
         app:layout_constraintWidth_percent="0.8">
 
+        <vn.edu.hcmute.group2.chatapp.ui.media.MediaTile
+            android:id="@+id/media_tile"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/message_text"
             android:layout_width="wrap_content"

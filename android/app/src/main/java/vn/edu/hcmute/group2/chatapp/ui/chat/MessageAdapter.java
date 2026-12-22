@@ -1,6 +1,10 @@
 package vn.edu.hcmute.group2.chatapp.ui.chat;
 
 import android.content.Context;
+import vn.edu.hcmute.group2.chatapp.ui.media.MediaTile;
+import vn.edu.hcmute.group2.chatapp.domain.model.ErrorCode;
+import vn.edu.hcmute.group2.chatapp.domain.model.AppException;
+import vn.edu.hcmute.group2.chatapp.ui.AccountUi;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -30,6 +34,7 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
     public interface Listener {
         void onRetry(String messageId);
         void onCancel(String messageId);
+        default void onPreview(MessageMerger.DisplayMessage msg, MediaTile tile) {}
         default void onOpenMedia(MessageMerger.DisplayMessage message) {}
     }
 
@@ -168,6 +173,17 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
         }
     }
 
+    private static void bindBody(android.widget.TextView body, MediaTile tile,
+                                 MessageMerger.DisplayMessage msg, Listener listener) {
+        String label = renderBody(body.getContext(), msg);
+        boolean ready = msg.getType() != MessageType.TEXT && msg.getAttachment() != null
+                && msg.getSendState() == SendState.SENT;
+        body.setVisibility(ready ? View.GONE : View.VISIBLE);
+        body.setText(ready ? null : label);
+        tile.bind(ready ? msg : null, label);
+        if (ready && msg.getType() != MessageType.FILE) listener.onPreview(msg, tile);
+    }
+
     private static String renderBody(Context context, MessageMerger.DisplayMessage msg) {
         if (msg.getType() == MessageType.TEXT && msg.getText() != null) {
             return msg.getText();
@@ -200,7 +216,7 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
             Context context = binding.getRoot().getContext();
             binding.bubble.setBackgroundResource(
                     highlighted ? R.drawable.bg_bubble_highlight : R.drawable.bg_bubble_sent);
-            binding.messageText.setText(renderBody(context, msg));
+            bindBody(binding.messageText, binding.mediaTile, msg, listener);
 
             binding.bubble.setOnClickListener(msg.getType() != MessageType.TEXT && msg.getAttachment() != null
                     && msg.getSendState() == SendState.SENT ? v -> listener.onOpenMedia(msg) : null);
@@ -216,11 +232,23 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
                 binding.retryRow.setVisibility(View.VISIBLE);
                 binding.retryAction.setVisibility(View.GONE);
             } else if (state == SendState.QUEUED) {
-                binding.messageMeta.setText(R.string.chat_state_queued);
+                binding.messageMeta.setText(msg.getLastErrorCode() == ErrorCode.NETWORK
+                        ? R.string.tv4_wait_network : R.string.chat_state_queued);
                 binding.messageMeta.setTextColor(ContextCompat.getColor(context, R.color.chat_text_secondary));
                 binding.retryRow.setVisibility(View.VISIBLE);
             } else {
-                binding.messageMeta.setText(R.string.chat_send_failed);
+                ErrorCode reason = msg.getLastErrorCode();
+                int label = R.string.chat_send_failed;
+                if (reason != null && reason != ErrorCode.UNKNOWN) {
+                    label = AccountUi.errorText(new AppException(reason));
+                    if (reason == ErrorCode.MEDIA_MISSING) label = R.string.tv4_missing;
+                    if (reason == ErrorCode.MEDIA_UNAVAILABLE) label = R.string.media_unavailable;
+                    if (reason == ErrorCode.VALIDATION && msg.getType() != MessageType.TEXT)
+                        label = R.string.tv4_invalid;
+                    if (reason == ErrorCode.MEDIA_MISSING || reason == ErrorCode.MEDIA_UNAVAILABLE)
+                        binding.retryAction.setVisibility(View.GONE);
+                }
+                binding.messageMeta.setText(label);
                 binding.messageMeta.setTextColor(ContextCompat.getColor(context, R.color.chat_error));
                 binding.retryRow.setVisibility(View.VISIBLE);
             }
@@ -250,7 +278,7 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
             }
             binding.bubble.setBackgroundResource(
                     highlighted ? R.drawable.bg_bubble_highlight : R.drawable.bg_bubble_received);
-            binding.messageText.setText(renderBody(context, msg));
+            bindBody(binding.messageText, binding.mediaTile, msg, listener);
             binding.messageMeta.setText(ChatTimeFormat.formatMessageTime(context, msg.getTimestampMs()));
             binding.bubble.setOnClickListener(msg.getType() != MessageType.TEXT && msg.getAttachment() != null
                     ? v -> listener.onOpenMedia(msg) : null);
@@ -278,6 +306,7 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
                     && Objects.equals(oldItem.message.getType(), newItem.message.getType())
                     && vn.edu.hcmute.group2.chatapp.domain.MediaInput.attachmentsEqual(
                             oldItem.message.getAttachment(), newItem.message.getAttachment())
+                    && Objects.equals(oldItem.message.getLastErrorCode(), newItem.message.getLastErrorCode())
                     && Objects.equals(oldItem.message.getSendState(), newItem.message.getSendState())
                     && oldItem.message.getTimestampMs() == newItem.message.getTimestampMs()
                     && oldItem.message.getSequence() == newItem.message.getSequence();

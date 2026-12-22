@@ -1,0 +1,9 @@
+<resources>
+    <string name="pdf_previous">Previous</string>
+    <string name="pdf_next">Next</string>
+    <string name="pdf_page">Page %1$d / %2$d</string>
+    <string name="viewer_voice">Voice message</string>
+    <string name="viewer_position">Playback position</string>
+    <string name="viewer_photo">Photo</string>
+    <string name="viewer_video">Video</string>
+</resources>

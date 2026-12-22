@@ -54,8 +54,7 @@ public final class ChatMediaController {
         this.owner=owner;
         picker=owner.registerForActivityResult(new ActivityResultContracts.OpenDocument(),uri->{
             if(uri==null||model==null)return;
-            try{owner.requireContext().getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}
-            catch(SecurityException ignored){ }
+            // The picker grant lasts through the immediate copy. Room stores only the private copy.
             model.prepare(uri,model.pickerType());
         });
         microphone=owner.registerForActivityResult(new ActivityResultContracts.RequestPermission(),granted->{
@@ -104,20 +103,37 @@ public final class ChatMediaController {
             recorder.setOutputFile(recorded.getAbsolutePath());recorder.setMaxDuration((int)MediaInput.AUDIO_MAX_DURATION_MS);
             recorder.setMaxFileSize(MediaInput.AUDIO_LIMIT_BYTES);
             recorder.setOnInfoListener((mp,what,extra)->{if(what==MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED||what==MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED)finishRecording(false);});
-            recorder.setOnErrorListener((mp,what,extra)->finishRecording(true));recorder.prepare();recorder.start();recording=true;
+            recorder.setOnErrorListener((mp, what, extra) -> {
+                if (mp == recorder) finishRecording(true, true);
+            });
+            recorder.prepare();recorder.start();recording=true;
             renderRecordButton(true);binding.mediaPreview.setVisibility(View.VISIBLE);
             binding.mediaPreviewText.setText(R.string.media_recording);binding.mediaSendButton.setEnabled(false);
             binding.mediaCancelButton.setEnabled(true);binding.attachButton.setEnabled(false);
             handler.postDelayed(recordingLimit,MediaInput.AUDIO_MAX_DURATION_MS);
-        }catch(Exception e){releaseRecorder();recording=false;notice(R.string.media_record_error);render(model.state().getValue());}
+        } catch (Exception e) {
+            releaseRecorder();
+            if (recorded != null) recorded.delete();
+            recorded = null;
+            recording = false;
+            notice(R.string.media_record_error);
+            render(model.state().getValue());
+        }
     }
-    private void finishRecording(boolean cancel){
+    private void finishRecording(boolean cancel) { finishRecording(cancel, false); }
+
+    private void finishRecording(boolean cancel, boolean failed) {
         if(!recording)return;recording=false;handler.removeCallbacks(recordingLimit);
         File source=recorded;boolean valid=!cancel&&recordUid!=null&&owner.isAdded()&&recordUid.equals(uid());
         try{if(recorder!=null)recorder.stop();}catch(RuntimeException e){valid=false;}finally{releaseRecorder();recorded=null;}
         if(binding!=null){renderRecordButton(false);binding.attachButton.setEnabled(true);}
-        if(valid&&source!=null&&source.length()>0&&model!=null)model.prepare(Uri.fromFile(source),MessageType.AUDIO);
-        else {if(model!=null)model.clear();if(binding!=null)notice(R.string.media_record_cancelled);}
+        if(valid&&source!=null&&source.length()>0&&model!=null)model.prepareRecording(source);
+        else {
+            if (source != null) source.delete();
+            if (model != null) model.clear();
+            if (binding != null) notice(failed || !cancel
+                    ? R.string.media_record_error : R.string.media_record_cancelled);
+        }
     }
     private void renderRecordButton(boolean active){
         if(binding!=null)RecordingButtonUi.render(binding.recordButton,active);
@@ -133,7 +149,8 @@ public final class ChatMediaController {
         binding.mediaSendButton.setEnabled(state.stage==ChatMediaViewModel.Stage.READY);
         binding.mediaCancelButton.setEnabled(state.stage!=ChatMediaViewModel.Stage.QUEUING);
         clearPreview();
-        if(state.stage==ChatMediaViewModel.Stage.PREPARING)binding.mediaPreviewText.setText(R.string.media_preparing);
+        if (state.stage == ChatMediaViewModel.Stage.ERROR) binding.mediaPreviewText.setText(state.error);
+        else if(state.stage==ChatMediaViewModel.Stage.PREPARING)binding.mediaPreviewText.setText(R.string.media_preparing);
         else if(state.stage==ChatMediaViewModel.Stage.QUEUING)binding.mediaPreviewText.setText(R.string.media_queueing);
         else if(state.path!=null){File file=new File(state.path);binding.mediaPreviewText.setText(owner.getString(R.string.media_preview,
                 file.getName(),String.format(Locale.getDefault(),"%.1f",file.length()/1024.0)));
@@ -147,20 +164,71 @@ public final class ChatMediaController {
                         binding.mediaThumbnail.setVisibility(View.VISIBLE);}
                 });
             }
-        }else if(state.stage==ChatMediaViewModel.Stage.ERROR)binding.mediaPreviewText.setText(state.error);
+        }
         if(state.error!=0)notice(state.error);
         if(state.stage==ChatMediaViewModel.Stage.QUEUED){notice(R.string.media_queued);model.clear();}
     }
+    private final android.util.LruCache<String, MediaPreview> previews =
+            new android.util.LruCache<String, MediaPreview>(8 * 1024 * 1024) {
+                @Override protected int sizeOf(String key, MediaPreview p) {
+                    return p.frame == null ? 512 : p.frame.getAllocationByteCount();
+                }
+            };
+    private final java.util.Map<String, com.google.android.gms.tasks.Task<MediaPreview>> loading =
+            new java.util.HashMap<>();
+
+    private com.google.android.gms.tasks.Task<File> download(ChatApplication app, MediaStorage storage,
+            String actor, MessageMerger.DisplayMessage message) {
+        return storage.download(message.getConversationId(),message.getId()).continueWithTask(done->{
+            if(!done.isSuccessful())throw done.getException();
+            if (binding == null || !actor.equals(uid()))
+                throw new java.util.concurrent.CancellationException();
+            return MediaDownload.fetch(app,done.getResult(),actor,message.getConversationId(),message.getId(),
+                    message.getSenderId(),message.getType(),message.getAttachment());
+        });
+    }
+
+    public void preview(MessageMerger.DisplayMessage msg, MediaTile tile) {
+        // Avoid starting remote downloads for prefetched rows and rapid scrolls.
+        int token = generation;
+        tile.whenAttached(() -> handler.postDelayed(() -> {
+            if (generation == token && tile.displays(msg)) loadPreview(msg, tile);
+        }, 180));
+    }
+
+    private void loadPreview(MessageMerger.DisplayMessage msg, MediaTile tile) {
+        if (binding == null) return;
+        String actor = uid();
+        ChatApplication app = (ChatApplication) owner.requireActivity().getApplication();
+        if (actor == null || app.chatRepository() == null) { tile.show(msg, null); return; }
+        String key = actor + "/" + msg.getAttachment().getObjectPath();
+        MediaPreview cached = previews.get(key);
+        if (cached != null) { tile.show(msg, cached); return; }
+        int token = generation;
+        com.google.android.gms.tasks.Task<MediaPreview> work = loading.get(key);
+        if (work == null) {
+            // Full attachments are requested only on explicit open, including legacy messages.
+            work = app.chatRepository().mediaPreview(actor, msg.getConversationId(), msg.getId(), msg.getType())
+                    .onSuccessTask(IMAGE_IO, bytes -> Tasks.forResult(MediaPreview.decode(bytes, msg.getType())));
+            loading.put(key, work);
+            work.addOnCompleteListener(done -> {
+                if (token != generation) return;
+                loading.remove(key);
+                if (done.isSuccessful() && actor.equals(uid())) previews.put(key, done.getResult());
+            });
+        }
+        work.addOnCompleteListener(done -> {
+            if (binding != null && token == generation && actor.equals(uid()))
+                tile.show(msg, done.isSuccessful() ? done.getResult() : null);
+        });
+    }
+
     public void open(MessageMerger.DisplayMessage message){
         if(binding==null||opening||message.getType()==MessageType.TEXT||message.getAttachment()==null||message.getSendState()!=SendState.SENT)return;
         ChatApplication app=(ChatApplication)owner.requireActivity().getApplication();MediaStorage storage=app.mediaStorage();
         final String actor=uid();if(storage==null||actor==null){notice(R.string.media_unavailable);return;}
         int token=generation;opening=true;notice(R.string.media_loading);
-        storage.download(message.getConversationId(),message.getId()).continueWithTask(done->{
-            if(!done.isSuccessful())throw done.getException();
-            return MediaDownload.fetch(app,done.getResult(),actor,message.getConversationId(),message.getId(),
-                    message.getSenderId(),message.getType(),message.getAttachment());
-        }).addOnCompleteListener(done->{
+        download(app, storage, actor, message).addOnCompleteListener(done->{
             opening=false;if(binding==null||token!=generation||!actor.equals(uid()))return;
             if(!done.isSuccessful()){notice(AccountUi.errorText(done.getException()));return;}
             try{Uri uri=FileProvider.getUriForFile(owner.requireContext(),owner.requireContext().getPackageName()+".media-files",done.getResult());
@@ -173,5 +241,14 @@ public final class ChatMediaController {
     }
     private void notice(int resource){if(binding!=null&&resource!=0)Snackbar.make(binding.getRoot(),resource,Snackbar.LENGTH_LONG).show();}
     public void stop(){finishRecording(true);handler.removeCallbacks(recordingLimit);}
-    public void detach(){stop();generation++;clearPreview();binding=null;opening=false;}
+    public void detach() {
+        stop();
+        generation++;
+        handler.removeCallbacksAndMessages(null);
+        loading.clear();
+        previews.evictAll();
+        clearPreview();
+        binding = null;
+        opening = false;
+    }
 }

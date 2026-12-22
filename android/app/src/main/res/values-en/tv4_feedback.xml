@@ -1,0 +1,12 @@
+<resources>
+    <string name="tv4_too_large">File exceeds the size limit.</string>
+    <string name="tv4_invalid">Damaged or unsupported file.</string>
+    <string name="tv4_wait_network">Waiting for a network connection</string>
+    <string name="tv4_missing">File missing. Cancel and select it again.</string>
+    <string name="tv4_close">Close group</string>
+    <string name="tv4_close_confirm">You are the last member. Closing this group permanently ends access to its messages. Close group?</string>
+    <string name="tv4_retry_members">Retry adding (%1$d)</string>
+    <string name="tv4_add">Add (%1$d)</string>
+    <string name="tv4_selected">Selected %1$d of %2$d</string>
+    <string name="tv4_full">This group is full.</string>
+</resources>

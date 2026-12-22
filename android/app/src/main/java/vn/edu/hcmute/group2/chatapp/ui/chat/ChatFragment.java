@@ -86,6 +86,11 @@ public final class ChatFragment extends Fragment {
                 model.cancelMessage(messageId);
             }
 
+            @Override public void onPreview(MessageMerger.DisplayMessage msg,
+                                            vn.edu.hcmute.group2.chatapp.ui.media.MediaTile tile) {
+                media.preview(msg, tile);
+            }
+
             @Override public void onOpenMedia(MessageMerger.DisplayMessage message) {
                 media.open(message);
             }

@@ -50,12 +50,19 @@ public final class OutboxNetworkRecoveryTest {
             }
             @Override public Task<String> download(String conversation,String message){return Tasks.forException(new UnsupportedOperationException());}
         };
+        String other = "group_" + UUID.randomUUID();
+        String second = UUID.randomUUID().toString();
+        String third = UUID.randomUUID().toString();
+        List<String> delivered = new java.util.concurrent.CopyOnWriteArrayList<>();
         ChatRepository repo=new ChatRepository(){
             @Override public Task<String> openDirect(String peer){return Tasks.forException(new UnsupportedOperationException());}
             @Override public Subscription observeConversations(DataObserver<List<Conversation>> observer){return ()->{};}
             @Override public Subscription observeMessages(String conversation,DataObserver<List<Message>> observer){return ()->{};}
             @Override public Task<MessagePage> loadOlder(String conversation,MessageCursor cursor){return Tasks.forException(new UnsupportedOperationException());}
-            @Override public Task<Message> sendText(String conversation,String message,String text){return Tasks.forException(new UnsupportedOperationException());}
+            @Override public Task<Message> sendText(String conversation,String message,String text){
+                delivered.add(conversation);
+                return Tasks.forResult(new Message(message,conversation,"alice",MessageType.TEXT,text,null,2,System.currentTimeMillis()));
+            }
             @Override public Task<Message> sendMedia(String conversation,String message,MessageType type,Attachment attachment){
                 PendingMessageEntity row=dao.getById("alice",conversation,message);
                 metadataPersisted.set(row!=null&&"SENDING".equals(row.state)&&row.attachmentJson!=null);
@@ -67,11 +74,17 @@ public final class OutboxNetworkRecoveryTest {
         try {
             dao.insert(new PendingMessageEntity("alice",cid,mid,"FILE",null,null,source.getCanonicalPath(),"QUEUED",1,0,null));
             dao.insert(new PendingMessageEntity("bob",cid,mid,"FILE",null,null,source.getCanonicalPath(),"QUEUED",1,0,null));
+            dao.insert(new PendingMessageEntity("alice",cid,second,"TEXT","later",null,null,"QUEUED",2,0,null));
+            dao.insert(new PendingMessageEntity("alice",other,third,"TEXT","independent",null,null,"QUEUED",3,0,null));
             manager.onSessionChanged("alice");
             long deadline=System.currentTimeMillis()+10_000;PendingMessageEntity row;
             do{row=dao.getById("alice",cid,mid);if(row!=null&&"NETWORK".equals(row.lastErrorCode)&&"QUEUED".equals(row.state))break;Thread.sleep(20);}
             while(System.currentTimeMillis()<deadline);
             assertNotNull(row);assertEquals("QUEUED",row.state);assertEquals("NETWORK",row.lastErrorCode);
+            barrier(manager);
+            assertEquals(java.util.Collections.singletonList(other), delivered);
+            assertNull(dao.getById("alice",other,third));
+            assertEquals("QUEUED",dao.getById("alice",cid,second).state);
             assertEquals(1,row.attemptCount);assertNull(row.attachmentJson);assertEquals(0,sends.get());
             assertTrue(partialBytes.get()>0&&partialBytes.get()<bytes.length);
             assertArrayEquals(bytes,Files.readAllBytes(source.toPath()));
@@ -79,6 +92,8 @@ public final class OutboxNetworkRecoveryTest {
             deadline=System.currentTimeMillis()+10_000;
             while(dao.getById("alice",cid,mid)!=null&&System.currentTimeMillis()<deadline)Thread.sleep(20);
             assertNull("ACK removes only this own test row",dao.getById("alice",cid,mid));
+            barrier(manager);
+            assertEquals(java.util.Arrays.asList(other,cid), delivered);
             assertEquals(2,uploads.get());assertEquals(1,sends.get());assertTrue(metadataPersisted.get());
             synchronized(attempts){assertEquals(2,attempts.size());assertEquals(attempts.get(0),attempts.get(1));}
             assertEquals("QUEUED",dao.getById("bob",cid,mid).state);

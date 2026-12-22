@@ -5,7 +5,10 @@
         android:id="@+id/action_new_chat"
         android:icon="@drawable/ic_add"
         android:title="@string/chat_new_message"
-        app:showAsAction="ifRoom" />
-    <item android:id="@+id/action_create_group"
-        android:title="@string/group_create" app:showAsAction="never" />
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/action_create_group"
+        android:icon="@drawable/ic_create_group"
+        android:title="@string/group_create"
+        app:showAsAction="always" />
 </menu>

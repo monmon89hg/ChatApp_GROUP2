@@ -31,6 +31,7 @@ import vn.edu.hcmute.group2.chatapp.ui.AccountUi;
 public final class GroupViewModel extends AndroidViewModel {
     final MutableLiveData<Integer> changes = new MutableLiveData<>(0);
     final List<UserProfile> contacts = new ArrayList<>();
+    final Map<String, UserProfile> profiles = new HashMap<>();
     final Map<String, String> names = new HashMap<>();
     final Set<String> selected = new LinkedHashSet<>();
     Conversation group;
@@ -74,7 +75,7 @@ public final class GroupViewModel extends AndroidViewModel {
                 if (subscription != null) { subscription.close(); subscription = null; }
                 if (coordinator != null) coordinator.cancel();
                 coordinator = null; creation = null; clearCreation();
-                group = null; contacts.clear(); names.clear(); selected.clear();
+                group = null; contacts.clear(); profiles.clear(); names.clear(); selected.clear();
                 saved.remove("groupTitle"); saved.remove("groupTitleServer"); saved.remove("groupTitleEdited");
                 saved.remove("groupSelected");
                 busy = false; loading = false; createdId = null;
@@ -142,9 +143,51 @@ public final class GroupViewModel extends AndroidViewModel {
         return GroupTitleDraft.defaultTitle(selectedNames,
                 getApplication().getString(R.string.group_default_name));
     }
+    private Runnable failedAction;
+    private boolean leavingGroup, contactsFailed;
+    boolean canRetryAdds() { return remainingAdds > 0 && owner() && failedAction == null; }
+    int remainingAdds;
+
+    // Scope interrupted batches to the account and conversation. Never replay on open.
+    private android.content.SharedPreferences batches() {
+        return getApplication().getSharedPreferences("group-adds-" + actor, android.content.Context.MODE_PRIVATE);
+    }
+
+    private void rememberAdds(List<String> pending) {
+        android.content.SharedPreferences.Editor editor = batches().edit();
+        if (pending.isEmpty()) editor.remove(id);
+        else editor.putStringSet(id, new LinkedHashSet<>(pending));
+        editor.apply();
+    }
+
+    ArrayList<String> pendingAdds() {
+        ArrayList<String> pending = new ArrayList<>(batches().getStringSet(id, java.util.Collections.emptySet()));
+        if (group != null) pending.removeAll(group.getMemberIds());
+        return pending;
+    }
+
+    private void refreshAdds() {
+        if (busy || group == null) return;
+        // A cached snapshot can precede a newer server membership. Only confirmed
+        // operations may remove durable work. Re-evaluate visibility on every snapshot.
+        remainingAdds = owner() ? pendingAdds().size() : 0;
+    }
+
+    boolean soleOwner() { return owner() && group.getMemberIds().size() == 1; }
+
     void retry() {
         if (busy || !sameSession()) return;
         if (creation != null && !creation.isComplete()) { create(); return; }
+        if (canRetryAdds()) {
+            addMembers(pendingAdds());
+            return;
+        }
+        if (failedAction != null) {
+            Runnable retry = failedAction;
+            failedAction = null;
+            retry.run();
+            return;
+        }
         error = 0; loadContacts(); if (id != null) observe();
     }
     private void loadContacts() {
@@ -153,9 +196,11 @@ public final class GroupViewModel extends AndroidViewModel {
         accounts.listContacts().addOnCompleteListener(done -> {
             if (!validCallback(token)) return;
             loading = false;
+            contactsFailed = !done.isSuccessful();
             if (done.isSuccessful()) {
                 contacts.clear();
                 for (UserProfile p : done.getResult()) {
+                    profiles.put(p.getUid(), p);
                     names.put(p.getUid(), p.getDisplayName());
                     if (!p.getUid().equals(actor)) contacts.add(p);
                 }
@@ -170,17 +215,18 @@ public final class GroupViewModel extends AndroidViewModel {
             @Override public void onData(Conversation data) {
                 if (!validCallback(token)) return;
                 group = data;
+                refreshAdds();
                 boolean edited = Boolean.TRUE.equals(saved.get("groupTitleEdited"));
                 saved.set("groupTitle", GroupTitleDraft.afterSnapshot(title(), data.getTitle(), edited));
                 saved.set("groupTitleServer", data.getTitle());
                 saved.set("groupTitleEdited", GroupTitleDraft.hasChanges(title(), data.getTitle(), edited));
-                error = 0;
+                if (failedAction == null && remainingAdds == 0 && !contactsFailed) error = 0;
                 for (String member : data.getMemberIds()) {
                     if (names.containsKey(member)) continue;
                     // UID fallback remains usable if profile lookup fails.
                     names.put(member, member);
                     accounts.getProfile(member).addOnSuccessListener(profile -> {
-                        if (validCallback(token)) { names.put(member, profile.getDisplayName()); emit(); }
+                        if (validCallback(token)) { profiles.put(member, profile); names.put(member, profile.getDisplayName()); emit(); }
                     });
                 }
                 emit();
@@ -191,6 +237,7 @@ public final class GroupViewModel extends AndroidViewModel {
                 if (failure.getCode() == ErrorCode.PERMISSION_DENIED
                         || failure.getCode() == ErrorCode.UNAUTHENTICATED
                         || failure.getCode() == ErrorCode.NOT_FOUND) {
+                    if (leavingGroup) left = true;
                     group = null; accessLost = true;
                     if (subscription != null) subscription.close();
                 }
@@ -289,11 +336,46 @@ public final class GroupViewModel extends AndroidViewModel {
                 saved.set("groupTitleServer", submitted);
                 saved.set("groupTitleEdited", !Objects.equals(title(), submitted));
                 notice = R.string.group_saved;
-            } else error = AccountUi.errorText(done.getException());
+            } else {
+                error = AccountUi.errorText(done.getException());
+                failedAction = this::rename;
+            }
             emit();
         });
     }
-    void add(String peer) { run(() -> groups.addMember(id, peer), false); }
+
+    void addMembers(List<String> peers) {
+        if (!owner() || peers.isEmpty() || !begin()) return;
+        remainingAdds = 0;
+        addNext(new ArrayList<>(new LinkedHashSet<>(peers)), generation);
+    }
+
+    private void addNext(List<String> pending, int token) {
+        if (!validCallback(token)) return;
+        pending.removeAll(group.getMemberIds());
+        rememberAdds(pending);
+        if (pending.isEmpty()) {
+            busy = false;
+            notice = R.string.group_saved;
+            emit();
+            return;
+        }
+        groups.addMember(id, pending.get(0)).addOnCompleteListener(done -> {
+            if (!validCallback(token)) return;
+            if (done.isSuccessful()) {
+                pending.remove(0);
+                addNext(pending, token);
+            } else {
+                busy = false;
+                remainingAdds = pending.size();
+                error = AccountUi.errorText(done.getException());
+                // The persisted batch is retried only on explicit confirmation.
+                emit();
+            }
+        });
+    }
+
+    void closeGroup() { if (soleOwner()) run(() -> groups.closeEmptyGroup(id), true); }
     void remove(String peer) { run(() -> groups.removeMember(id, peer), false); }
     void transfer(String peer) { run(() -> groups.transferOwnership(id, peer), false); }
     void leave() { run(() -> groups.leaveGroup(id), true); }
@@ -301,16 +383,29 @@ public final class GroupViewModel extends AndroidViewModel {
     private void run(Operation operation, boolean leaving) {
         if (!begin()) return;
         final int token = generation;
+        leavingGroup = leaving;
         operation.start().addOnCompleteListener(done -> {
             if (!validCallback(token)) return;
             busy = false;
-            if (done.isSuccessful()) { left = leaving; notice = R.string.group_saved; }
-            else error = AccountUi.errorText(done.getException());
+            leavingGroup = false;
+            if (done.isSuccessful()) {
+                if (leaving || !owner()) {
+                    rememberAdds(java.util.Collections.emptyList());
+                    remainingAdds = 0;
+                }
+                left = leaving;
+                notice = R.string.group_saved;
+            }
+            else {
+                error = AccountUi.errorText(done.getException());
+                failedAction = () -> run(operation, leaving);
+            }
             emit();
         });
     }
     private boolean begin() {
         if (busy || groups == null || !sameSession() || accessLost) return false;
+        failedAction = null;
         busy = true; error = 0; notice = 0; emit(); return true;
     }
     private String currentUid() {

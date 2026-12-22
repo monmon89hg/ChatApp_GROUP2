@@ -43,6 +43,7 @@ public final class ChatMediaViewModel extends AndroidViewModel {
     public MessageType pickerType(){String value=saved.get("mediaPickerType");try{return MessageType.valueOf(value);}catch(RuntimeException e){return MessageType.FILE;}}
     public void init(String conversationId){
         if(Objects.equals(cid,conversationId)&&Objects.equals(uid,currentUid())) return;
+        discard();
         generation++; uid=currentUid(); cid=conversationId; mid=null; path=null; type=null;
         String owner=saved.get("mediaOwner"), oldCid=saved.get("mediaCid"), oldPath=saved.get("mediaPath");
         if(uid!=null&&uid.equals(owner)&&cid.equals(oldCid)&&oldPath!=null&&new File(oldPath).isFile()) {
@@ -57,21 +58,59 @@ public final class ChatMediaViewModel extends AndroidViewModel {
     private void save(){saved.set("mediaOwner",uid);saved.set("mediaCid",cid);saved.set("mediaPath",path);
         saved.set("mediaMid",mid);saved.set("mediaType",type==null?null:type.name());}
     private void publish(Stage stage,int error){save();state.setValue(new State(stage,path,error));}
+    private void discard() {
+        if (path != null && app.outbox() != null) app.outbox().discardSelection(uid, cid, mid, path);
+    }
+
     public void prepare(Uri source,MessageType selectedType){
-        State current=state.getValue(); if(current!=null&&(current.stage==Stage.PREPARING||current.stage==Stage.QUEUING))return;
-        if(uid==null||!uid.equals(currentUid())){publish(Stage.ERROR,R.string.common_sign_in_required);return;}
+        prepare(source, selectedType, null);
+    }
+
+    void prepareRecording(File recording) {
+        prepare(Uri.fromFile(recording), MessageType.AUDIO, recording);
+    }
+
+    private void prepare(Uri source, MessageType selectedType, File recording) {
+        State current = state.getValue();
+        if (uid == null || !uid.equals(currentUid())) {
+            if (recording != null) recording.delete();
+            discard();
+            path = null;
+            publish(Stage.ERROR, R.string.common_sign_in_required);
+            return;
+        }
+        if (current != null && (current.stage == Stage.PREPARING || current.stage == Stage.QUEUING)) {
+            if (recording != null) recording.delete();
+            return;
+        }
+        discard();
         int token=++generation;final String actor=uid,conversation=cid;
         mid=ChatInput.newMessageId();path=null;type=selectedType;final String id=mid;
         publish(Stage.PREPARING,0);
         MediaFiles.prepare(getApplication(),source,selectedType,actor,conversation,id).addOnCompleteListener(done->{
-            if(token!=generation||!actor.equals(currentUid())||!conversation.equals(cid))return;
+            if (recording != null) recording.delete();
+            if (token != generation || !actor.equals(currentUid()) || !conversation.equals(cid)) {
+                if (done.isSuccessful() && app.outbox() != null)
+                    app.outbox().discardSelection(actor, conversation, id, done.getResult());
+                return;
+            }
             if(done.isSuccessful()){path=done.getResult();publish(Stage.READY,0);}
-            else publish(Stage.ERROR,AccountUi.errorText(done.getException()));
+            else {
+                Exception e = done.getException();
+                int error = AccountUi.errorText(e);
+                if (e != null && e.getCause() instanceof MediaFiles.TooLarge) error = R.string.tv4_too_large;
+                else if (error == R.string.common_invalid_input) error = R.string.tv4_invalid;
+                publish(Stage.ERROR, error);
+            }
         });
     }
     public void enqueue(){
         if(state.getValue()==null||state.getValue().stage!=Stage.READY)return;
         if(uid==null||!uid.equals(currentUid())||app.outbox()==null){publish(Stage.ERROR,R.string.common_sign_in_required);return;}
+        if (path == null || !new File(path).isFile()) {
+            publish(Stage.ERROR, R.string.tv4_missing);
+            return;
+        }
         int token=generation;final String actor=uid;publish(Stage.QUEUING,0);
         app.outbox().enqueueMedia(uid,cid,mid,type,path).addOnCompleteListener(done->{
             if(token!=generation||!actor.equals(currentUid()))return;
@@ -79,6 +118,6 @@ public final class ChatMediaViewModel extends AndroidViewModel {
             else publish(Stage.READY,AccountUi.errorText(done.getException()));
         });
     }
-    public void clear(){generation++;path=null;mid=null;type=null;publish(Stage.EMPTY,0);}
-    @Override protected void onCleared(){generation++;if(app.auth()!=null)app.auth().removeAuthStateListener(sessionListener);super.onCleared();}
+    public void clear(){discard();generation++;path=null;mid=null;type=null;publish(Stage.EMPTY,0);}
+    @Override protected void onCleared(){discard();generation++;if(app.auth()!=null)app.auth().removeAuthStateListener(sessionListener);super.onCleared();}
 }

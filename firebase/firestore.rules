@@ -229,7 +229,52 @@ service cloud.firestore {
       }
 
       allow create: if signedIn() && (validDirectCreate() || validGroupCreate());
-      allow update: if signedIn() && (validSendUpdate() || validGroupUpdate());
+      // Terminal state. No member can read, send to or reopen a closed group.
+      function closeEmptyGroup() {
+        let old = resource.data;
+        let d = request.resource.data;
+        return old.type == 'GROUP' && old.ownerId == request.auth.uid
+            && old.memberIds == [request.auth.uid]
+            && d.diff(old).affectedKeys().hasOnly(['memberIds', 'ownerId', 'updatedAt'])
+            && d.ownerId == null && d.memberIds == [] && d.updatedAt == request.time;
+      }
+      allow update: if signedIn() && (validSendUpdate() || validGroupUpdate() || closeEmptyGroup());
+
+      // A poster is immutable and must be created alongside its sender's video.
+      match /videoPosters/{mid} {
+        function member() {
+          return signedIn() && request.auth.uid in
+              get(/databases/$(database)/documents/conversations/$(conversationId)).data.memberIds;
+        }
+        function newVideo() {
+          let path = /databases/$(database)/documents/conversations/$(conversationId)/messages/$(mid);
+          let message = getAfter(path).data;
+          return !exists(path) && message.type == 'VIDEO' && message.senderId == request.auth.uid
+              && request.resource.data.jpeg.size() < message.attachment.sizeBytes;
+        }
+        allow get: if member();
+        allow create: if member() && request.resource.data.keys().hasOnly(['jpeg'])
+            && request.resource.data.jpeg is bytes && request.resource.data.jpeg.size() > 0
+            && request.resource.data.jpeg.size() <= 16384 && newVideo();
+      }
+
+      match /mediaPreviews/{mid} {
+        function member() {
+          return signedIn() && request.auth.uid in
+              get(/databases/$(database)/documents/conversations/$(conversationId)).data.memberIds;
+        }
+        function newPreview() {
+          let path = /databases/$(database)/documents/conversations/$(conversationId)/messages/$(mid);
+          let message = getAfter(path).data;
+          let size = request.resource.data.preview.size();
+          return !exists(path) && message.senderId == request.auth.uid
+              && ((message.type == 'IMAGE' && size > 0 && size <= 16384)
+                  || (message.type == 'AUDIO' && size == 44));
+        }
+        allow get: if member();
+        allow create: if member() && request.resource.data.keys().hasOnly(['preview'])
+            && request.resource.data.preview is bytes && newPreview();
+      }
 
       match /messages/{messageId} {
         function conversationPath() {

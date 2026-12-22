@@ -3,6 +3,15 @@ package vn.edu.hcmute.group2.chatapp.ui.media;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.media.MediaExtractor;
+import android.view.Gravity;
+import android.view.View;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowCompat;
 import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Bundle;
@@ -32,7 +41,36 @@ public final class MediaViewerActivity extends AppCompatActivity {
     private MediaPlayer player;
     private Bitmap bitmap;
     private boolean resumed;
-    private int videoPosition;
+    private int videoPosition, audioPosition;
+    private PdfPages pdf;
+    private SeekBar seek;
+    private TextView clock;
+    private View waveform;
+    private float[] peaks;
+    private boolean ready;
+    private static final int ACCENT = 0xff66cbff;
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private TextView label(int size, int color) {
+        TextView text = new TextView(this);
+        text.setTextColor(color);
+        text.setTextSize(size);
+        text.setGravity(Gravity.CENTER);
+        return text;
+    }
+
+    private MaterialButton button(int title) {
+        MaterialButton b = new MaterialButton(this);
+        b.setAllCaps(false);
+        b.setText(title);
+        b.setCornerRadius(dp(24));
+        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff25344c));
+        b.setTextColor(Color.WHITE);
+        return b;
+    }
     private FirebaseAuth viewerAuth;
     private final FirebaseAuth.AuthStateListener sessionListener = auth -> {
         if (!sameUser()) {
@@ -67,14 +105,44 @@ public final class MediaViewerActivity extends AppCompatActivity {
                 finish(); return;
             }
         } catch (RuntimeException e) { finish(); return; }
+        if (saved != null) audioPosition = saved.getInt("audioPosition", 0);
         if (saved != null) videoPosition = saved.getInt("videoPosition", 0);
         LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL); root.setPadding(24, 24, 24, 24);
-        TextView title = new TextView(this);
-        title.setText(getIntent().getStringExtra("mediaName")); title.setTextSize(20); root.addView(title);
-        status = new TextView(this); root.addView(status);
-        MaterialButton close = new MaterialButton(this);
-        close.setText(R.string.media_close); close.setOnClickListener(v -> finish()); root.addView(close);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.setBackgroundColor(0xff101a2a);
+        ViewCompat.setOnApplyWindowInsetsListener(root,(view,insets) -> {
+            androidx.core.graphics.Insets safe = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout());
+            view.setPadding(safe.left+dp(12),safe.top+dp(6),safe.right+dp(12),safe.bottom+dp(12));
+            return insets;
+        });
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout titles = new LinearLayout(this);
+        titles.setOrientation(LinearLayout.VERTICAL);
+        TextView kind = label(13,ACCENT);
+        kind.setGravity(Gravity.START);
+        kind.setText(type == MessageType.IMAGE ? R.string.viewer_photo :
+                type == MessageType.AUDIO ? R.string.viewer_voice :
+                type == MessageType.VIDEO ? R.string.viewer_video : R.string.media_file);
+        if ("application/pdf".equals(mime)) kind.setText(R.string.tv4_pdf);
+        titles.addView(kind);
+        TextView title = label(18,Color.WHITE);
+        title.setSingleLine();
+        title.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        title.setGravity(Gravity.START);
+        title.setText(getIntent().getStringExtra("mediaName"));
+        titles.addView(title);
+        header.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
+        MaterialButton close = button(R.string.media_close);
+        close.setOnClickListener(v -> finish());
+        header.addView(close);
+        root.addView(header,new LinearLayout.LayoutParams(-1,-2));
+        status = label(14,0xffb4c6de);
+        status.setVisibility(View.GONE);
+        root.addView(status);
         if (type == MessageType.IMAGE) {
             image = new ImageView(this); image.setAdjustViewBounds(true);
             image.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -86,39 +154,142 @@ public final class MediaViewerActivity extends AppCompatActivity {
                             if (done.isSuccessful()) done.getResult().recycle(); return;
                         }
                         if (done.isSuccessful()) { bitmap = done.getResult(); image.setImageBitmap(bitmap); }
-                        else status.setText(R.string.media_open_error);
+                        else showStatus(R.string.media_open_error);
                     });
         } else if (type == MessageType.VIDEO) {
-            video = new VideoView(this); root.addView(video, new LinearLayout.LayoutParams(-1, 0, 1));
-            MediaController controller = new MediaController(this);
-            controller.setAnchorView(video); video.setMediaController(controller);
+            video = new VideoView(this);
+            FrameLayout frame = new FrameLayout(this);
+            frame.addView(video,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
+            root.addView(frame,new LinearLayout.LayoutParams(-1,0,1));
             video.setOnPreparedListener(mp -> {
                 if (!resumed || !sameUser()) { video.stopPlayback(); return; }
-                video.seekTo(videoPosition); status.setText(R.string.media_manual_play);
+                video.seekTo(videoPosition);
+                prepared();
             });
-            video.setOnErrorListener((mp, what, extra) -> { status.setText(R.string.media_open_error); return true; });
+            video.setOnCompletionListener(mp -> completed());
+            video.setOnErrorListener((mp, what, extra) -> { playbackError(); return true; });
+            video.setOnClickListener(v -> play.performClick());
+            controls(root);
         } else if (type == MessageType.AUDIO) {
-            play = new MaterialButton(this); play.setText(R.string.media_play);
-            play.setEnabled(false); root.addView(play);
-            play.setOnClickListener(v -> {
-                if (player == null || !resumed || !sameUser()) return;
-                if (player.isPlaying()) { player.pause(); play.setText(R.string.media_play); }
-                else { player.start(); play.setText(R.string.media_pause); }
+            waveform = new View(this) {
+                final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                @Override protected void onDraw(Canvas c) {
+                    float progress = seek.getProgress() / (float)Math.max(1,seek.getMax());
+                    MediaTile.bars(c,paint,peaks,dp(8),getHeight()/2f,getWidth()-dp(16),
+                            Math.min(getHeight(),dp(132)),ACCENT,0xff526986,progress);
+                }
+            };
+            root.addView(waveform,new LinearLayout.LayoutParams(-1,0,1));
+            Tasks.call(IMAGE_IO, () -> {
+                MediaExtractor extractor = new MediaExtractor();
+                try {
+                    extractor.setDataSource(this,uri,null);
+                    return vn.edu.hcmute.group2.chatapp.data.media.AudioPeaks.waveform(extractor);
+                } finally { extractor.release(); }
+            }).addOnSuccessListener(values -> {
+                if (!isDestroyed() && sameUser()) { peaks=values; waveform.invalidate(); }
             });
+            controls(root);
         } else if (type == MessageType.FILE) {
-            MaterialButton open = new MaterialButton(this); open.setText(R.string.media_external_open); root.addView(open);
+            if ("application/pdf".equals(mime)) {
+                pdf = new PdfPages(this,uri,saved == null ? 0 : saved.getInt("page"));
+                root.addView(pdf,new LinearLayout.LayoutParams(-1,0,1));
+            }
+            MaterialButton open = button(R.string.media_external_open);
+            root.addView(open);
             open.setOnClickListener(v -> {
                 if (!sameUser()) { finish(); return; }
                 Intent intent = new Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime)
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 try { startActivity(intent); }
-                catch (ActivityNotFoundException | SecurityException e) { status.setText(R.string.media_no_viewer); }
+                catch (ActivityNotFoundException | SecurityException e) { showStatus(R.string.media_no_viewer); }
             });
         }
         setContentView(root);
+        WindowCompat.getInsetsController(getWindow(),root).setAppearanceLightStatusBars(false);
+        WindowCompat.getInsetsController(getWindow(),root).setAppearanceLightNavigationBars(false);
+        ViewCompat.requestApplyInsets(root);
         viewerAuth = ((ChatApplication) getApplication()).auth();
         if (viewerAuth != null) viewerAuth.addAuthStateListener(sessionListener);
     }
+    private void showStatus(int resource) {
+        status.setText(resource);
+        status.setVisibility(View.VISIBLE);
+    }
+
+    private void controls(LinearLayout root) {
+        clock = label(15,0xffd7e5f5);
+        clock.setTypeface(android.graphics.Typeface.MONOSPACE);
+        root.addView(clock);
+        seek = new SeekBar(this);
+        seek.setContentDescription(getString(R.string.viewer_position));
+        seek.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+        seek.setThumbTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+        seek.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff526986));
+        seek.setEnabled(false);
+        root.addView(seek,new LinearLayout.LayoutParams(-1,dp(48)));
+        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onStartTrackingTouch(SeekBar bar) {}
+            public void onStopTrackingTouch(SeekBar bar) {}
+            public void onProgressChanged(SeekBar bar,int position,boolean user) {
+                if (user && ready) {
+                    if (video != null) video.seekTo(position);
+                    else if (player != null) player.seekTo(position);
+                }
+                if (waveform != null) waveform.invalidate();
+            }
+        });
+        play = button(R.string.media_play);
+        play.setTooltipText(getString(R.string.media_manual_play));
+        play.setBackgroundTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+        play.setTextColor(0xff102138);
+        play.setEnabled(false);
+        root.addView(play,new LinearLayout.LayoutParams(dp(152),dp(58)));
+        play.setOnClickListener(v -> {
+            if (!ready || !resumed || !sameUser()) return;
+            if (video != null) {
+                if (video.isPlaying()) video.pause(); else video.start();
+            } else if (player != null) {
+                if (player.isPlaying()) player.pause(); else player.start();
+            }
+            updateClock();
+        });
+    }
+
+    private final Runnable tick = this::updateClock;
+    private void updateClock() {
+        if (!ready || !resumed) return;
+        boolean playing = video != null ? video.isPlaying() : player.isPlaying();
+        int position = video != null ? video.getCurrentPosition() : player.getCurrentPosition();
+        if (!seek.isPressed()) seek.setProgress(position);
+        clock.setText(getString(R.string.tv4_clock, MediaTile.duration(seek.getProgress()), MediaTile.duration(seek.getMax())));
+        play.setText(playing ? R.string.media_pause : R.string.media_play);
+        seek.removeCallbacks(tick);
+        seek.postDelayed(tick, 200);
+    }
+
+    private void prepared() {
+        ready = true;
+        seek.setMax(video != null ? video.getDuration() : player.getDuration());
+        play.setEnabled(true);
+        seek.setEnabled(true);
+        status.setVisibility(View.GONE);
+        updateClock();
+    }
+
+    private void completed() {
+        if (!ready) return;
+        if (video != null) video.seekTo(0); else player.seekTo(0);
+        play.setText(R.string.media_play);
+    }
+
+    private void playbackError() {
+        ready = false;
+        seek.setEnabled(false);
+        play.setEnabled(false);
+        showStatus(R.string.media_open_error);
+    }
+
     private boolean sameUser() {
         ChatApplication app = (ChatApplication) getApplication();
         return uid != null && app.auth() != null && app.auth().getCurrentUser() != null
@@ -134,18 +305,28 @@ public final class MediaViewerActivity extends AppCompatActivity {
                 own.setDataSource(this, uri);
                 own.setOnPreparedListener(mp -> {
                     if (resumed && player == mp && sameUser()) {
-                        play.setEnabled(true); status.setText(R.string.media_manual_play);
+                        mp.setOnSeekCompleteListener(p -> {
+                            if (resumed && player == p) updateClock();
+                        });
+                        if (audioPosition > 0) mp.seekTo(audioPosition, MediaPlayer.SEEK_CLOSEST);
+                        prepared();
                     }
                 });
-                own.setOnCompletionListener(mp -> { if (player == mp) play.setText(R.string.media_play); });
+                own.setOnCompletionListener(mp -> { if (player == mp) completed(); });
                 own.setOnErrorListener((mp, what, extra) -> {
-                    if (player == mp) status.setText(R.string.media_open_error); return true;
+                    if (player == mp) playbackError(); return true;
                 });
                 own.prepareAsync();
-            } catch (Exception e) { own.release(); player = null; status.setText(R.string.media_open_error); }
+            } catch (Exception e) { own.release(); player = null; showStatus(R.string.media_open_error); }
         }
     }
+    private void rememberAudio() {
+        if (player != null && ready) audioPosition = player.getCurrentPosition();
+    }
     private void stopPlayback() {
+        rememberAudio();
+        ready = false;
+        if (seek != null) { seek.removeCallbacks(tick); seek.setEnabled(false); }
         if (video != null) {
             if (resumed) videoPosition = video.getCurrentPosition();
             video.stopPlayback();
@@ -161,10 +342,14 @@ public final class MediaViewerActivity extends AppCompatActivity {
     @Override protected void onPause() { stopPlayback(); super.onPause(); }
     @Override protected void onSaveInstanceState(Bundle out) {
         if (video != null && resumed) videoPosition = video.getCurrentPosition();
+        rememberAudio();
+        out.putInt("audioPosition", audioPosition);
+        if (pdf != null) out.putInt("page",pdf.position());
         out.putInt("videoPosition", videoPosition); super.onSaveInstanceState(out);
     }
     @Override protected void onDestroy() {
         if (viewerAuth != null) viewerAuth.removeAuthStateListener(sessionListener);
+        if (pdf != null) pdf.release();
         stopPlayback(); clearImage(); super.onDestroy();
     }
 }

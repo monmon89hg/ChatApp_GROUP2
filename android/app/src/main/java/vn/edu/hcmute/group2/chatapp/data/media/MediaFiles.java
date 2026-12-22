@@ -47,7 +47,7 @@ public final class MediaFiles {
                         if (name >= 0 && !cursor.isNull(name)) display = cursor.getString(name);
                         int size = cursor.getColumnIndex(OpenableColumns.SIZE);
                         if (size >= 0 && !cursor.isNull(size) && cursor.getLong(size) > MediaInput.limitBytes(type))
-                            throw invalid();
+                            throw oversized();
                     }
                 }
                 try (InputStream in = app.getContentResolver().openInputStream(source);
@@ -67,8 +67,30 @@ public final class MediaFiles {
                 throw invalid();
             } finally {
                 if (temporary != null && temporary.exists()) temporary.delete();
+                dir.delete(); // succeeds only for an empty preparation folder
             }
         });
+    }
+
+    // Only remove our private copy. Never follow a link to a picker source or another message.
+    public static void discard(Context context, String path, String uid, String cid, String mid) {
+        if (path == null || context == null) return;
+        try {
+            File file = ownedFile(context, path, uid, cid, mid);
+            // Android may alias /data/user/0 to /data/data. Resolve only the trusted root,
+            // then compare the full relative path without following any child symlinks.
+            File folder = new File(context.getFilesDir().getCanonicalFile(),
+                    "media-outbox/" + uid + "/" + cid + "/" + mid);
+            if (folder.equals(file.getParentFile()) && file.delete()) folder.delete();
+        } catch (AppException | IOException | SecurityException ignored) {
+            // A missing or unowned file is not a reason to retry a confirmed send.
+        }
+    }
+
+    public static final class TooLarge extends IOException {}
+
+    private static AppException oversized() {
+        return new AppException(ErrorCode.VALIDATION, new TooLarge());
     }
 
     static File directory(Context context, String uid, String cid, String mid) {
@@ -223,7 +245,7 @@ public final class MediaFiles {
         int n;
         while ((n = in.read(buffer)) != -1) {
             total += n;
-            if (total > limit) throw invalid();
+            if (total > limit) throw oversized();
             out.write(buffer, 0, n);
         }
         if (total == 0) throw invalid();

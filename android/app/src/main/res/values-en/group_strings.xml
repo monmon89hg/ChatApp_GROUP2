@@ -8,8 +8,8 @@
     <string name="group_search_no_results">No matching contacts found.</string>
     <string name="group_default_name">New group</string>
     <string name="group_title_error">Use 1–60 characters on one line.</string>
-    <string name="group_selection_count">%1$d/%2$d members including you</string>
-    <string name="group_member_count">%1$d members</string>
+    <string name="group_selection_count">Members including you (%1$d/%2$d)</string>
+    <string name="group_member_count">Members (%1$d)</string>
     <string name="group_owner_name">%1$s · Owner</string>
     <string name="group_loading">Loading group…</string>
     <string name="group_add_member">Add member</string>
@@ -29,9 +29,9 @@
     <string name="group_retry_pending">Retry unconfirmed steps</string>
     <string name="group_open_created">Open created group</string>
     <string name="group_open_partial_confirm">Some people are not confirmed as added. Open the existing group? You can return to this screen to retry the pending additions.</string>
-    <string name="group_creation_unconfirmed">Request %1$s has not been confirmed by the server. Retry uses the same group ID, not a new request. %2$d/%3$d people confirmed.</string>
-    <string name="group_creation_partial">Group %1$s exists, but additions are incomplete: %2$d/%3$d confirmed. Pending people are listed below; retry only processes unconfirmed steps.</string>
-    <string name="group_creation_complete">Group %1$s created with all %2$d/%3$d people confirmed. You can open the group.</string>
+    <string name="group_creation_unconfirmed">Request %1$s is unconfirmed. Retry uses the same group ID. Confirmed members %2$d/%3$d.</string>
+    <string name="group_creation_partial">Group %1$s created. Confirmed members %2$d/%3$d. Retry to add the remaining people listed below.</string>
+    <string name="group_creation_complete">Group %1$s created. All members confirmed (%2$d/%3$d). You can open the group.</string>
     <string name="group_creation_creating">Creating with you and the first selected person…</string>
     <string name="group_creation_adding">Adding the remaining people one at a time…</string>
     <string name="group_creation_member_added">%1$s · Confirmed</string>

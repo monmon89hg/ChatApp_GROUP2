@@ -20,6 +20,8 @@ public interface GroupRepository {
     Task<Void> renameGroup(String conversationId, String title);
     Task<Void> addMember(String conversationId, String peerUid);
     Task<Void> removeMember(String conversationId, String peerUid);
+    /** Close an owner-only group without deleting conversation history. */
+    Task<Void> closeEmptyGroup(String conversationId);
     Task<Void> leaveGroup(String conversationId);
     Task<Void> transferOwnership(String conversationId, String newOwnerUid);
     /** One current group, not the limited conversation-list window. */

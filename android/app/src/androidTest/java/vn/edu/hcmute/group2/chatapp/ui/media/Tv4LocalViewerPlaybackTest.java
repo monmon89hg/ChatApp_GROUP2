@@ -83,6 +83,14 @@ public final class Tv4LocalViewerPlaybackTest {
             waitFor(scenario,a->{MaterialButton play=button(a,R.string.media_play);return play!=null&&play.isEnabled();},30_000);
             scenario.onActivity(a->{assertFalse("AUDIO_MUST_NOT_AUTOPLAY",player(a).isPlaying());button(a,R.string.media_play).performClick();});
             waitFor(scenario,a->player(a)!=null&&player(a).isPlaying()&&player(a).getCurrentPosition()>50,10_000);
+            scenario.onActivity(a -> button(a,R.string.media_pause).performClick());
+            scenario.recreate();
+            waitFor(scenario,a->player(a)!=null && button(a,R.string.media_play)!=null
+                    && button(a,R.string.media_play).isEnabled() && player(a).getCurrentPosition()>0,10_000);
+            scenario.onActivity(a -> {
+                assertFalse(player(a).isPlaying());
+                button(a,R.string.media_play).performClick();
+            });
             screenshot("tv4-local-audio.png");
             waitFor(scenario,a->player(a)!=null&&!player(a).isPlaying()&&button(a,R.string.media_play)!=null,10_000);
             scenario.moveToState(Lifecycle.State.CREATED);scenario.onActivity(a->assertNull("AUDIO_RELEASE_ON_PAUSE",player(a)));
@@ -91,6 +99,45 @@ public final class Tv4LocalViewerPlaybackTest {
             scenario.onActivity(a->assertFalse("AUDIO_RESUME_IS_MANUAL",player(a).isPlaying()));
         }
     }
+    @Test public void pdfOpensInternallyAndChangesPage() throws Exception {
+        session();
+        File file = new File(directory("tv4-pages"), "two-pages.pdf");
+        android.graphics.pdf.PdfDocument document = new android.graphics.pdf.PdfDocument();
+        try (FileOutputStream out = new FileOutputStream(file)) {
+            for (int i = 1; i <= 2; i++) {
+                android.graphics.pdf.PdfDocument.Page page = document.startPage(
+                        new android.graphics.pdf.PdfDocument.PageInfo.Builder(240, 320, i).create());
+                page.getCanvas().drawColor(i == 1 ? android.graphics.Color.RED : android.graphics.Color.BLUE);
+                document.finishPage(page);
+            }
+            document.writeTo(out);
+        } finally { document.close(); }
+        try (ActivityScenario<MediaViewerActivity> scenario = ActivityScenario.launch(
+                intent(file, MessageType.FILE, "application/pdf"))) {
+            waitFor(scenario, a -> renderedPage(a, 1, android.graphics.Color.RED), 10000);
+            scenario.onActivity(a -> assertTrue(find(a.findViewById(android.R.id.content),
+                    android.widget.Button.class, b -> a.getString(R.string.pdf_next)
+                            .contentEquals(b.getText())).performClick()));
+            waitFor(scenario, a -> renderedPage(a, 2, android.graphics.Color.BLUE), 10000);
+            scenario.recreate();
+            waitFor(scenario, a -> renderedPage(a, 2, android.graphics.Color.BLUE), 10000);
+            scenario.onActivity(a -> assertTrue(find(a.findViewById(android.R.id.content),
+                    android.widget.Button.class, b -> a.getString(R.string.pdf_previous)
+                            .contentEquals(b.getText())).performClick()));
+            waitFor(scenario, a -> renderedPage(a, 1, android.graphics.Color.RED), 10000);
+        }
+    }
+
+    private static boolean renderedPage(MediaViewerActivity a, int page, int color) {
+        android.widget.ImageView image = find(a.findViewById(android.R.id.content),
+                android.widget.ImageView.class, v -> a.getString(R.string.pdf_page, page, 2)
+                        .equals(v.getContentDescription()));
+        if (image == null || !(image.getDrawable() instanceof android.graphics.drawable.BitmapDrawable))
+            return false;
+        Bitmap bitmap = ((android.graphics.drawable.BitmapDrawable)image.getDrawable()).getBitmap();
+        return bitmap.getPixel(bitmap.getWidth()/2, bitmap.getHeight()/2) == color;
+    }
+
     @Test public void externalPdfViewerOpensGrantedSyntheticPrivateFile() throws Exception {
         assumeTrue("EXTERNAL_PDF_OPT_IN_REQUIRED","true".equals(InstrumentationRegistry.getArguments().getString("tv4ExternalPdf")));
         session();File file=Tv4DocumentFixtures.pdf(directory("tv4-documents"));
