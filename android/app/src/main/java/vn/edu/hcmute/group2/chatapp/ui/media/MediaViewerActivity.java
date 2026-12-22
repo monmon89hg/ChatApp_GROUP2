@@ -74,7 +74,7 @@ public final class MediaViewerActivity extends AppCompatActivity {
         title.setText(getIntent().getStringExtra("mediaName")); title.setTextSize(20); root.addView(title);
         status = new TextView(this); root.addView(status);
         MaterialButton close = new MaterialButton(this);
-        close.setText(R.string.media_close); close.setOnClickListener(v -> finish()); root.addView(close);
+        action(close, R.drawable.ic_close, R.string.media_close); close.setOnClickListener(v -> finish()); root.addView(close);
         if (type == MessageType.IMAGE) {
             image = new ImageView(this); image.setAdjustViewBounds(true);
             image.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -98,12 +98,12 @@ public final class MediaViewerActivity extends AppCompatActivity {
             });
             video.setOnErrorListener((mp, what, extra) -> { status.setText(R.string.media_open_error); return true; });
         } else if (type == MessageType.AUDIO) {
-            play = new MaterialButton(this); play.setText(R.string.media_play);
+            play = new MaterialButton(this); action(play, R.drawable.ic_play, R.string.media_play);
             play.setEnabled(false); root.addView(play);
             play.setOnClickListener(v -> {
                 if (player == null || !resumed || !sameUser()) return;
-                if (player.isPlaying()) { player.pause(); play.setText(R.string.media_play); }
-                else { player.start(); play.setText(R.string.media_pause); }
+                if (player.isPlaying()) { player.pause(); action(play, R.drawable.ic_play, R.string.media_play); }
+                else { player.start(); action(play, R.drawable.ic_pause, R.string.media_pause); }
             });
         } else if (type == MessageType.FILE) {
             MaterialButton open = new MaterialButton(this); open.setText(R.string.media_external_open); root.addView(open);
@@ -137,7 +137,7 @@ public final class MediaViewerActivity extends AppCompatActivity {
                         play.setEnabled(true); status.setText(R.string.media_manual_play);
                     }
                 });
-                own.setOnCompletionListener(mp -> { if (player == mp) play.setText(R.string.media_play); });
+                own.setOnCompletionListener(mp -> { if (player == mp) action(play, R.drawable.ic_play, R.string.media_play); });
                 own.setOnErrorListener((mp, what, extra) -> {
                     if (player == mp) status.setText(R.string.media_open_error); return true;
                 });
@@ -145,6 +145,15 @@ public final class MediaViewerActivity extends AppCompatActivity {
             } catch (Exception e) { own.release(); player = null; status.setText(R.string.media_open_error); }
         }
     }
+    private void action(MaterialButton button, int icon, int label) {
+        button.setIconResource(icon);
+        button.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
+        button.setIconPadding(0);
+        button.setContentDescription(getString(label));
+        button.setTooltipText(getString(label));
+        button.setMinHeight((int) (48 * getResources().getDisplayMetrics().density));
+    }
+
     private void stopPlayback() {
         if (video != null) {
             if (resumed) videoPosition = video.getCurrentPosition();
@@ -152,7 +161,7 @@ public final class MediaViewerActivity extends AppCompatActivity {
         }
         resumed = false;
         if (player != null) { player.release(); player = null; }
-        if (play != null) { play.setEnabled(false); play.setText(R.string.media_play); }
+        if (play != null) { play.setEnabled(false); action(play, R.drawable.ic_play, R.string.media_play); }
     }
     private void clearImage() {
         if (image != null) image.setImageDrawable(null);

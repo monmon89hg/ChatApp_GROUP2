@@ -2,6 +2,10 @@ package vn.edu.hcmute.group2.chatapp.ui.chat;
 
 import android.content.Context;
 import android.view.LayoutInflater;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+import vn.edu.hcmute.group2.chatapp.ui.media.InlineMedia;
+import vn.edu.hcmute.group2.chatapp.databinding.InlineMediaBinding;
 import android.view.View;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
@@ -32,6 +36,7 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
     public interface Listener {
         void onRetry(String messageId);
         void onCancel(String messageId);
+        InlineMedia inlineMedia();
         default void onOpenMedia(MessageMerger.DisplayMessage message) {}
     }
 
@@ -192,15 +197,56 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
         }
     }
 
+    @Override
+    public void onViewRecycled(@NonNull RecyclerView.ViewHolder holder) {
+        if (holder instanceof SentHolder) clear(((SentHolder) holder).binding.mediaContainer);
+        if (holder instanceof ReceivedHolder) clear(((ReceivedHolder) holder).binding.mediaContainer);
+        super.onViewRecycled(holder);
+    }
+
+    private static void clear(FrameLayout slot) {
+        if (slot.getTag() instanceof InlineMedia.Cell) {
+            ((InlineMedia.Cell) slot.getTag()).clear();
+        }
+    }
+
+    private static void bindBody(FrameLayout slot, TextView body, MessageMerger.DisplayMessage msg,
+                                 Listener listener) {
+        boolean inline = msg.getType() == MessageType.IMAGE || msg.getType() == MessageType.VIDEO
+                || msg.getType() == MessageType.AUDIO;
+        slot.setVisibility(inline ? View.VISIBLE : View.GONE);
+        body.setVisibility(inline ? View.GONE : View.VISIBLE);
+        if (inline) {
+            if (slot.getTag() == null) {
+                InlineMediaBinding binding = InlineMediaBinding.inflate(
+                        LayoutInflater.from(slot.getContext()), slot, true);
+                // Leave room for the incoming avatar and margins on narrow screens.
+                android.content.res.Resources res = slot.getResources();
+                int available = Math.round((res.getConfiguration().screenWidthDp - 110)
+                        * res.getDisplayMetrics().density);
+                ViewGroup.LayoutParams params = binding.getRoot().getLayoutParams();
+                if (available > 0) params.width = Math.min(params.width, available);
+                slot.setTag(listener.inlineMedia().new Cell(binding));
+            }
+            ((InlineMedia.Cell) slot.getTag()).bind(msg);
+        } else {
+            clear(slot);
+            body.setText(renderBody(body.getContext(), msg));
+            body.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                    msg.getType() == MessageType.FILE ? R.drawable.ic_doc : 0, 0, 0, 0);
+            body.setCompoundDrawablePadding((int) (8 * body.getResources().getDisplayMetrics().density));
+        }
+    }
+
     private static String renderBody(Context context, MessageMerger.DisplayMessage msg) {
         if (msg.getType() == MessageType.TEXT && msg.getText() != null) {
             return msg.getText();
         }
         String label = ChatTimeFormat.mediaLabel(context, msg.getType());
         if (msg.getAttachment() != null && !msg.getAttachment().getFileName().isEmpty()) {
-            return "[" + label + "] " + msg.getAttachment().getFileName();
+            return msg.getAttachment().getFileName();
         }
-        return "[" + label + "]";
+        return label;
     }
 
     static final class DateHolder extends RecyclerView.ViewHolder {
@@ -224,9 +270,9 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
             Context context = binding.getRoot().getContext();
             binding.bubble.setBackgroundResource(
                     highlighted ? R.drawable.bg_bubble_highlight : R.drawable.bg_bubble_sent);
-            binding.messageText.setText(renderBody(context, msg));
+            bindBody(binding.mediaContainer, binding.messageText, msg, listener);
 
-            binding.bubble.setOnClickListener(msg.getType() != MessageType.TEXT && msg.getAttachment() != null
+            binding.bubble.setOnClickListener(msg.getType() == MessageType.FILE && msg.getAttachment() != null
                     && msg.getSendState() == SendState.SENT ? v -> listener.onOpenMedia(msg) : null);
             binding.retryAction.setVisibility(View.VISIBLE);
             SendState state = msg.getSendState();
@@ -287,9 +333,9 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
             }
             binding.bubble.setBackgroundResource(
                     highlighted ? R.drawable.bg_bubble_highlight : R.drawable.bg_bubble_received);
-            binding.messageText.setText(renderBody(context, msg));
+            bindBody(binding.mediaContainer, binding.messageText, msg, listener);
             binding.messageMeta.setText(ChatTimeFormat.formatMessageTime(context, msg.getTimestampMs()));
-            binding.bubble.setOnClickListener(msg.getType() != MessageType.TEXT && msg.getAttachment() != null
+            binding.bubble.setOnClickListener(msg.getType() == MessageType.FILE && msg.getAttachment() != null
                     ? v -> listener.onOpenMedia(msg) : null);
         }
     }
@@ -312,6 +358,7 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
                     && Objects.equals(oldItem.senderDisplay, newItem.senderDisplay)
                     && Objects.equals(oldItem.sender, newItem.sender)
                     && Objects.equals(oldItem.message.getText(), newItem.message.getText())
+                    && Objects.equals(oldItem.message.getLocalFilePath(), newItem.message.getLocalFilePath())
                     && Objects.equals(oldItem.message.getType(), newItem.message.getType())
                     && vn.edu.hcmute.group2.chatapp.domain.MediaInput.attachmentsEqual(
                             oldItem.message.getAttachment(), newItem.message.getAttachment())

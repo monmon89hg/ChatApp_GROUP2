@@ -58,16 +58,24 @@ public final class ChatMediaViewModel extends AndroidViewModel {
     private void save(){saved.set("mediaOwner",uid);saved.set("mediaCid",cid);saved.set("mediaPath",path);
         saved.set("mediaMid",mid);saved.set("mediaType",type==null?null:type.name());}
     private void publish(Stage stage,int error){save();state.setValue(new State(stage,path,error));}
+    boolean hd() { return Boolean.TRUE.equals(saved.get("imageHd")); }
+    void setHd(boolean enabled) { saved.set("imageHd", enabled); }
+    boolean trayOpen() { return Boolean.TRUE.equals(saved.get("trayOpen")); }
+    void setTrayOpen(boolean open) { saved.set("trayOpen", open); }
+    void preparePhoto(Uri source) {
+        prepare(source, MessageType.IMAGE, null, !hd());
+    }
+
     public void prepare(Uri source,MessageType selectedType){
-        prepare(source, selectedType, null);
+        prepare(source, selectedType, null, false);
     }
 
     // Only the recorder creates these files. A picked document always goes through prepare(Uri,...).
     void prepareRecording(File recording) {
-        prepare(Uri.fromFile(recording), MessageType.AUDIO, recording);
+        prepare(Uri.fromFile(recording), MessageType.AUDIO, recording, false);
     }
 
-    private void prepare(Uri source, MessageType selectedType, File recording) {
+    private void prepare(Uri source, MessageType selectedType, File recording, boolean optimize) {
         State current=state.getValue();
         if(current!=null&&(current.stage==Stage.PREPARING||current.stage==Stage.QUEUING)){
             if (recording != null) recording.delete();
@@ -82,7 +90,7 @@ public final class ChatMediaViewModel extends AndroidViewModel {
         int token=++generation;final String actor=uid,conversation=cid;
         mid=ChatInput.newMessageId();path=null;type=selectedType;final String id=mid;
         publish(Stage.PREPARING,0);
-        MediaFiles.prepare(getApplication(),source,selectedType,actor,conversation,id).addOnCompleteListener(done->{
+        MediaFiles.prepare(getApplication(),source,selectedType,actor,conversation,id,optimize).addOnCompleteListener(done->{
             if (recording != null) recording.delete();
             if(token!=generation||!actor.equals(currentUid())||!conversation.equals(cid)){
                 if (done.isSuccessful() && app.outbox() != null) {
@@ -91,6 +99,7 @@ public final class ChatMediaViewModel extends AndroidViewModel {
                 return;
             }
             if(done.isSuccessful()){path=done.getResult();publish(Stage.READY,0);}
+            else if (done.getException() instanceof MediaFiles.PhotoTooLarge) publish(Stage.ERROR, R.string.tray_too_large);
             else publish(Stage.ERROR,AccountUi.errorText(done.getException()));
         });
     }

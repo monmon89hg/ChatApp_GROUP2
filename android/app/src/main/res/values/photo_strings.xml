@@ -1,0 +1,18 @@
+<resources>
+    <string name="tray_all">Tất cả ảnh</string>
+    <string name="tray_browse">Mở trình chọn ảnh của thiết bị</string>
+    <string name="tray_allow">Cho phép xem ảnh</string>
+    <string name="tray_manage">Chọn ảnh khác</string>
+    <string name="tray_device">Chọn từ thiết bị</string>
+    <string name="tray_permission">Để xem ảnh ngay tại đây, hãy chọn những ảnh bạn muốn cho phép ChatApp truy cập.</string>
+    <string name="tray_empty">Chưa có ảnh JPEG, PNG hoặc WebP trong album này.</string>
+    <string name="tray_unavailable">Không tải được thư viện ảnh. Hãy thử lại hoặc chọn từ thiết bị.</string>
+    <string name="tray_hd_off">HD  Tắt</string>
+    <string name="tray_hd_on">HD  Bật</string>
+    <string name="tray_original">Gửi ảnh gốc, tối đa 5 MiB</string>
+    <string name="tray_optimize">Tối ưu ảnh lớn để gửi nhanh hơn</string>
+    <string name="tray_expand">Mở rộng khay ảnh</string>
+    <string name="tray_collapse">Thu gọn khay ảnh</string>
+    <string name="tray_photo">Ảnh %1$d</string>
+    <string name="tray_too_large">Ảnh gốc vượt giới hạn 5 MiB. Hãy tắt HD hoặc chọn ảnh khác.</string>
+</resources>

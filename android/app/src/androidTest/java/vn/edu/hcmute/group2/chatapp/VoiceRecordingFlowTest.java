@@ -6,6 +6,7 @@ import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.isEnabled;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
+import static androidx.test.espresso.matcher.ViewMatchers.withContentDescription;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.not;
 import static org.junit.Assert.*;
@@ -61,7 +62,7 @@ public class VoiceRecordingFlowTest {
         awaitVisible(allOf(withId(R.id.record_button), isEnabled()));
         onView(withId(R.id.record_button)).perform(activate());
         awaitVisible(withId(R.id.record_timer));
-        awaitVisible(allOf(withId(R.id.record_button), withText(R.string.media_stop)));
+        awaitVisible(allOf(withId(R.id.record_button), withContentDescription(R.string.media_stop)));
         SystemClock.sleep(2100);
     }
 
@@ -95,13 +96,15 @@ public class VoiceRecordingFlowTest {
             assertTrue(first.length() > 0);
             await(() -> recordingCount(dir) == initial);
             onView(withId(R.id.audio_preview_button)).perform(activate());
-            awaitVisible(allOf(withId(R.id.audio_preview_button), withText(R.string.media_stop)));
-            awaitVisible(allOf(withId(R.id.audio_preview_button), withText(R.string.media_listen)));
+            awaitVisible(allOf(withId(R.id.audio_preview_button), withContentDescription(R.string.media_stop)));
+            awaitVisible(allOf(withId(R.id.audio_preview_button), withContentDescription(R.string.media_listen)));
             onView(withId(R.id.record_button)).perform(activate());
             awaitVisible(withText(R.string.media_replace_audio));
             onView(withId(android.R.id.button2)).perform(activate());
             assertEquals(first, selection(scenario));
             onView(withId(R.id.record_button)).perform(activate());
+            awaitVisible(withText(R.string.media_replace_audio));
+            awaitVisible(allOf(withId(android.R.id.button1), isEnabled()));
             onView(withId(android.R.id.button1)).perform(activate());
             awaitVisible(withId(R.id.record_timer));
             await(() -> !first.exists());
@@ -119,7 +122,7 @@ public class VoiceRecordingFlowTest {
             String mid = pending.getParentFile().getName();
             // No cloud storage in this variant. The queued copy must remain available for retry.
             onView(withId(R.id.media_send_button)).perform(activate());
-            awaitVisible(allOf(withId(R.id.record_button), isEnabled(), withText(R.string.media_record_short)));
+            awaitVisible(allOf(withId(R.id.record_button), isEnabled(), withContentDescription(R.string.media_record)));
             app.outbox().discardSelection(uid, room, mid, pending.getPath());
             java.util.concurrent.CountDownLatch fence = new java.util.concurrent.CountDownLatch(1);
             app.outbox().loadDraft(uid, room, ignored -> fence.countDown());

@@ -213,7 +213,7 @@ public class Tv2EmulatorFlowTest {
             onView(withId(R.id.details)).perform(activate());
             awaitVisible(withId(R.id.add));
             onView(withId(R.id.add)).perform(activate());
-            awaitVisible(withText(R.string.people_added));
+            awaitVisible(allOf(withId(R.id.add), androidx.test.espresso.matcher.ViewMatchers.withContentDescription(R.string.people_added)));
             Tasks.await(app.accounts().addContact(secondUid), 12, TimeUnit.SECONDS);
             assertEquals(1L, Tasks.await(app.accounts().listContacts(), 12, TimeUnit.SECONDS).stream()
                     .filter(contact -> secondUid.equals(contact.getUid())).count());

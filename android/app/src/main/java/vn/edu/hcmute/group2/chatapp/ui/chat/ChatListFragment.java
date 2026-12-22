@@ -36,6 +36,11 @@ public final class ChatListFragment extends Fragment {
         binding = FragmentChatListBinding.bind(view);
         model = new ViewModelProvider(this).get(ChatListViewModel.class);
         model.ensureObserving();
+        new ViewModelProvider(requireActivity()).get(
+                vn.edu.hcmute.group2.chatapp.ui.call.CallViewModel.class)
+                .incomingUnavailable().observe(getViewLifecycleOwner(), unavailable ->
+                        binding.callNotice.setVisibility(Boolean.TRUE.equals(unavailable)
+                                ? View.VISIBLE : View.GONE));
         anchorRestored = false;
 
         setupMenu();
@@ -111,15 +116,15 @@ public final class ChatListFragment extends Fragment {
             binding.statePanel.setVisibility(View.VISIBLE);
             if (state.errorMessage != 0 && !state.hasAnyLoaded) {
                 binding.stateMessage.setText(state.errorMessage);
-                binding.stateAction.setText(R.string.common_retry);
+                AccountUi.action(binding.stateAction, R.drawable.ic_retry, R.string.common_retry);
                 binding.stateAction.setOnClickListener(v -> model.retry());
             } else if (hasQuery) {
                 binding.stateMessage.setText(R.string.chat_search_empty);
-                binding.stateAction.setText(R.string.chat_clear_search);
+                AccountUi.action(binding.stateAction, R.drawable.ic_close, R.string.chat_clear_search);
                 binding.stateAction.setOnClickListener(v -> binding.searchInput.setText(""));
             } else {
                 binding.stateMessage.setText(R.string.chat_list_empty);
-                binding.stateAction.setText(R.string.chat_list_empty_action);
+                AccountUi.action(binding.stateAction, R.drawable.ic_account_add, R.string.chat_list_empty_action);
                 binding.stateAction.setOnClickListener(v ->
                         NavHostFragment.findNavController(this).navigate(R.id.people_search));
             }

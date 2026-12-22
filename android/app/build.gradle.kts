@@ -27,8 +27,12 @@ if (rtcTokenUrl.isNotEmpty()) {
     ) { "chatappRtcTokenUrl must be https://<trusted-host>[:port]/rtc/token without credentials or query" }
 }
 
+// Android Studio Run may use a private, project-local list of fictional dev numbers.
+val localTestPhones = providers.fileContents(
+    rootProject.layout.projectDirectory.file("chatapp-test-phones.local")
+).asText.map { it.trim() }
 val cloudTestPhones = providers.gradleProperty("chatappTestPhones")
-    .orElse("").get()
+    .orElse(localTestPhones).orElse("").get()
     .split(',').map(String::trim).filter(String::isNotEmpty)
 
 require(cloudTestPhones.all { it.matches(Regex("""\+[1-9][0-9]{7,14}""")) }) {
@@ -58,11 +62,7 @@ android {
             "false"
         )
 
-        buildConfigField(
-            "String",
-            "CLOUD_TEST_PHONES",
-            "\"${cloudTestPhones.joinToString(",")}\""
-        )
+        buildConfigField("String", "CLOUD_TEST_PHONES", "\"\"")
 
         buildConfigField(
             "String",
@@ -73,6 +73,9 @@ android {
 
     buildTypes {
         debug {
+            if (!emulator) {
+                buildConfigField("String", "CLOUD_TEST_PHONES", "\"${cloudTestPhones.joinToString(",")}\"")
+            }
             if (rtcTokenUrl.isEmpty()) {
                 buildConfigField("String", "RTC_TOKEN_URL", "\"http://10.0.2.2:3000/rtc/token\"")
             }

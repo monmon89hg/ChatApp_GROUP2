@@ -8,16 +8,16 @@
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/search_layout"
-        style="@style/Widget.ChatApp.Input"
+        style="@style/Widget.ChatApp.Search"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="@dimen/spacing_medium"
         android:layout_marginTop="@dimen/spacing_small"
-        android:hint="@string/chat_search_messages_hint"
         app:endIconMode="clear_text"
         app:startIconDrawable="@drawable/ic_search">
 
         <com.google.android.material.textfield.TextInputEditText
+            android:hint="@string/chat_search_messages_hint"
             android:id="@+id/search_input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -82,13 +82,11 @@
                 android:textAppearance="@style/TextAppearance.ChatApp.Support" />
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/clear_action"
-                style="@style/Widget.ChatApp.Button.Secondary"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_medium"
-                android:text="@string/chat_clear_search"
-                android:visibility="gone" />
+                android:id="@+id/clear_action" style="@style/Widget.ChatApp.Icon"
+                android:layout_gravity="center_horizontal"
+                android:contentDescription="@string/chat_clear_search" android:tooltipText="@string/chat_clear_search"
+                android:layout_marginTop="@dimen/spacing_medium" android:visibility="gone"
+                app:icon="@drawable/ic_close" />
         </LinearLayout>
     </FrameLayout>
 </LinearLayout>

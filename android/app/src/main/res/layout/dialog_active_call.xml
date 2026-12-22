@@ -48,7 +48,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:gravity="center"
-        android:text="00:00"
+        android:text="@string/call_initial_time"
         android:textColor="#FFFFFF"
         android:textSize="28sp"
         android:fontFamily="monospace" />
@@ -95,7 +95,15 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginEnd="6dp"
-            android:text="@string/call_mute"
+            android:contentDescription="@string/call_mute"
+            android:tooltipText="@string/call_mute"
+            android:minHeight="48dp"
+            app:cornerRadius="28dp"
+            app:icon="@drawable/ic_mic"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="24dp"
+            app:iconTint="@color/chat_on_primary"
             android:enabled="false" />
 
         <com.google.android.material.button.MaterialButton
@@ -104,7 +112,15 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginStart="6dp"
-            android:text="@string/call_speaker"
+            android:contentDescription="@string/call_speaker"
+            android:tooltipText="@string/call_speaker"
+            android:minHeight="48dp"
+            app:cornerRadius="28dp"
+            app:icon="@drawable/ic_speaker"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="24dp"
+            app:iconTint="@color/chat_on_primary"
             android:enabled="false" />
 
     </LinearLayout>
@@ -124,7 +140,15 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginEnd="6dp"
-            android:text="@string/call_camera_off"
+            android:contentDescription="@string/call_camera_off"
+            android:tooltipText="@string/call_camera_off"
+            android:minHeight="48dp"
+            app:cornerRadius="28dp"
+            app:icon="@drawable/ic_video_call"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="24dp"
+            app:iconTint="@color/chat_on_primary"
             android:enabled="false" />
 
         <com.google.android.material.button.MaterialButton
@@ -133,7 +157,15 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginStart="6dp"
-            android:text="@string/call_switch_camera"
+            android:contentDescription="@string/call_switch_camera"
+            android:tooltipText="@string/call_switch_camera"
+            android:minHeight="48dp"
+            app:cornerRadius="28dp"
+            app:icon="@drawable/ic_switch_camera"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="24dp"
+            app:iconTint="@color/chat_on_primary"
             android:enabled="false" />
 
     </LinearLayout>
@@ -145,7 +177,15 @@
         android:layout_height="56dp"
         android:layout_marginTop="20dp"
         android:backgroundTint="#DC2626"
-        android:text="@string/call_end"
+        android:contentDescription="@string/call_end"
+            android:tooltipText="@string/call_end"
+            android:minHeight="48dp"
+            app:cornerRadius="28dp"
+            app:icon="@drawable/ic_hangup"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="24dp"
+            app:iconTint="@color/white"
         android:textColor="#FFFFFF"
         android:textSize="16sp" />
 

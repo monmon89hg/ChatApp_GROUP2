@@ -10,9 +10,12 @@
         <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:textAppearance="@style/TextAppearance.ChatApp.Support" android:layout_marginTop="@dimen/spacing_small"
             android:accessibilityLiveRegion="polite" android:visibility="gone" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/retry"
-            style="@style/Widget.ChatApp.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_small" android:text="@string/common_retry" android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/retry" style="@style/Widget.ChatApp.Icon"
+            android:layout_gravity="center_horizontal"
+            android:contentDescription="@string/common_retry" android:tooltipText="@string/common_retry"
+            android:layout_marginTop="@dimen/spacing_small" android:visibility="gone"
+            app:icon="@drawable/ic_retry" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="vertical" android:background="@drawable/bg_account_panel"
             android:layout_marginTop="@dimen/spacing_small" android:layout_marginBottom="@dimen/spacing_medium"
@@ -26,9 +29,12 @@
             <TextView android:id="@+id/photo_status" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:textAppearance="@style/TextAppearance.ChatApp.Support" android:gravity="center"
                 android:accessibilityLiveRegion="polite" android:visibility="gone" android:layout_marginTop="@dimen/spacing_small" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/retry_photo"
-                style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal" android:text="@string/common_retry" android:visibility="gone" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/retry_photo" style="@style/Widget.ChatApp.Icon"
+                android:layout_gravity="center_horizontal"
+                android:contentDescription="@string/common_retry" android:tooltipText="@string/common_retry"
+                android:visibility="gone"
+                app:icon="@drawable/ic_retry" />
             <TextView android:id="@+id/name" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:textAppearance="@style/TextAppearance.ChatApp.Title" android:gravity="center" android:layout_marginTop="@dimen/spacing_small" />
             <TextView android:id="@+id/phone_label" android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -40,22 +46,21 @@
                 android:drawablePadding="6dp" android:textSize="16sp" android:textColor="@color/chat_text_primary" android:layout_height="wrap_content"
                 android:textAppearance="@style/TextAppearance.ChatApp.Support" android:gravity="center" android:textDirection="ltr" />
         </LinearLayout>
-        <com.google.android.material.button.MaterialButton android:id="@+id/edit"
-            app:icon="@drawable/ic_account_edit" app:iconGravity="textStart" android:minHeight="56dp"
-            style="@style/Widget.ChatApp.Button.Primary" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_small" android:text="@string/profile_edit" android:visibility="gone" />
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/language"
-            style="@style/Widget.ChatApp.Button.Secondary"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_small"
-            android:text="@string/language_title" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/logout"
-            style="@style/Widget.ChatApp.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_small" android:text="@string/session_logout" android:textColor="@color/chat_error"
-            app:icon="@drawable/ic_account_logout" app:iconGravity="textStart"
-            android:minHeight="56dp" app:iconTint="@color/chat_error" app:strokeColor="@color/chat_divider" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" android:orientation="horizontal" android:layout_marginTop="16dp">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/edit" style="@style/Widget.ChatApp.Icon.Filled"
+                android:layout_marginHorizontal="6dp" android:contentDescription="@string/profile_edit"
+                android:tooltipText="@string/profile_edit" app:icon="@drawable/ic_account_edit" android:visibility="gone" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/language" style="@style/Widget.ChatApp.Icon.Filled"
+                android:layout_marginHorizontal="6dp" android:contentDescription="@string/language_title"
+                android:tooltipText="@string/language_title" app:icon="@drawable/ic_globe" app:backgroundTint="@color/chat_bubble_sent" app:iconTint="@color/chat_primary" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/logout" style="@style/Widget.ChatApp.Icon.Filled"
+                android:layout_marginHorizontal="6dp" android:contentDescription="@string/session_logout"
+                android:tooltipText="@string/session_logout" app:icon="@drawable/ic_account_logout" app:backgroundTint="@color/chat_bubble_received" app:iconTint="@color/chat_error" />
+        </LinearLayout>
         <TextView android:id="@+id/version" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:textAppearance="@style/TextAppearance.ChatApp.Support" android:gravity="center" android:layout_marginTop="@dimen/spacing_medium" />
     </LinearLayout>
