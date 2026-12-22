@@ -37,6 +37,8 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
         void onRetry(String messageId);
         void onCancel(String messageId);
         InlineMedia inlineMedia();
+        default void onActions(MessageMerger.DisplayMessage msg) {}
+        default void onQuote(String id) {}
         default void onOpenMedia(MessageMerger.DisplayMessage message) {}
     }
 
@@ -69,6 +71,11 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
         @Nullable final UserProfile sender;
         final SenderDisplay senderDisplay;
         final boolean highlighted;
+        String quote;
+        String seen;
+        boolean joinsPrevious;
+        boolean joinsNext;
+        boolean latestSent;
 
         static Row dateHeader(long dayKey, String label) {
             return new Row(TYPE_DATE, "date_" + dayKey, label, null, null, SenderDisplay.NONE, false);
@@ -124,26 +131,39 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
             @Nullable String highlightedMessageId) {
         List<Row> rows = new ArrayList<>();
         long previousDay = Long.MIN_VALUE;
+        Row lastOutgoing = null;
         for (int i = 0; i < messages.size(); i++) {
             MessageMerger.DisplayMessage msg = messages.get(i);
             long ts = msg.getTimestampMs();
             if (ts > 0L) {
                 long day = ChatTimeFormat.dayKey(ts);
                 if (day != previousDay) {
-                    rows.add(Row.dateHeader(day, ChatTimeFormat.formatDateHeader(context, ts)));
+                    rows.add(Row.dateHeader(day, ChatTimeFormat.formatSearchTimestamp(context, ts)));
                     previousDay = day;
                 }
             }
             boolean sent = currentUid != null && currentUid.equals(msg.getSenderId());
             MessageMerger.DisplayMessage next = i + 1 < messages.size() ? messages.get(i + 1) : null;
             SenderDisplay display = SenderDisplay.forMessage(sent, isGroup, msg, next);
+            if (display == SenderDisplay.AVATAR_SPACE && !grouped(msg, next)) display = SenderDisplay.AVATAR;
             UserProfile sender = display == SenderDisplay.GROUP_NAME || display == SenderDisplay.AVATAR
                     ? senderProfiles.get(msg.getSenderId()) : null;
             boolean highlighted = highlightedMessageId != null
                     && highlightedMessageId.equals(msg.getId());
-            rows.add(Row.message(sent, msg, sender, display, highlighted));
+            Row row = Row.message(sent, msg, sender, display, highlighted);
+            row.joinsPrevious = i > 0 && grouped(messages.get(i - 1), msg);
+            row.joinsNext = grouped(msg, next);
+            if (sent && !msg.isPending()) lastOutgoing = row;
+            rows.add(row);
         }
+        if (lastOutgoing != null) lastOutgoing.latestSent = true;
         return rows;
+    }
+
+    static boolean grouped(MessageMerger.DisplayMessage first, @Nullable MessageMerger.DisplayMessage second) {
+        if (second == null || first.isPending() || second.isPending()
+                || first.extras.recalled || second.extras.recalled || second.extras.replyTo != null) return false;
+        return SenderDisplay.forMessage(false, false, first, second) == SenderDisplay.AVATAR_SPACE;
     }
 
     public int findPositionByMessageId(String messageId) {
@@ -188,12 +208,80 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
     @Override
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
         Row row = getItem(position);
+        if (row.message != null) {
+            View bubble = holder.itemView.findViewById(R.id.bubble);
+            TextView quote = bubble.findViewById(R.id.reply_quote);
+            TextView reactions = bubble.findViewById(R.id.reaction_summary);
+            MessageMerger.DisplayMessage msg = row.message;
+            quote.setText(row.quote);
+            quote.setVisibility(row.quote == null ? View.GONE : View.VISIBLE);
+            quote.setOnClickListener(v -> listener.onQuote(msg.extras.replyTo));
+            reactions.setText(msg.extras.summary());
+            reactions.setVisibility(msg.extras.reactions.isEmpty() ? View.GONE : View.VISIBLE);
+            reactions.setOnClickListener(v -> listener.onActions(msg));
+            bubble.setOnLongClickListener(msg.isPending() || msg.extras.recalled ? null : v -> {
+                listener.onActions(msg);
+                return true;
+            });
+            bubble.setLongClickable(!msg.isPending() && !msg.extras.recalled);
+        }
         if (holder instanceof DateHolder) {
             ((DateHolder) holder).binding.dateLabel.setText(row.dateLabel);
         } else if (holder instanceof SentHolder && row.message != null) {
             ((SentHolder) holder).bind(row.message, row.highlighted, listener);
+            styleMessage(holder.itemView, row, true);
         } else if (holder instanceof ReceivedHolder && row.message != null) {
             ((ReceivedHolder) holder).bind(row.message, row.sender, row.senderDisplay, row.highlighted, listener);
+            if (row.joinsPrevious) ((ReceivedHolder) holder).binding.senderName.setVisibility(View.GONE);
+            styleMessage(holder.itemView, row, false);
+        }
+    }
+
+    private static void styleMessage(View root, Row row, boolean sent) {
+        Context context = root.getContext();
+        MessageMerger.DisplayMessage msg = row.message;
+        float dp = root.getResources().getDisplayMetrics().density;
+        View bubble = root.findViewById(R.id.bubble);
+        TextView body = root.findViewById(R.id.message_text);
+        TextView meta = root.findViewById(R.id.message_meta);
+        boolean visual = msg.getType() == MessageType.IMAGE;
+        int fill = sent ? R.color.chat_bubble_sent : R.color.chat_bubble_received;
+        int ink = sent ? R.color.chat_on_sent : R.color.chat_text_primary;
+        body.setTextColor(ContextCompat.getColor(context, ink));
+        body.setTypeface(null, msg.extras.recalled ? android.graphics.Typeface.ITALIC : android.graphics.Typeface.NORMAL);
+        androidx.core.widget.TextViewCompat.setCompoundDrawableTintList(body,
+                android.content.res.ColorStateList.valueOf(ContextCompat.getColor(context, ink)));
+        root.setPadding(0, Math.round((row.joinsPrevious ? 2 : 10) * dp), 0, Math.round(dp));
+        boolean right = sent != (root.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL);
+        float round = 21 * dp;
+        float top = row.joinsPrevious ? 6 * dp : round;
+        float bottom = row.joinsNext ? 6 * dp : round;
+        float tl = right ? round : top, tr = right ? top : round;
+        float bl = right ? round : bottom, br = right ? bottom : round;
+        android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
+        shape.setCornerRadii(new float[]{tl, tl, tr, tr, br, br, bl, bl});
+        shape.setColor(visual ? android.graphics.Color.TRANSPARENT : ContextCompat.getColor(context, fill));
+        if (row.highlighted) shape.setStroke(Math.round(2 * dp), ContextCompat.getColor(context,
+                sent && !visual ? R.color.chat_voice_track : R.color.chat_primary));
+        bubble.setBackground(shape);
+        if (visual) {
+            com.google.android.material.imageview.ShapeableImageView image = bubble.findViewById(R.id.poster);
+            image.setShapeAppearanceModel(image.getShapeAppearanceModel().toBuilder()
+                    .setTopLeftCornerSize(tl).setTopRightCornerSize(tr)
+                    .setBottomLeftCornerSize(bl).setBottomRightCornerSize(br).build());
+        }
+        boolean receipt = row.latestSent || row.seen != null;
+        boolean keep = msg.isPending() || receipt;
+        meta.setVisibility(keep ? View.VISIBLE : View.GONE);
+        meta.setCompoundDrawablesRelativeWithIntrinsicBounds(receipt ? R.drawable.ic_sent_check : 0, 0, 0, 0);
+        if (receipt) {
+            String time = ChatTimeFormat.formatMessageTime(context, msg.getTimestampMs());
+            meta.setText(row.seen == null ? context.getString(R.string.chat_meta_sent, time)
+                    : context.getString(R.string.chat_meta_seen, row.seen, time));
+        }
+        if (msg.getType() == MessageType.TEXT && !keep) {
+            bubble.setOnClickListener(v -> meta.setVisibility(meta.getVisibility() == View.VISIBLE
+                    ? View.GONE : View.VISIBLE));
         }
     }
 
@@ -211,7 +299,7 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
     }
 
     private static void bindBody(FrameLayout slot, TextView body, MessageMerger.DisplayMessage msg,
-                                 Listener listener) {
+                                 Listener listener, boolean outgoing) {
         boolean inline = msg.getType() == MessageType.IMAGE || msg.getType() == MessageType.VIDEO
                 || msg.getType() == MessageType.AUDIO;
         slot.setVisibility(inline ? View.VISIBLE : View.GONE);
@@ -228,7 +316,14 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
                 if (available > 0) params.width = Math.min(params.width, available);
                 slot.setTag(listener.inlineMedia().new Cell(binding));
             }
-            ((InlineMedia.Cell) slot.getTag()).bind(msg);
+            InlineMedia.Cell cell = (InlineMedia.Cell) slot.getTag();
+            cell.bind(msg, outgoing);
+            View visual = slot.findViewById(R.id.visual);
+            visual.setOnLongClickListener(msg.isPending() ? null : v -> {
+                listener.onActions(msg);
+                return true;
+            });
+            visual.setLongClickable(!msg.isPending());
         } else {
             clear(slot);
             body.setText(renderBody(body.getContext(), msg));
@@ -239,6 +334,7 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
     }
 
     private static String renderBody(Context context, MessageMerger.DisplayMessage msg) {
+        if (msg.extras.recalled) return context.getString(R.string.social_removed);
         if (msg.getType() == MessageType.TEXT && msg.getText() != null) {
             return msg.getText();
         }
@@ -268,9 +364,7 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
 
         void bind(MessageMerger.DisplayMessage msg, boolean highlighted, Listener listener) {
             Context context = binding.getRoot().getContext();
-            binding.bubble.setBackgroundResource(
-                    highlighted ? R.drawable.bg_bubble_highlight : R.drawable.bg_bubble_sent);
-            bindBody(binding.mediaContainer, binding.messageText, msg, listener);
+            bindBody(binding.mediaContainer, binding.messageText, msg, listener, true);
 
             binding.bubble.setOnClickListener(msg.getType() == MessageType.FILE && msg.getAttachment() != null
                     && msg.getSendState() == SendState.SENT ? v -> listener.onOpenMedia(msg) : null);
@@ -331,9 +425,7 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
                 binding.senderAvatar.setVisibility(group ? View.GONE : View.INVISIBLE);
                 binding.senderAvatar.bind(null, "");
             }
-            binding.bubble.setBackgroundResource(
-                    highlighted ? R.drawable.bg_bubble_highlight : R.drawable.bg_bubble_received);
-            bindBody(binding.mediaContainer, binding.messageText, msg, listener);
+            bindBody(binding.mediaContainer, binding.messageText, msg, listener, false);
             binding.messageMeta.setText(ChatTimeFormat.formatMessageTime(context, msg.getTimestampMs()));
             binding.bubble.setOnClickListener(msg.getType() == MessageType.FILE && msg.getAttachment() != null
                     ? v -> listener.onOpenMedia(msg) : null);
@@ -355,6 +447,14 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
                 return false;
             }
             return oldItem.highlighted == newItem.highlighted
+                    && oldItem.joinsPrevious == newItem.joinsPrevious
+                    && oldItem.joinsNext == newItem.joinsNext
+                    && oldItem.latestSent == newItem.latestSent
+                    && Objects.equals(oldItem.quote, newItem.quote)
+                    && Objects.equals(oldItem.seen, newItem.seen)
+                    && Objects.equals(oldItem.message.extras.replyTo, newItem.message.extras.replyTo)
+                    && oldItem.message.extras.recalled == newItem.message.extras.recalled
+                    && oldItem.message.extras.reactions.equals(newItem.message.extras.reactions)
                     && Objects.equals(oldItem.senderDisplay, newItem.senderDisplay)
                     && Objects.equals(oldItem.sender, newItem.sender)
                     && Objects.equals(oldItem.message.getText(), newItem.message.getText())

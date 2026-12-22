@@ -119,6 +119,10 @@ public final class OutboxManager {
     }
 
     public void enqueueText(String uid, String conversationId, String rawText) {
+        enqueueText(uid, conversationId, rawText, null);
+    }
+
+    public void enqueueText(String uid, String conversationId, String rawText, String replyTo) {
         if (uid == null || !uid.equals(activeUid)) {
             return;
         }
@@ -144,6 +148,7 @@ public final class OutboxManager {
                 now,
                 0,
                 null);
+        entity.replyTo = replyTo;
         ioExecutor.execute(() -> {
             if (!sessionActive(uid, generation)) {
                 return;
@@ -286,7 +291,7 @@ public final class OutboxManager {
         if (chatRepository instanceof FirestoreChatRepository) {
             FirestoreChatRepository firestore = (FirestoreChatRepository) chatRepository;
             return type == MessageType.TEXT
-                    ? firestore.sendTextForUser(row.uid, row.conversationId, row.messageId, row.text, fence)
+                    ? firestore.sendTextForUser(row.uid, row.conversationId, row.messageId, row.text, row.replyTo, fence)
                     : firestore.sendMediaForUser(row.uid, row.conversationId, row.messageId, type, attachment, fence);
         }
         // Test/alternative repositories must enforce their own auth scope, just like ChatRepository's contract.

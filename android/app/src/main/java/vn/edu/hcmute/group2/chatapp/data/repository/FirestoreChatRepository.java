@@ -347,6 +347,12 @@ public final class FirestoreChatRepository implements ChatRepository {
     /** Outbox-only session/cancellation fence; checked again inside each transaction attempt. */
     public Task<Message> sendTextForUser(String uid, String conversationId, String messageId,
                                          String text, BooleanSupplier active) {
+        return sendTextForUser(uid, conversationId, messageId, text, null, active);
+    }
+
+    public Task<Message> sendTextForUser(String uid, String conversationId, String messageId,
+                                         String text, @Nullable String replyTo, BooleanSupplier active) {
+        if (replyTo != null && !ChatInput.isValidUuidV4(replyTo)) return failure(ErrorCode.VALIDATION);
         if (uid == null || !uid.equals(currentUid()) || !active.getAsBoolean()) {
             return failure(ErrorCode.UNAUTHENTICATED);
         }
@@ -359,7 +365,7 @@ public final class FirestoreChatRepository implements ChatRepository {
         } catch (IllegalArgumentException e) {
             return failure(ErrorCode.VALIDATION);
         }
-        return sendInternal(uid, conversationId, messageId, MessageType.TEXT, normalized, null, active);
+        return sendInternal(uid, conversationId, messageId, MessageType.TEXT, normalized, null, replyTo, active);
     }
 
     @Override
@@ -379,7 +385,7 @@ public final class FirestoreChatRepository implements ChatRepository {
         if (!MediaInput.validAttachment(conversationId, messageId, uid, type, attachment)) {
             return failure(ErrorCode.VALIDATION);
         }
-        return sendInternal(uid, conversationId, messageId, type, null, attachment, active);
+        return sendInternal(uid, conversationId, messageId, type, null, attachment, null, active);
     }
 
     private Task<Message> sendInternal(
@@ -389,9 +395,9 @@ public final class FirestoreChatRepository implements ChatRepository {
             MessageType type,
             @Nullable String text,
             @Nullable Attachment attachment,
-            BooleanSupplier active) {
+            @Nullable String replyTo, BooleanSupplier active) {
         Map<String, Object> attachmentMap = attachment == null ? null : ChatMapper.writeAttachment(attachment);
-        return sendInternalAttempt(uid, conversationId, messageId, type, text, attachment, attachmentMap, 0, active);
+        return sendInternalAttempt(uid, conversationId, messageId, type, text, attachment, attachmentMap, 0, replyTo, active);
     }
 
     private Task<Message> sendInternalAttempt(
@@ -403,7 +409,7 @@ public final class FirestoreChatRepository implements ChatRepository {
             @Nullable Attachment attachment,
             @Nullable Map<String, Object> attachmentMap,
             int attempt,
-            BooleanSupplier active) {
+            @Nullable String replyTo, BooleanSupplier active) {
         if (!uid.equals(currentUid()) || !active.getAsBoolean()) return failure(ErrorCode.UNAUTHENTICATED);
         DocumentReference convRef = conversationRef(conversationId);
         DocumentReference msgRef = messagesRef(conversationId).document(messageId);
@@ -430,6 +436,7 @@ public final class FirestoreChatRepository implements ChatRepository {
                 if (uid.equals(existingSender)
                         && type.name().equals(existingType)
                         && Objects.equals(text, existingText)
+                        && Objects.equals(replyTo, msgSnap.getString("replyTo"))
                         && sameAttachmentMap(attachmentMap, msgSnap.get("attachment"))) {
                     Long seq = msgSnap.getLong("sequence");
                     return seq == null ? 1L : seq;
@@ -446,6 +453,7 @@ public final class FirestoreChatRepository implements ChatRepository {
             msgData.put("senderId", uid);
             msgData.put("type", type.name());
             msgData.put("text", text);
+            if (replyTo != null) msgData.put("replyTo", replyTo);
             msgData.put("attachment", attachmentMap);
             msgData.put("sequence", seq);
             msgData.put("createdAt", FieldValue.serverTimestamp());
@@ -506,7 +514,7 @@ public final class FirestoreChatRepository implements ChatRepository {
                 return delayTask(delayMs).continueWithTask(ignored ->
                         sendInternalAttempt(
                                 uid, conversationId, messageId, type, text,
-                                attachment, attachmentMap, attempt + 1, active));
+                                attachment, attachmentMap, attempt + 1, replyTo, active));
             });
         });
     }

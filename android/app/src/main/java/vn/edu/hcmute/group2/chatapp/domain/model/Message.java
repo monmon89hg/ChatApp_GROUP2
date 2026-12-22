@@ -13,6 +13,8 @@ public final class Message {
     private final long sequence;
     private final long createdAtMs;
 
+    public final MessageExtras extras;
+
     public Message(
             String id,
             String conversationId,
@@ -22,6 +24,20 @@ public final class Message {
             @Nullable Attachment attachment,
             long sequence,
             long createdAtMs) {
+        this(id, conversationId, senderId, type, text, attachment, sequence, createdAtMs, MessageExtras.EMPTY);
+    }
+
+    public Message(
+            String id,
+            String conversationId,
+            String senderId,
+            MessageType type,
+            @Nullable String text,
+            @Nullable Attachment attachment,
+            long sequence,
+            long createdAtMs,
+            MessageExtras extras) {
+        this.extras = extras;
         this.id = Objects.requireNonNull(id, "id");
         this.conversationId = Objects.requireNonNull(conversationId, "conversationId");
         this.senderId = Objects.requireNonNull(senderId, "senderId");

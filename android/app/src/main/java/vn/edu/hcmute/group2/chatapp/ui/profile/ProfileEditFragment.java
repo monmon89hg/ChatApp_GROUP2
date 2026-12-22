@@ -130,6 +130,7 @@ public final class ProfileEditFragment extends Fragment {
         binding.save.setEnabled(model.canSave(draft));
         AccountUi.action(binding.save, R.drawable.ic_account_check, !model.hasAvatarStorage() && model.preview.getValue() != null
                 ? R.string.profile_save_name : R.string.common_save);
+        binding.save.setText(binding.save.getContentDescription());
         AccountUi.action(binding.pickAvatar, R.drawable.ic_account_photo, model.hasAvatarStorage()
                 ? R.string.profile_change_avatar : R.string.profile_preview);
     }

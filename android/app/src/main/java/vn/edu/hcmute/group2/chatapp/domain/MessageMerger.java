@@ -88,6 +88,7 @@ public final class MessageMerger {
         @Nullable private final ErrorCode lastErrorCode;
         @Nullable private final String localFilePath;
 
+        public final vn.edu.hcmute.group2.chatapp.domain.model.MessageExtras extras;
         private DisplayMessage(
                 String id,
                 String conversationId,
@@ -99,7 +100,9 @@ public final class MessageMerger {
                 long timestampMs,
                 SendState sendState,
                 @Nullable ErrorCode lastErrorCode,
-                @Nullable String localFilePath) {
+                @Nullable String localFilePath,
+                vn.edu.hcmute.group2.chatapp.domain.model.MessageExtras extras) {
+            this.extras = extras;
             this.id = id;
             this.conversationId = conversationId;
             this.senderId = senderId;
@@ -117,14 +120,14 @@ public final class MessageMerger {
             return new DisplayMessage(
                     m.getId(), m.getConversationId(), m.getSenderId(), m.getType(),
                     m.getText(), m.getAttachment(), m.getSequence(), m.getCreatedAtMs(),
-                    SendState.SENT, null, null);
+                    SendState.SENT, null, null, m.extras);
         }
 
         public static DisplayMessage fromPending(PendingMessage p) {
             return new DisplayMessage(
                     p.getMessageId(), p.getConversationId(), p.getUid(), p.getType(),
                     p.getText(), p.getAttachment(), -1L, p.getLocalCreatedAtMs(),
-                    p.getState(), p.getLastErrorCode(), p.getLocalFilePath());
+                    p.getState(), p.getLastErrorCode(), p.getLocalFilePath(), p.extras);
         }
 
         public String getId() { return id; }

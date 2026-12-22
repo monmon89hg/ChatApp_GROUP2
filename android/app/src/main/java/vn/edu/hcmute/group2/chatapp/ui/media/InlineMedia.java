@@ -66,13 +66,35 @@ public final class InlineMedia {
             });
         }
 
-        public void bind(DisplayMessage next) {
+        public void bind(DisplayMessage next, boolean outgoing) {
+            // Receipt, grouping and reaction updates must not restart playback.
+            if (message != null && message.getId().equals(next.getId())
+                    && message.getType() == next.getType()
+                    && message.isPending() == next.isPending()
+                    && java.util.Objects.equals(message.getLocalFilePath(), next.getLocalFilePath())
+                    && vn.edu.hcmute.group2.chatapp.domain.MediaInput.attachmentsEqual(
+                            message.getAttachment(), next.getAttachment())) {
+                message = next;
+                return;
+            }
             clear();
             message = next;
             boolean audio = next.getType() == MessageType.AUDIO;
             boolean video = next.getType() == MessageType.VIDEO;
             ui.visual.setVisibility(audio ? View.GONE : View.VISIBLE);
             ui.controls.setVisibility(audio || video ? View.VISIBLE : View.GONE);
+            ui.seek.configure(audio, outgoing);
+            int light = ui.getRoot().getContext().getColor(R.color.chat_on_sent);
+            int rose = ui.getRoot().getContext().getColor(R.color.chat_bubble_sent);
+            int accent = ui.getRoot().getContext().getColor(R.color.chat_primary);
+            ui.duration.setTextColor(outgoing ? light : accent);
+            ui.retry.setTextColor(outgoing && (audio || video) ? light : accent);
+            ui.play.setBackgroundTintList(android.content.res.ColorStateList.valueOf(outgoing ? light : rose));
+            ui.play.setIconTint(android.content.res.ColorStateList.valueOf(outgoing ? rose : light));
+            ui.visual.setClipToOutline(video);
+            ui.visual.setBackgroundResource(video ? R.drawable.bg_media : android.R.color.transparent);
+            if (video) ui.poster.setShapeAppearanceModel(ui.poster.getShapeAppearanceModel().toBuilder()
+                    .setAllCornerSizes(0).build());
             ui.expand.setVisibility(video && !next.isPending() ? View.VISIBLE : View.GONE);
             ui.visual.setContentDescription(label(video ? R.string.media_video : R.string.media_image));
             ui.visual.setOnClickListener(v -> {
@@ -138,6 +160,13 @@ public final class InlineMedia {
                     return;
                 }
                 preview = task.getResult();
+                if (message.getType() == MessageType.AUDIO) {
+                    preview.samples().addOnSuccessListener(samples -> {
+                        if (request == generation && loader.valid() && visible.contains(this)) {
+                            ui.seek.samples(samples);
+                        }
+                    });
+                }
                 ui.inlineProgress.setVisibility(View.GONE);
                 ui.play.setEnabled(true);
                 ui.seek.setEnabled(true);

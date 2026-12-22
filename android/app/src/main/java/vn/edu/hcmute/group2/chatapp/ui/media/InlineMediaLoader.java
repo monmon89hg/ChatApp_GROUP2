@@ -31,6 +31,14 @@ final class InlineMediaLoader {
         final File file;
         final Bitmap poster;
         final long duration;
+        private Task<float[]> envelope;
+
+        Task<float[]> samples() {
+            if (envelope == null) {
+                envelope = Tasks.call(VoiceEnvelope.WORKER, () -> VoiceEnvelope.read(file, duration));
+            }
+            return envelope;
+        }
         final boolean pending;
         final int sizeKiB;
 

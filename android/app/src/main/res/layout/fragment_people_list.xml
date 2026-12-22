@@ -10,10 +10,14 @@
                 style="@style/Widget.ChatApp.Search" android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content"
                 app:startIconDrawable="@drawable/ic_search" app:endIconMode="clear_text">
                 <com.google.android.material.textfield.TextInputEditText
-                android:hint="@string/people_search_name" android:id="@+id/filter"
+                android:textColorHint="@color/chat_text_tertiary" android:hint="@string/people_search_name" android:id="@+id/filter"
                     android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="@dimen/touch_target_min"
                     android:inputType="text" android:maxLines="1" android:imeOptions="actionDone" />
             </com.google.android.material.textfield.TextInputLayout>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/contact_qr" style="@style/Widget.ChatApp.Icon"
+                android:contentDescription="@string/social_qr" android:tooltipText="@string/social_qr"
+                app:icon="@drawable/ic_contact_qr" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/find_people" style="@style/Widget.ChatApp.Icon.Filled"
                 android:layout_marginHorizontal="6dp" android:contentDescription="@string/people_add"

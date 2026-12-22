@@ -16,6 +16,8 @@ public final class PendingMessage {
     private final int attemptCount;
     @Nullable private final ErrorCode lastErrorCode;
 
+    public final MessageExtras extras;
+
     public PendingMessage(
             String uid,
             String conversationId,
@@ -28,6 +30,23 @@ public final class PendingMessage {
             long localCreatedAtMs,
             int attemptCount,
             @Nullable ErrorCode lastErrorCode) {
+        this(uid, conversationId, messageId, type, text, attachment, localFilePath, state, localCreatedAtMs, attemptCount, lastErrorCode, MessageExtras.EMPTY);
+    }
+
+    public PendingMessage(
+            String uid,
+            String conversationId,
+            String messageId,
+            MessageType type,
+            @Nullable String text,
+            @Nullable Attachment attachment,
+            @Nullable String localFilePath,
+            SendState state,
+            long localCreatedAtMs,
+            int attemptCount,
+            @Nullable ErrorCode lastErrorCode,
+            MessageExtras extras) {
+        this.extras = extras;
         this.uid = Objects.requireNonNull(uid, "uid");
         this.conversationId = Objects.requireNonNull(conversationId, "conversationId");
         this.messageId = Objects.requireNonNull(messageId, "messageId");

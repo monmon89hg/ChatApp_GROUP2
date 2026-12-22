@@ -1,6 +1,8 @@
 <resources>
     <style name="TextAppearance.ChatApp.Title" parent="TextAppearance.Material3.TitleLarge">
         <item name="android:textStyle">bold</item>
+        <item name="android:textSize">23sp</item>
+        <item name="android:letterSpacing">-0.02</item>
         <item name="android:textColor">@color/chat_text_primary</item>
     </style>
     <style name="TextAppearance.ChatApp.Support" parent="TextAppearance.Material3.BodyMedium">
@@ -22,6 +24,7 @@
         <item name="boxCornerRadiusTopEnd">22dp</item>
         <item name="boxCornerRadiusBottomStart">22dp</item>
         <item name="boxCornerRadiusBottomEnd">22dp</item>
+        <item name="boxBackgroundColor">@color/chat_surface</item>
     </style>
     <style name="Widget.ChatApp.Icon" parent="Widget.Material3.Button.IconButton">
         <item name="android:layout_width">48dp</item>
@@ -55,5 +58,24 @@
         <item name="boxCornerRadiusTopEnd">28dp</item>
         <item name="boxCornerRadiusBottomStart">28dp</item>
         <item name="boxCornerRadiusBottomEnd">28dp</item>
+    </style>
+    <style name="ChatAppTabIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/chat_tint</item>
+        <item name="android:height">32dp</item>
+        <item name="android:width">62dp</item>
+    </style>
+    <style name="ChatAppProfileRow" parent="Widget.Material3.Button.TextButton.Icon">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">58dp</item>
+        <item name="android:gravity">center_vertical|start</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">@color/chat_text_primary</item>
+        <item name="android:paddingHorizontal">18dp</item>
+        <item name="cornerRadius">18dp</item>
+        <item name="iconGravity">start</item>
+        <item name="iconSize">23dp</item>
+        <item name="iconTint">@color/chat_primary</item>
+        <item name="iconPadding">16dp</item>
     </style>
 </resources>

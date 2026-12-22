@@ -73,7 +73,7 @@ public final class ChatSearchResultAdapter
                 return text;
             }
             SpannableString span = new SpannableString(text);
-            int bg = ContextCompat.getColor(context, R.color.chat_bubble_sent);
+            int bg = ContextCompat.getColor(context, R.color.chat_tint);
             span.setSpan(new BackgroundColorSpan(bg), range[0], range[1], Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             span.setSpan(new StyleSpan(Typeface.BOLD), range[0], range[1], Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             return span;

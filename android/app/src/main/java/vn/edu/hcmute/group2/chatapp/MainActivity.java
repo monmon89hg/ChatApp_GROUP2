@@ -605,4 +605,17 @@ public class MainActivity extends AppCompatActivity {
                 conversationId);
         navigation.navigate(R.id.chat_detail, args);
     }
+
+    private vn.edu.hcmute.group2.chatapp.data.repository.Presence presence;
+
+    @Override protected void onStart() {
+        super.onStart();
+        presence = new vn.edu.hcmute.group2.chatapp.data.repository.Presence((ChatApplication) getApplication());
+        presence.start();
+    }
+
+    @Override protected void onStop() {
+        presence.stop();
+        super.onStop();
+    }
 }

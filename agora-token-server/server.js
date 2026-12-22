@@ -39,6 +39,13 @@ initializeApp({
 const auth = getAuth();
 const db = getFirestore();
 
+// One opt-in worker per project. No unauthenticated HTTP endpoint can trigger a push.
+if (process.env.CHAT_PUSH_ENABLED === "true") {
+    const { getMessaging } = require("firebase-admin/messaging");
+    const { watchMessages } = require("./chat-push");
+    watchMessages(db, getMessaging());
+}
+
 // Health check
 app.get("/health", (req, res) => {
     res.json({

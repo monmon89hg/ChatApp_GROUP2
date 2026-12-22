@@ -1,36 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:fillViewport="true" android:clipToPadding="false">
+    android:background="@drawable/bg_profile_blush" android:fillViewport="true" android:clipToPadding="false">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="vertical" android:padding="@dimen/spacing_large">
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_large" android:gravity="center_vertical"
-            app:drawableStartCompat="@drawable/ic_account_brand" android:drawablePadding="12dp"
-            android:textColor="@color/chat_primary" android:textSize="22sp"
+            android:layout_marginTop="32dp" android:layout_gravity="center_horizontal" android:gravity="center"
+            app:drawableTopCompat="@drawable/ic_account_brand" android:drawablePadding="12dp"
+            android:textColor="@color/chat_primary" android:textSize="24sp" android:letterSpacing="-0.03"
             android:textStyle="bold" android:text="@string/app_name" />
         <TextView android:id="@+id/auth_title" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:textAppearance="@style/TextAppearance.ChatApp.Title" android:textSize="28sp"
+            android:textAppearance="@style/TextAppearance.ChatApp.Title" android:textSize="25sp" android:gravity="center"
             android:text="@string/auth_title" android:layout_marginTop="32dp" />
         <TextView android:id="@+id/description" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:textAppearance="@style/TextAppearance.ChatApp.Support" android:textSize="16sp"
+            android:textAppearance="@style/TextAppearance.ChatApp.Support" android:textSize="15sp" android:gravity="center"
             android:text="@string/auth_description" android:layout_marginTop="@dimen/spacing_small" />
         <com.google.android.material.textfield.TextInputLayout android:id="@+id/phone_layout"
             style="@style/Widget.ChatApp.Input" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_medium" android:hint="@string/auth_phone"
+            android:layout_marginTop="@dimen/spacing_medium" android:hint="@string/auth_phone" app:startIconTint="@color/chat_primary"
             app:startIconDrawable="@drawable/ic_account_phone" app:endIconMode="clear_text">
             <com.google.android.material.textfield.TextInputEditText android:id="@+id/phone"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="@dimen/touch_target_min"
                 android:textDirection="ltr" android:inputType="phone" android:maxLines="1" android:autofillHints="phone" android:imeOptions="actionGo" />
         </com.google.android.material.textfield.TextInputLayout>
         <TextView android:id="@+id/phone_hint" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:textAppearance="@style/TextAppearance.ChatApp.Support" android:text="@string/auth_phone_hint" android:layout_marginTop="@dimen/spacing_small" />
+            android:textAppearance="@style/TextAppearance.ChatApp.Support" android:textSize="13sp" android:paddingHorizontal="8dp" android:text="@string/auth_phone_hint" android:layout_marginTop="@dimen/spacing_small" />
         <com.google.android.material.textfield.TextInputLayout android:id="@+id/otp_code_layout"
             style="@style/Widget.ChatApp.Input" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_medium" android:hint="@string/auth_code" android:visibility="gone">
             <com.google.android.material.textfield.TextInputEditText android:id="@+id/otp_code"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="@dimen/touch_target_min"
-                android:textDirection="ltr" android:letterSpacing="0.24" android:inputType="number" android:maxLines="1" android:maxLength="6" android:saveEnabled="false" android:imeOptions="actionDone" android:importantForAutofill="no" />
+                android:textDirection="ltr" android:letterSpacing="0.4" android:textSize="22sp" android:gravity="center" android:fontFamily="sans-serif-medium" android:inputType="number" android:maxLines="1" android:maxLength="6" android:saveEnabled="false" android:imeOptions="actionDone" android:importantForAutofill="no" />
         </com.google.android.material.textfield.TextInputLayout>
         <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:textAppearance="@style/TextAppearance.ChatApp.Support" android:layout_marginTop="@dimen/spacing_small"

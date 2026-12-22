@@ -2,11 +2,9 @@ package vn.edu.hcmute.group2.chatapp;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assume.assumeTrue;
 
 import android.content.Context;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
-import androidx.test.platform.app.InstrumentationRegistry;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
@@ -35,8 +33,7 @@ public class ChatConcurrentSendEmulatorTest {
 
     @Test
     public void twoClientsCanOpenAndSendConcurrently() throws Exception {
-        assumeTrue("This test requires the local emulator build", BuildConfig.USE_LOCAL_EMULATORS);
-        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Context context = Tv2EmulatorFlowTest.requireLocalNetwork();
         FirebaseOptions options = new FirebaseOptions.Builder()
                 .setProjectId(PROJECT)
                 .setApplicationId("1:1234567890:android:0000000000000000")
@@ -101,6 +98,24 @@ public class ChatConcurrentSendEmulatorTest {
             for (long sequence = 1; sequence <= 20; sequence++) {
                 org.junit.Assert.assertTrue("Missing sequence " + sequence, sequences.contains(sequence));
             }
+            String target = UUID.randomUUID().toString();
+            Tasks.await(alice.sendText(conversationId, target, "original"), 30, TimeUnit.SECONDS);
+            vn.edu.hcmute.group2.chatapp.data.repository.SocialRepository actions =
+                    new vn.edu.hcmute.group2.chatapp.data.repository.SocialRepository(bobDb, conversationId, bobUid);
+            Tasks.await(actions.react(target, "❤️"), 30, TimeUnit.SECONDS);
+            assertEquals("❤️", Tasks.await(actions.room.collection("messages").document(target)
+                    .get(com.google.firebase.firestore.Source.SERVER), 30, TimeUnit.SECONDS)
+                    .getString("reactions." + bobUid));
+            String reply = UUID.randomUUID().toString();
+            Message result = Tasks.await(bob.sendTextForUser(bobUid, conversationId, reply,
+                    "answer", target, () -> true), 30, TimeUnit.SECONDS);
+            assertEquals(target, result.extras.replyTo);
+            Tasks.await(actions.recall(reply), 30, TimeUnit.SECONDS);
+            com.google.firebase.firestore.DocumentSnapshot deleted = Tasks.await(
+                    actions.room.collection("messages").document(reply).get(), 30, TimeUnit.SECONDS);
+            assertEquals(Boolean.TRUE, deleted.getBoolean("recalled"));
+            org.junit.Assert.assertNull(deleted.get("text"));
+            org.junit.Assert.assertNull(deleted.get("replyTo"));
         } finally {
             workers.shutdownNow();
             aliceAuth.signOut();

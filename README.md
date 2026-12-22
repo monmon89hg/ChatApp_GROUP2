@@ -54,6 +54,12 @@ Mỗi thành viên kiểm thử phân hệ của mình, đính kèm kết quả 
 - **Trải nghiệm Android.** Giao diện Việt–Anh, hỗ trợ xoay màn hình và lưu trạng thái đang thao tác.
 - **Gọi thoại và video 1–1.** Mở cuộc gọi từ phòng trực tiếp. Xem [cách chạy máy chủ và cấu hình Android](agora-token-server/README.md) trước khi thử.
 
+### Tương tác trong hội thoại
+
+- Nhấn giữ tin đã gửi để thả cảm xúc, trả lời hoặc thu hồi tin của mình. Menu hội thoại có thư viện tệp, lịch sử gọi trực tiếp, ghim và đổi hình nền.
+- Danh bạ hỗ trợ QR. Người dùng có thể đăng ký thông báo từ menu Tin nhắn.
+- Xem [cách kiểm thử và cấu hình đồng bộ](docs/SOCIAL_FEATURES.md) trước khi dùng trên Firebase dev. Đồng bộ cần quy tắc và chỉ mục mới. Thông báo cần bật tiến trình gửi trên máy chủ.
+
 ## 3. Kiến trúc và công nghệ
 
 ### Các lựa chọn đã chốt
@@ -204,6 +210,8 @@ Xem [ảnh chụp, kịch bản demo và hướng dẫn kiểm thử TV2](docs/s
 Đặt tên ZIP theo mẫu `Group02_MSSV1_MSSV2_MSSV3_MSSV4_MSSV5.zip`. Giữ thư mục `.git` và loại trừ `build/`, `node_modules/`, tệp keystore và `keystore.properties`. Theo dõi hạn nộp và lịch thuyết trình trên LMS.
 
 ## 8. Liêm chính học thuật và khai báo AI
+
+- Codex hỗ trợ xây dựng và kiểm thử các [tính năng tương tác mới](docs/SOCIAL_FEATURES.md), bao gồm giao diện Android, Room, Firestore Rules và xử lý FCM trên máy chủ.
 
 - **Rà soát tích hợp.** Codex hỗ trợ kiểm tra việc khôi phục phiên, vòng đời ghi âm, cấu hình máy chủ cuộc gọi, gia hạn token và các bài kiểm thử liên quan. Nhóm cần tự đối chiếu kết quả với các PR đã gộp.
 
