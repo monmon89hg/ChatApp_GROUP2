@@ -371,6 +371,12 @@ service cloud.firestore {
       allow update: if validCallUpdate();
       allow delete: if false;
     }
+    // Fictional numbers only. The app checks one known number before sign-in;
+    // no client may list or change this administrator-managed collection.
+    match /testPhoneAllowlist/{phone} {
+      allow get: if phone.matches('^\\+[1-9][0-9]{7,14}$');
+      allow list, write: if false;
+    }
     match /phoneLookup/{phone} {
       allow get: if signedIn();
       allow create: if hasPhone(phone) && owns(request.resource.data.uid)

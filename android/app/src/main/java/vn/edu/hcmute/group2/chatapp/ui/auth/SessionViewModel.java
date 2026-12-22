@@ -19,7 +19,9 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.PhoneAuthCredential;
 import com.google.firebase.auth.PhoneAuthOptions;
 import com.google.firebase.auth.PhoneAuthProvider;
-import java.util.Arrays;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.Source;
+import java.lang.ref.WeakReference;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import vn.edu.hcmute.group2.chatapp.BuildConfig;
@@ -48,6 +50,8 @@ public final class SessionViewModel extends AndroidViewModel {
     private PhoneAuthProvider.ForceResendingToken resendToken;
     private int attempt;
     private boolean requesting;
+    private boolean checkingPhone;
+    private WeakReference<Activity> otpActivity = new WeakReference<>(null);
     private boolean verifying;
     private long requestStartedAt;
 
@@ -94,11 +98,6 @@ public final class SessionViewModel extends AndroidViewModel {
             publishOtp(R.string.auth_error_phone);
             return;
         }
-        if (!BuildConfig.USE_LOCAL_EMULATORS
-                && !Arrays.asList(BuildConfig.CLOUD_TEST_PHONES.split(",")).contains(phone)) {
-            publishOtp(R.string.auth_error_test_phone);
-            return;
-        }
         boolean resend = phone.equals(testPhone) && verificationId != null;
         if (resend && resendSeconds() > 0) {
             publishOtp(R.string.auth_error_wait);
@@ -111,12 +110,42 @@ public final class SessionViewModel extends AndroidViewModel {
         testPhone = phone;
         requesting = true;
         attempt++;
+        otpActivity = new WeakReference<>(activity);
         publishOtp(0);
-        request(activity, resend ? resendToken : null);
+        if (BuildConfig.USE_LOCAL_EMULATORS) {
+            request(activity, resend ? resendToken : null);
+            return;
+        }
+        checkingPhone = true;
+        final int requestNumber = attempt;
+        final PhoneAuthProvider.ForceResendingToken force = resend ? resendToken : null;
+        FirebaseFirestore.getInstance(auth.getApp()).collection("testPhoneAllowlist")
+                .document(phone).get(Source.SERVER).addOnCompleteListener(task -> {
+                    if (!isCurrent(requestNumber)) return;
+                    checkingPhone = false;
+                    if (!task.isSuccessful()) {
+                        requesting = false;
+                        publishOtp(R.string.common_network_error);
+                        return;
+                    }
+                    if (!Boolean.TRUE.equals(task.getResult().get("enabled"))) {
+                        requesting = false;
+                        publishOtp(R.string.auth_error_test_phone);
+                        return;
+                    }
+                    Activity current = otpActivity.get();
+                    if (current == null || current.isFinishing() || current.isDestroyed()) {
+                        requesting = false;
+                        publishOtp(R.string.common_error);
+                        return;
+                    }
+                    request(current, force);
+                });
     }
 
     public void attach(Activity activity) {
-        if (auth != null && uid == null && requesting && !verifying && testPhone != null) {
+        otpActivity = new WeakReference<>(activity);
+        if (auth != null && uid == null && requesting && !checkingPhone && !verifying && testPhone != null) {
             // Firebase replaces the stopped Activity's callbacks while its request remains active.
             request(activity, null);
         }
@@ -210,6 +239,7 @@ public final class SessionViewModel extends AndroidViewModel {
             return;
         }
         requesting = false;
+        checkingPhone = false;
         verifying = true;
         int requestNumber = attempt;
         publishOtp(0);
@@ -273,6 +303,7 @@ public final class SessionViewModel extends AndroidViewModel {
         verificationId = null;
         resendToken = null;
         requesting = false;
+        checkingPhone = false;
         verifying = false;
     }
 
