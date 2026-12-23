@@ -1,0 +1,12 @@
+<resources>
+    <string name="tv4_too_large">Tệp vượt quá dung lượng cho phép.</string>
+    <string name="tv4_invalid">Tệp hỏng hoặc định dạng không được hỗ trợ.</string>
+    <string name="tv4_wait_network">Đang chờ kết nối mạng</string>
+    <string name="tv4_missing">Tệp không còn trên máy. Hãy hủy và chọn lại.</string>
+    <string name="tv4_close">Đóng nhóm</string>
+    <string name="tv4_close_confirm">Bạn là thành viên cuối cùng. Sau khi đóng, bạn không thể mở lại nhóm hoặc xem lịch sử tin nhắn. Đóng nhóm này?</string>
+    <string name="tv4_retry_members">Thử thêm lại (%1$d)</string>
+    <string name="tv4_add">Thêm (%1$d)</string>
+    <string name="tv4_selected">Đã chọn %1$d/%2$d</string>
+    <string name="tv4_full">Không còn chỗ trống trong nhóm.</string>
+</resources>

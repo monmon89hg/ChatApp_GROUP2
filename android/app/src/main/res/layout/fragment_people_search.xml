@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true" android:clipToPadding="false">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="@dimen/spacing_medium">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.ChatApp.Title" android:text="@string/people_search_phone" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="8dp">
+            <com.google.android.material.textfield.TextInputLayout android:id="@+id/phone_layout"
+                style="@style/Widget.ChatApp.Input" android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content"
+                android:hint="@string/auth_phone"
+                app:startIconDrawable="@drawable/ic_account_phone" app:endIconMode="clear_text">
+                <com.google.android.material.textfield.TextInputEditText android:id="@+id/phone"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="@dimen/touch_target_min"
+                    android:textDirection="ltr" android:inputType="phone" android:maxLines="1" android:imeOptions="actionSearch" />
+            </com.google.android.material.textfield.TextInputLayout>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/search" style="@style/Widget.ChatApp.Icon.Filled"
+                android:layout_marginHorizontal="6dp" android:contentDescription="@string/people_search_action"
+                android:tooltipText="@string/people_search_action" app:icon="@drawable/ic_search" />
+        </LinearLayout>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.ChatApp.Support" android:text="@string/auth_phone_hint" android:layout_marginTop="@dimen/spacing_small" />
+        <com.google.android.material.progressindicator.CircularProgressIndicator
+            android:id="@+id/progress" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal" android:layout_marginTop="@dimen/spacing_medium"
+            android:indeterminate="true" android:visibility="gone" />
+        <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.ChatApp.Support" android:layout_marginTop="@dimen/spacing_small"
+            android:accessibilityLiveRegion="polite" android:visibility="gone" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:background="@drawable/bg_account_panel"
+            android:layout_marginTop="@dimen/spacing_small" android:layout_marginBottom="@dimen/spacing_medium"
+            android:padding="@dimen/spacing_medium"
+            android:id="@+id/result_card" android:visibility="gone">
+            <vn.edu.hcmute.group2.chatapp.ui.UserAvatarView android:padding="5dp" android:id="@+id/avatar" android:layout_width="@dimen/avatar_profile_size"
+                android:layout_height="@dimen/avatar_profile_size" android:layout_gravity="center_horizontal"
+                android:layout_marginTop="@dimen/spacing_medium" android:gravity="center"
+                android:importantForAccessibility="no" android:background="@drawable/bg_account_portrait"
+                android:textColor="@color/chat_primary" android:textStyle="bold" android:textSize="32sp" />
+            <TextView android:id="@+id/result_name" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.ChatApp.Title" android:gravity="center" android:layout_marginTop="@dimen/spacing_small" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/details" style="@style/Widget.ChatApp.Icon.Filled"
+                android:layout_marginHorizontal="6dp" android:contentDescription="@string/people_view_details"
+                android:tooltipText="@string/people_view_details" app:icon="@drawable/ic_account_next" android:layout_gravity="center_horizontal" />
+
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

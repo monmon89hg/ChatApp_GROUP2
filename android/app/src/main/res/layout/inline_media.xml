@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="226dp" android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:id="@+id/visual"
+        android:layout_width="match_parent" android:layout_height="170dp"
+        android:background="@drawable/bg_media">
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/poster"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:scaleType="centerCrop" android:importantForAccessibility="no" />
+        <FrameLayout
+            android:id="@+id/video_surface"
+            android:layout_width="match_parent" android:layout_height="match_parent" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/expand"
+            style="@style/Widget.ChatApp.Icon.Filled"
+            android:layout_gravity="top|end"
+            android:contentDescription="@string/inline_expand" android:tooltipText="@string/inline_expand"
+            app:icon="@drawable/ic_expand" app:backgroundTint="#99000000" app:iconTint="@color/white" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:id="@+id/controls"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:paddingStart="2dp" android:paddingEnd="13dp" android:paddingVertical="1dp">
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/play"
+            style="@style/Widget.ChatApp.Icon.Filled"
+            android:contentDescription="@string/media_play" android:tooltipText="@string/media_play"
+            app:icon="@drawable/ic_play"
+            android:insetTop="7dp" android:insetBottom="7dp"
+            android:insetLeft="7dp" android:insetRight="7dp" app:iconSize="19dp" />
+        <vn.edu.hcmute.group2.chatapp.ui.media.WaveSeekBar
+            android:id="@+id/seek"
+            android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
+            android:contentDescription="@string/inline_position"
+            android:thumbTint="@color/chat_primary" android:progressTint="@color/chat_primary"
+            android:progressBackgroundTint="@color/chat_text_tertiary" />
+        <TextView
+            android:id="@+id/duration"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="@color/chat_text_secondary" android:fontFamily="sans-serif-medium"
+            android:textSize="13sp" />
+    </LinearLayout>
+    <TextView
+        android:id="@+id/retry"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center" android:padding="10dp" android:minHeight="48dp"
+        android:textColor="@color/chat_primary" android:textSize="14sp"
+        android:background="?attr/selectableItemBackground"
+        android:text="@string/inline_retry" android:visibility="gone" />
+    <ProgressBar
+        android:id="@+id/inline_progress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent" android:layout_height="4dp"
+        android:indeterminate="true" android:indeterminateTint="@color/chat_primary" />
+</LinearLayout>

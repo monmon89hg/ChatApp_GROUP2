@@ -1,0 +1,24 @@
+<resources>
+    <string name="stranger_title">Tin nhắn từ người lạ</string>
+    <string name="stranger_hint">Chưa có trong danh bạ</string>
+    <string name="stranger_empty">Không có tin nhắn từ người lạ.</string>
+    <string name="friend_notifications">Thông báo kết bạn</string>
+    <string name="friend_count">%1$s (%2$d)</string>
+    <string name="friend_empty">Chưa có lời mời kết bạn.</string>
+    <string name="friend_accept">Kết bạn</string>
+    <string name="friend_decline">Từ chối</string>
+    <string name="friend_send">Gửi lời mời kết bạn</string>
+    <string name="friend_sent">Đã gửi lời mời</string>
+    <string name="friend_incoming">Muốn kết bạn với bạn</string>
+    <string name="friend_cancel">Hủy lời mời</string>
+    <string name="friend_failure">Không thể cập nhật lời mời. Kiểm tra kết nối và quyền Firestore.</string>
+    <string name="friend_retry">Không tải được lời mời. Chạm để thử lại.</string>
+    <string name="friend_success">Đã kết bạn</string>
+    <string name="stranger_profile">Xem hồ sơ và kết bạn với %1$s</string>
+    <string name="unfriend">Hủy kết bạn</string>
+    <string name="unfriend_title">Hủy kết bạn với %1$s?</string>
+    <string name="unfriend_body">Hai bạn sẽ được xóa khỏi danh bạ của nhau. Lịch sử trò chuyện vẫn được giữ trong Tin nhắn từ người lạ.</string>
+    <string name="unfriend_keep">Giữ liên hệ</string>
+    <string name="friend_removed">Đã hủy kết bạn.</string>
+    <string name="unfriend_failure">Không thể hủy kết bạn. Hãy kiểm tra kết nối và thử lại.</string>
+</resources>

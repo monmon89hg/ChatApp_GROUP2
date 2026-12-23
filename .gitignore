@@ -1,0 +1,20 @@
+# Local IDE configuration and generated Android files
+.idea/
+*.iml
+.gradle/
+build/
+local.properties
+.externalNativeBuild/
+.cxx/
+captures/
+
+# Signing credentials and machine-specific secrets
+*.jks
+*.keystore
+keystore.properties
+.env
+.env.*
+
+# OS metadata
+.DS_Store
+Thumbs.db

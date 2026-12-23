@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_voice_call"
+        android:icon="@drawable/ic_call"
+        android:title="@string/call_voice"
+        android:visible="false"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/action_video_call"
+        android:icon="@drawable/ic_video_call"
+        android:title="@string/call_video"
+        android:visible="false"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/action_search_messages"
+        android:icon="@drawable/ic_search"
+        android:title="@string/chat_menu_search"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_conversation_info"
+        android:icon="@drawable/ic_info"
+        android:title="@string/chat_menu_info"
+        app:showAsAction="never" />
+
+    <item android:id="@+id/action_media" android:title="@string/social_media" app:showAsAction="never" />
+    <item android:id="@+id/action_history" android:title="@string/social_history" app:showAsAction="never" />
+    <item android:id="@+id/action_wall" android:title="@string/social_wall" app:showAsAction="never" />
+    <item android:id="@+id/action_pin" android:title="@string/social_pin" app:showAsAction="never" />
+</menu>

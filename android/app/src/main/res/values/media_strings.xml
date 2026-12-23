@@ -1,0 +1,35 @@
+<resources>
+    <string name="media_attach">Đính kèm</string>
+    <string name="media_image">Ảnh</string>
+    <string name="media_video">Video</string>
+    <string name="media_file">Tệp PDF/TXT/ZIP</string>
+    <string name="media_record">Ghi âm</string>
+    <string name="media_stop">Dừng</string>
+    <string name="media_listen">Nghe thử</string>
+    <string name="media_rerecord">Ghi lại</string>
+    <string name="media_replace_audio">Bỏ bản ghi hiện tại và thu lại?</string>
+    <string name="media_audio_ready">Ghi âm · %1$s KiB</string>
+    <string name="media_recording">Đang ghi · Tối đa 60 giây</string>
+    <string name="media_record_error">Không ghi âm được. Kiểm tra quyền micro và thử lại.</string>
+    <string name="media_record_cancelled">Đã dừng và hủy ghi âm.</string>
+    <string name="media_finish_selection">Gửi hoặc hủy tệp đang chọn trước khi ghi âm.</string>
+    <string name="media_preparing">Đang chuẩn bị…</string>
+    <string name="media_queueing">Đang gửi…</string>
+    <string name="media_preview">%1$s\n%2$s KiB</string>
+    <string name="media_confirm_send">Gửi tệp</string>
+    <string name="media_cancel">Hủy</string>
+    <string name="media_loading">Đang xin quyền và tải tệp…</string>
+    <string name="media_unavailable">Dịch vụ tệp chưa sẵn sàng hoặc bạn chưa đăng nhập.</string>
+    <string name="media_open_error">Không mở được tệp. Kiểm tra định dạng hoặc thử tải lại.</string>
+    <string name="media_no_viewer">Không có ứng dụng phù hợp để mở loại tệp này.</string>
+    <string name="media_close">Đóng</string>
+    <string name="media_play">Phát</string>
+    <string name="media_pause">Tạm dừng</string>
+    <string name="media_manual_play">Bấm Phát để bắt đầu; nội dung không tự phát.</string>
+    <string name="media_external_open">Mở bằng ứng dụng khác</string>
+    <string name="inline_retry">Không tải được. Chạm để thử lại</string>
+    <string name="inline_expand">Mở toàn màn hình</string>
+    <string name="inline_audio">Tin nhắn thoại</string>
+    <string name="inline_position">Vị trí phát</string>
+    <string name="media_tools">Hiện công cụ gửi ảnh, tệp và ghi âm</string>
+</resources>

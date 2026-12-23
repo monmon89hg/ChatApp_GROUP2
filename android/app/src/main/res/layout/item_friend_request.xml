@@ -1,0 +1,26 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:paddingVertical="8dp" android:orientation="horizontal">
+    <vn.edu.hcmute.group2.chatapp.ui.UserAvatarView android:id="@+id/avatar"
+        android:layout_width="48dp" android:layout_height="48dp"
+        android:gravity="center" android:background="@drawable/bg_chat_avatar"
+        android:textColor="@color/chat_primary" android:importantForAccessibility="no" />
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1"
+        android:layout_height="wrap_content" android:layout_marginStart="12dp" android:orientation="vertical">
+        <TextView android:id="@+id/name" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="@string/profile_default_name"
+            android:textAppearance="@style/TextAppearance.Material3.TitleMedium" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="@color/chat_text_secondary" android:text="@string/friend_incoming" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <com.google.android.material.button.MaterialButton android:id="@+id/accept"
+                android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                android:paddingHorizontal="4dp" android:text="@string/friend_accept" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/decline"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                android:paddingHorizontal="4dp" android:text="@string/friend_decline" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

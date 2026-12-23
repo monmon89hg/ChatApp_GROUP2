@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/main" android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout android:id="@+id/shell" android:layout_width="match_parent"
+        android:layout_height="match_parent" android:orientation="vertical" android:visibility="gone">
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/toolbar" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:minHeight="56dp"
+            android:background="@drawable/bg_header"
+            app:contentInsetStartWithNavigation="0dp" app:navigationIconTint="@color/chat_primary"
+            app:titleTextAppearance="@style/TextAppearance.ChatApp.Title"
+            app:titleTextColor="@color/chat_text_primary" />
+        <androidx.fragment.app.FragmentContainerView
+            android:id="@+id/nav_host" android:name="androidx.navigation.fragment.NavHostFragment"
+            android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+            app:defaultNavHost="true" />
+        <com.google.android.material.bottomnavigation.BottomNavigationView
+            android:id="@+id/bottom_nav" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:background="@drawable/bg_navigation" app:elevation="0dp"
+            app:itemIconTint="@color/nav_tint" app:itemTextColor="@color/nav_tint"
+            app:itemActiveIndicatorStyle="@style/ChatAppTabIndicator" app:labelVisibilityMode="labeled" app:menu="@menu/main_tabs" />
+    </LinearLayout>
+    <ScrollView android:id="@+id/session_panel" android:layout_width="match_parent"
+        android:layout_height="match_parent" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:gravity="center"
+            android:padding="@dimen/spacing_large">
+            <ImageView android:layout_width="56dp" android:layout_height="56dp"
+                android:src="@drawable/ic_account_brand" android:importantForAccessibility="no"
+                android:layout_marginBottom="@dimen/spacing_small" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/app_name" android:textAppearance="@style/TextAppearance.ChatApp.Title" />
+            <com.google.android.material.progressindicator.CircularProgressIndicator
+                android:id="@+id/session_progress" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="@dimen/spacing_medium"
+                android:indeterminate="true" />
+            <TextView android:id="@+id/session_message" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="@dimen/spacing_medium"
+                android:gravity="center" android:text="@string/session_loading"
+                android:accessibilityLiveRegion="polite" android:textAppearance="@style/TextAppearance.ChatApp.Support" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/session_retry"
+                style="@style/Widget.ChatApp.Button.Primary" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="@dimen/spacing_medium"
+                android:text="@string/common_retry" android:visibility="gone" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/session_logout"
+                style="@style/Widget.ChatApp.Button.Secondary" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="@string/session_logout" android:visibility="gone" />
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

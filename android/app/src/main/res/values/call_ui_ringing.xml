@@ -1,0 +1,4 @@
+<resources>
+    <string name="call_ui_ring_voice">Cuộc gọi thoại</string>
+    <string name="call_ui_ring_video">Cuộc gọi video</string>
+</resources>

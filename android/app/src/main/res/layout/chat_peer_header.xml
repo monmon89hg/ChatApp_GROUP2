@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="48dp"
+    android:foreground="?attr/selectableItemBackground"
+    android:layout_gravity="start|center_vertical"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <vn.edu.hcmute.group2.chatapp.ui.UserAvatarView
+        android:id="@+id/peer_avatar"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:background="@drawable/bg_chat_avatar"
+        android:gravity="center"
+        android:importantForAccessibility="no"
+        android:textColor="@color/chat_primary"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/peer_name"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/spacing_small"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textSize="17sp"
+        android:fontFamily="sans-serif-medium"
+        android:importantForAccessibility="no"
+        android:textColor="@color/chat_text_primary" />
+</LinearLayout>

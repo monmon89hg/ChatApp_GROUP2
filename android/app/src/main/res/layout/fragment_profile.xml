@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true" android:clipToPadding="false">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingBottom="20dp">
+        <com.google.android.material.progressindicator.CircularProgressIndicator
+            android:id="@+id/progress" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal" android:layout_marginTop="@dimen/spacing_medium"
+            android:indeterminate="true" android:visibility="gone" />
+        <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.ChatApp.Support" android:layout_marginTop="@dimen/spacing_small"
+            android:accessibilityLiveRegion="polite" android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/retry" style="@style/Widget.ChatApp.Icon"
+            android:layout_gravity="center_horizontal"
+            android:contentDescription="@string/common_retry" android:tooltipText="@string/common_retry"
+            android:layout_marginTop="@dimen/spacing_small" android:visibility="gone"
+            app:icon="@drawable/ic_retry" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:background="@drawable/bg_profile_blush"
+            android:layout_marginBottom="6dp"
+            android:padding="@dimen/spacing_medium"
+            android:id="@+id/profile_card" android:visibility="gone">
+            <vn.edu.hcmute.group2.chatapp.ui.UserAvatarView android:padding="5dp" android:id="@+id/avatar" android:layout_width="@dimen/avatar_profile_size"
+                android:layout_height="@dimen/avatar_profile_size" android:layout_gravity="center_horizontal"
+                android:layout_marginTop="@dimen/spacing_medium" android:gravity="center"
+                android:importantForAccessibility="no" android:background="@drawable/bg_account_portrait"
+                android:textColor="@color/chat_primary" android:textStyle="bold" android:textSize="32sp" android:visibility="gone" />
+            <TextView android:id="@+id/photo_status" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.ChatApp.Support" android:gravity="center"
+                android:accessibilityLiveRegion="polite" android:visibility="gone" android:layout_marginTop="@dimen/spacing_small" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/retry_photo" style="@style/Widget.ChatApp.Icon"
+                android:layout_gravity="center_horizontal"
+                android:contentDescription="@string/common_retry" android:tooltipText="@string/common_retry"
+                android:visibility="gone"
+                app:icon="@drawable/ic_retry" />
+            <TextView android:id="@+id/name" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.ChatApp.Title" android:gravity="center" android:layout_marginTop="@dimen/spacing_small" />
+            <TextView android:id="@+id/phone_label" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.ChatApp.Support" android:text="@string/profile_phone" android:textSize="12sp" android:gravity="center"
+                android:drawablePadding="6dp" android:layout_marginTop="@dimen/spacing_medium" android:visibility="gone" />
+            <TextView android:id="@+id/phone" android:layout_width="wrap_content"
+                android:layout_gravity="center_horizontal" android:layout_marginTop="4dp"
+                app:drawableStartCompat="@drawable/ic_account_check" app:drawableTint="@color/chat_success"
+                android:drawablePadding="6dp" android:textSize="15sp" android:textColor="@color/chat_text_secondary" android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.ChatApp.Support" android:gravity="center" android:textDirection="ltr" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingHorizontal="16dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:paddingHorizontal="16dp" android:paddingVertical="8dp"
+                android:text="@string/profile_actions_heading" android:textSize="13sp"
+                android:fontFamily="sans-serif-medium" android:textColor="@color/chat_text_tertiary" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/edit" style="@style/ChatAppProfileRow"
+                android:text="@string/profile_edit" android:visibility="gone" app:icon="@drawable/ic_account_edit" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/language" style="@style/ChatAppProfileRow"
+                android:text="@string/language_title" app:icon="@drawable/ic_globe" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/logout" style="@style/ChatAppProfileRow"
+                android:layout_marginTop="14dp" android:gravity="center"
+                android:text="@string/session_logout" android:textColor="@color/chat_error"
+                app:backgroundTint="@color/chat_quote" app:iconGravity="textStart"
+                app:iconPadding="10dp" app:icon="@drawable/ic_account_logout" app:iconTint="@color/chat_error" />
+        </LinearLayout>
+        <TextView android:id="@+id/version" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.ChatApp.Support" android:gravity="center" android:layout_marginTop="@dimen/spacing_medium" />
+    </LinearLayout>
+</ScrollView>

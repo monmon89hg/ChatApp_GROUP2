@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/auth_graph" app:startDestination="@id/auth_login">
+    <fragment android:id="@+id/auth_login" android:name="vn.edu.hcmute.group2.chatapp.ui.auth.AuthLoginFragment"
+        android:label="@string/auth_title" />
+</navigation>

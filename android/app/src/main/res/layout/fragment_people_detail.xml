@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true" android:clipToPadding="false">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="@dimen/spacing_medium">
+        <com.google.android.material.progressindicator.CircularProgressIndicator
+            android:id="@+id/progress" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal" android:layout_marginTop="@dimen/spacing_medium"
+            android:indeterminate="true" android:visibility="gone" />
+        <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.ChatApp.Support" android:layout_marginTop="@dimen/spacing_small"
+            android:accessibilityLiveRegion="polite" android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/retry" style="@style/Widget.ChatApp.Icon"
+            android:layout_gravity="center_horizontal"
+            android:contentDescription="@string/common_retry" android:tooltipText="@string/common_retry"
+            android:layout_marginTop="@dimen/spacing_small" android:visibility="gone"
+            app:icon="@drawable/ic_retry" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:background="@drawable/bg_account_panel"
+            android:layout_marginTop="@dimen/spacing_small" android:layout_marginBottom="@dimen/spacing_medium"
+            android:padding="@dimen/spacing_medium"
+            android:id="@+id/detail_card" android:visibility="gone">
+            <vn.edu.hcmute.group2.chatapp.ui.UserAvatarView android:padding="5dp" android:id="@+id/avatar" android:layout_width="@dimen/avatar_profile_size"
+                android:layout_height="@dimen/avatar_profile_size" android:layout_gravity="center_horizontal"
+                android:layout_marginTop="@dimen/spacing_medium" android:gravity="center"
+                android:importantForAccessibility="no" android:background="@drawable/bg_account_portrait"
+                android:textColor="@color/chat_primary" android:textStyle="bold" android:textSize="32sp" />
+            <TextView android:id="@+id/name" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.ChatApp.Title" android:gravity="center" android:layout_marginTop="@dimen/spacing_small" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" android:orientation="horizontal" android:layout_marginTop="16dp">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/message" style="@style/Widget.ChatApp.Icon.Filled"
+                android:layout_marginHorizontal="6dp" android:contentDescription="@string/chat_action"
+                android:tooltipText="@string/chat_action" app:icon="@drawable/ic_chat" android:visibility="gone" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/add" style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:minWidth="0dp" android:textColor="@color/chat_primary"
+                android:layout_marginHorizontal="6dp" android:contentDescription="@string/people_add_contact"
+                android:tooltipText="@string/people_add_contact" app:icon="@drawable/ic_account_add" android:visibility="gone" app:backgroundTint="@color/chat_tint" app:iconTint="@color/chat_primary" />
+        </LinearLayout>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/unfriend" style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal" android:layout_marginTop="12dp"
+            android:minHeight="@dimen/touch_target_min" android:text="@string/unfriend"
+            android:textColor="@color/chat_error" android:visibility="gone"
+            app:icon="@drawable/ic_person_remove" app:iconTint="@color/chat_error" />
+    </LinearLayout>
+</ScrollView>
