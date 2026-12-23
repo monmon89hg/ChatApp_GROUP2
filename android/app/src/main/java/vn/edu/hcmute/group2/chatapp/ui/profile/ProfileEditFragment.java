@@ -128,9 +128,10 @@ public final class ProfileEditFragment extends Fragment {
         binding.pickAvatar.setEnabled(writable);
         binding.cancelAvatar.setEnabled(writable);
         binding.save.setEnabled(model.canSave(draft));
-        binding.save.setText(!model.hasAvatarStorage() && model.preview.getValue() != null
+        AccountUi.action(binding.save, R.drawable.ic_account_check, !model.hasAvatarStorage() && model.preview.getValue() != null
                 ? R.string.profile_save_name : R.string.common_save);
-        binding.pickAvatar.setText(model.hasAvatarStorage()
+        binding.save.setText(binding.save.getContentDescription());
+        AccountUi.action(binding.pickAvatar, R.drawable.ic_account_photo, model.hasAvatarStorage()
                 ? R.string.profile_change_avatar : R.string.profile_preview);
     }
 

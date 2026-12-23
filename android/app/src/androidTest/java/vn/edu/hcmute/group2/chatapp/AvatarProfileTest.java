@@ -3,6 +3,7 @@ package vn.edu.hcmute.group2.chatapp;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.replaceText;
 import static androidx.test.espresso.matcher.ViewMatchers.isEnabled;
+import static androidx.test.espresso.matcher.ViewMatchers.withContentDescription;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static org.hamcrest.Matchers.allOf;
@@ -159,6 +160,10 @@ public final class AvatarProfileTest {
             assertNotEquals(ref, await(app.accounts().getProfile(owner)).getAvatar());
             assertEquals(oldName, await(app.accounts().getProfile(owner)).getDisplayName());
             onView(withId(R.id.save)).perform(activate());
+            // A repeated run can briefly show the previous profile and its own retry button.
+            // Wait until the failed download belongs to this update before retrying it.
+            awaitVisible(withId(R.id.edit));
+            awaitVisible(allOf(withId(R.id.name), withText(newName)));
             awaitVisible(withId(R.id.retry_photo));
             onView(withId(R.id.retry_photo)).perform(activate());
             awaitPhoto(scenario);
@@ -182,7 +187,7 @@ public final class AvatarProfileTest {
             awaitPhoto(scenario);
             screenshot("11-peer-avatar");
             onView(withId(R.id.add)).perform(activate());
-            awaitVisible(withText(R.string.people_added));
+            awaitVisible(allOf(withId(R.id.add), withContentDescription(R.string.people_added)));
             onView(withId(R.id.message)).perform(activate());
             awaitVisible(withId(R.id.message_input));
             androidx.test.espresso.Espresso.pressBack();

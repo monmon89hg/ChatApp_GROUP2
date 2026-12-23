@@ -60,7 +60,8 @@ public class Tv2EmulatorFlowTest {
     private static final String AUTH_CODES =
             "http://10.0.2.2:19099/emulator/v1/projects/demo-chatapp-group2/verificationCodes";
 
-    private static ChatApplication prepareLocalSession() {
+    // API 37 blocks the host emulator until the test APK has local-network access.
+    static ChatApplication requireLocalNetwork() {
         assumeTrue(BuildConfig.USE_LOCAL_EMULATORS);
         ChatApplication app = (ChatApplication) InstrumentationRegistry.getInstrumentation()
                 .getTargetContext().getApplicationContext();
@@ -68,6 +69,11 @@ public class Tv2EmulatorFlowTest {
             InstrumentationRegistry.getInstrumentation().getUiAutomation().grantRuntimePermission(
                     app.getPackageName(), Manifest.permission.ACCESS_LOCAL_NETWORK);
         }
+        return app;
+    }
+
+    static ChatApplication prepareLocalSession() {
+        ChatApplication app = requireLocalNetwork();
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> app.auth().signOut());
         return app;
     }
@@ -213,7 +219,7 @@ public class Tv2EmulatorFlowTest {
             onView(withId(R.id.details)).perform(activate());
             awaitVisible(withId(R.id.add));
             onView(withId(R.id.add)).perform(activate());
-            awaitVisible(withText(R.string.people_added));
+            awaitVisible(allOf(withId(R.id.add), androidx.test.espresso.matcher.ViewMatchers.withContentDescription(R.string.people_added)));
             Tasks.await(app.accounts().addContact(secondUid), 12, TimeUnit.SECONDS);
             assertEquals(1L, Tasks.await(app.accounts().listContacts(), 12, TimeUnit.SECONDS).stream()
                     .filter(contact -> secondUid.equals(contact.getUid())).count());

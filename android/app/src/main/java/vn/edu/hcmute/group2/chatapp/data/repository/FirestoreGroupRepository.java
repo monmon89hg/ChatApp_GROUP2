@@ -97,7 +97,10 @@ public final class FirestoreGroupRepository implements GroupRepository {
     @Override public Task<Void> transferOwnership(String id, String peer) {
         return change(id, peer, Operation.TRANSFER, null);
     }
-    private enum Operation { RENAME, ADD, REMOVE, LEAVE, TRANSFER }
+    @Override public Task<Void> closeEmptyGroup(String id) {
+        return change(id, null, Operation.CLOSE, null);
+    }
+    private enum Operation { CLOSE, RENAME, ADD, REMOVE, LEAVE, TRANSFER }
 
     private Task<Void> change(String id, String peer, Operation op, String title) {
         String actor = uid();
@@ -229,6 +232,12 @@ public final class FirestoreGroupRepository implements GroupRepository {
                     after = before.remove(actor, peer);
                     if (after == before) return null;
                     updates.put("memberIds", after.getMemberIds());
+                    break;
+                case CLOSE:
+                    before.requireOwner(actor);
+                    if (before.getMemberIds().size() != 1) throw new AppException(ErrorCode.CONFLICT);
+                    updates.put("memberIds", java.util.Collections.emptyList());
+                    updates.put("ownerId", null);
                     break;
                 case LEAVE:
                     after = before.leave(actor);

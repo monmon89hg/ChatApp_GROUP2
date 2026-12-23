@@ -604,6 +604,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onStop() {
         loadedCallPeers.clear();
+        presence.stop();
         super.onStop();
     }
 
@@ -637,4 +638,13 @@ public class MainActivity extends AppCompatActivity {
                 conversationId);
         navigation.navigate(R.id.chat_detail, args);
     }
+
+    private vn.edu.hcmute.group2.chatapp.data.repository.Presence presence;
+
+    @Override protected void onStart() {
+        super.onStart();
+        presence = new vn.edu.hcmute.group2.chatapp.data.repository.Presence((ChatApplication) getApplication());
+        presence.start();
+    }
+
 }

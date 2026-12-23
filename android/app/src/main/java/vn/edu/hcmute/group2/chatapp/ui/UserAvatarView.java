@@ -50,6 +50,18 @@ public final class UserAvatarView extends AppCompatTextView {
         AvatarRef next = profile == null ? null : profile.getAvatar();
         String uid = profile == null ? null : profile.getUid();
         String account = currentUid();
+        // Give initials a stable tint on compact rows, retaining the profile portrait ring.
+        if (getPaddingLeft() == 0) {
+            int[] tints = {0xffc92a58, 0xff4262bf, 0xff1c806f, 0xff8e4eb0, 0xff98631b};
+            int key = uid == null ? 0 : Math.floorMod(uid.hashCode(), tints.length);
+            int base = getContext().getColor(vn.edu.hcmute.group2.chatapp.R.color.chat_surface);
+            boolean dark = androidx.core.graphics.ColorUtils.calculateLuminance(base) < .4;
+            int tint = tints[key];
+            setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                    androidx.core.graphics.ColorUtils.blendARGB(base, tint, dark ? .32f : .14f)));
+            setTextColor(androidx.core.graphics.ColorUtils.blendARGB(tint,
+                    dark ? android.graphics.Color.WHITE : android.graphics.Color.BLACK, dark ? .67f : .24f));
+        }
         if (Objects.equals(ref, next) && Objects.equals(viewer, account) && Objects.equals(subject, uid)) return;
         ref = next;
         subject = uid;

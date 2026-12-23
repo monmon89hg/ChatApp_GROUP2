@@ -1,6 +1,16 @@
 package vn.edu.hcmute.group2.chatapp.ui.chat;
 
 import android.os.Bundle;
+import android.os.Build;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.widget.Toast;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import vn.edu.hcmute.group2.chatapp.ChatApplication;
+import vn.edu.hcmute.group2.chatapp.BuildConfig;
+import vn.edu.hcmute.group2.chatapp.data.push.ChatPush;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
@@ -25,6 +35,44 @@ public final class ChatListFragment extends Fragment {
     private ConversationListAdapter adapter;
     private LinearLayoutManager layoutManager;
     private boolean anchorRestored;
+    private String requestingUid;
+    private androidx.appcompat.app.AlertDialog notificationDialog;
+    private final ActivityResultLauncher<String> permission = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(), granted -> {
+                if (granted && requestingUid != null) enableAlerts();
+                else if (!granted) notice(R.string.social_notify_denied);
+            });
+
+    private void notice(int label) {
+        if (binding != null) Toast.makeText(requireContext(), label, Toast.LENGTH_LONG).show();
+    }
+
+    private void enableAlerts() {
+        ChatApplication app = (ChatApplication) requireActivity().getApplication();
+        ChatPush.enable(app, requestingUid).addOnCompleteListener(result ->
+                notice(result.isSuccessful() ? R.string.social_notify_enabled : R.string.social_problem));
+    }
+
+    private void notificationSettings() {
+        if (BuildConfig.USE_LOCAL_EMULATORS) { notice(R.string.social_notify_local); return; }
+        ChatApplication app = (ChatApplication) requireActivity().getApplication();
+        if (app.auth() == null || app.auth().getCurrentUser() == null) return;
+        requestingUid = app.auth().getCurrentUser().getUid();
+        boolean enabled = ChatPush.enabled(app);
+        notificationDialog = new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.social_notifications)
+                .setMessage(enabled ? R.string.social_notify_off : R.string.social_notify_on)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (d, i) -> {
+                    if (enabled) {
+                        ChatPush.disable(app);
+                        notice(R.string.social_notify_disabled);
+                    } else if (Build.VERSION.SDK_INT >= 33 && requireContext().checkSelfPermission(
+                            Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                        permission.launch(Manifest.permission.POST_NOTIFICATIONS);
+                    } else enableAlerts();
+                }).show();
+    }
 
     public ChatListFragment() {
         super(R.layout.fragment_chat_list);
@@ -36,6 +84,11 @@ public final class ChatListFragment extends Fragment {
         binding = FragmentChatListBinding.bind(view);
         model = new ViewModelProvider(this).get(ChatListViewModel.class);
         model.ensureObserving();
+        new ViewModelProvider(requireActivity()).get(
+                vn.edu.hcmute.group2.chatapp.ui.call.CallViewModel.class)
+                .incomingUnavailable().observe(getViewLifecycleOwner(), unavailable ->
+                        binding.callNotice.setVisibility(Boolean.TRUE.equals(unavailable)
+                                ? View.VISIBLE : View.GONE));
         anchorRestored = false;
 
         setupMenu();
@@ -72,6 +125,10 @@ public final class ChatListFragment extends Fragment {
 
             @Override
             public boolean onMenuItemSelected(@NonNull MenuItem item) {
+                if (item.getItemId() == R.id.action_notifications) {
+                    notificationSettings();
+                    return true;
+                }
                 if (item.getItemId() == R.id.action_create_group) {
                     NavHostFragment.findNavController(ChatListFragment.this)
                             .navigate(R.id.group_create);
@@ -92,6 +149,7 @@ public final class ChatListFragment extends Fragment {
 
         boolean hasItems = !state.items.isEmpty();
         boolean hasQuery = !state.query.trim().isEmpty();
+        binding.scopeHint.setVisibility(hasQuery ? View.VISIBLE : View.GONE);
 
         if (state.errorMessage != 0 && hasItems) {
             binding.errorBanner.setText(state.errorMessage);
@@ -100,7 +158,10 @@ public final class ChatListFragment extends Fragment {
             binding.errorBanner.setVisibility(View.GONE);
         }
 
-        adapter.submitList(state.items, () -> restoreAnchorIfNeeded(state));
+        ChatPreferences prefs = new ChatPreferences(requireContext());
+        java.util.List<ChatListViewModel.ConversationRow> sorted = new java.util.ArrayList<>(state.items);
+        sorted.sort(java.util.Comparator.comparing(row -> !prefs.pinned(row.conversation.getId())));
+        adapter.submitList(sorted, () -> { if (binding != null) restoreAnchorIfNeeded(state); });
 
         if (state.loading) {
             binding.statePanel.setVisibility(View.GONE);
@@ -111,15 +172,15 @@ public final class ChatListFragment extends Fragment {
             binding.statePanel.setVisibility(View.VISIBLE);
             if (state.errorMessage != 0 && !state.hasAnyLoaded) {
                 binding.stateMessage.setText(state.errorMessage);
-                binding.stateAction.setText(R.string.common_retry);
+                AccountUi.action(binding.stateAction, R.drawable.ic_retry, R.string.common_retry);
                 binding.stateAction.setOnClickListener(v -> model.retry());
             } else if (hasQuery) {
                 binding.stateMessage.setText(R.string.chat_search_empty);
-                binding.stateAction.setText(R.string.chat_clear_search);
+                AccountUi.action(binding.stateAction, R.drawable.ic_close, R.string.chat_clear_search);
                 binding.stateAction.setOnClickListener(v -> binding.searchInput.setText(""));
             } else {
                 binding.stateMessage.setText(R.string.chat_list_empty);
-                binding.stateAction.setText(R.string.chat_list_empty_action);
+                AccountUi.action(binding.stateAction, R.drawable.ic_account_add, R.string.chat_list_empty_action);
                 binding.stateAction.setOnClickListener(v ->
                         NavHostFragment.findNavController(this).navigate(R.id.people_search));
             }
@@ -137,8 +198,8 @@ public final class ChatListFragment extends Fragment {
         if (anchorId == null) {
             return;
         }
-        for (int i = 0; i < state.items.size(); i++) {
-            if (anchorId.equals(state.items.get(i).conversation.getId())) {
+        for (int i = 0; i < adapter.getItemCount(); i++) {
+            if (anchorId.equals(adapter.getCurrentList().get(i).conversation.getId())) {
                 layoutManager.scrollToPositionWithOffset(i, 0);
                 break;
             }
@@ -163,6 +224,8 @@ public final class ChatListFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        if (notificationDialog != null) notificationDialog.dismiss();
+        notificationDialog = null;
         binding = null;
         super.onDestroyView();
     }

@@ -3,6 +3,10 @@
     <string name="group_create">Tạo nhóm</string>
     <string name="group_details">Thông tin nhóm</string>
     <string name="group_name">Tên nhóm</string>
+    <string name="group_name_optional">Tên nhóm (không bắt buộc)</string>
+    <string name="group_search_contacts">Tìm bạn bè theo tên…</string>
+    <string name="group_search_no_results">Không tìm thấy liên hệ phù hợp.</string>
+    <string name="group_default_name">Nhóm mới</string>
     <string name="group_title_error">Nhập 1–60 ký tự trên một dòng.</string>
     <string name="group_selection_count">%1$d/%2$d thành viên, tính cả bạn</string>
     <string name="group_member_count">%1$d thành viên</string>
@@ -14,7 +18,7 @@
     <string name="group_leave">Rời nhóm</string>
     <string name="group_leave_confirm">Rời nhóm này? Bạn sẽ mất quyền truy cập dữ liệu mới của nhóm.</string>
     <string name="group_remove_confirm">Xóa thành viên này? Người đó sẽ mất quyền truy cập dữ liệu mới của nhóm.</string>
-    <string name="group_transfer_confirm">Chuyển quyền chủ nhóm cho người này? Bạn sẽ trở thành thành viên thường.</string>
+    <string name="group_transfer_confirm">Chuyển quyền chủ nhóm cho người này? Bạn sẽ giữ vai trò thành viên thường.</string>
     <string name="group_owner_leave_hint">Chuyển quyền chủ nhóm trước khi rời. Chủ nhóm duy nhất không thể rời hoặc giải tán nhóm trong v1.</string>
     <string name="group_confirm">Xác nhận</string>
     <string name="group_cancel">Hủy</string>
@@ -25,9 +29,9 @@
     <string name="group_retry_pending">Thử lại các bước chưa xác nhận</string>
     <string name="group_open_created">Mở nhóm đã tạo</string>
     <string name="group_open_partial_confirm">Một số người chưa được xác nhận đã thêm. Mở nhóm hiện có? Bạn có thể quay lại màn hình này để thử thêm những người còn chờ.</string>
-    <string name="group_creation_unconfirmed">Yêu cầu %1$s chưa được server xác nhận. Thử lại sẽ dùng cùng mã nhóm, không tạo yêu cầu mới. Đã xác nhận %2$d/%3$d người.</string>
-    <string name="group_creation_partial">Đã tạo nhóm %1$s, nhưng chưa hoàn tất thêm người: đã xác nhận %2$d/%3$d. Các người còn chờ ở dưới; thử lại chỉ xử lý các bước chưa xác nhận.</string>
-    <string name="group_creation_complete">Đã tạo nhóm %1$s và xác nhận đủ %2$d/%3$d người. Bạn có thể mở nhóm.</string>
+    <string name="group_creation_unconfirmed">Chưa xác nhận yêu cầu %1$s. Thử lại sẽ dùng cùng mã nhóm. Số thành viên đã xác nhận %2$d/%3$d.</string>
+    <string name="group_creation_partial">Đã tạo nhóm %1$s. Số thành viên đã xác nhận %2$d/%3$d. Thử lại để thêm những người còn chờ bên dưới.</string>
+    <string name="group_creation_complete">Đã tạo nhóm %1$s và xác nhận đủ thành viên (%2$d/%3$d). Bạn có thể mở nhóm.</string>
     <string name="group_creation_creating">Đang tạo nhóm với bạn và người được chọn đầu tiên…</string>
     <string name="group_creation_adding">Đang thêm lần lượt từng người còn lại…</string>
     <string name="group_creation_member_added">%1$s · Đã xác nhận</string>

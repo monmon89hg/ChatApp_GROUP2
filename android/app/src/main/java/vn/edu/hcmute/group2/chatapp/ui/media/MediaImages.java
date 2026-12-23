@@ -2,61 +2,40 @@ package vn.edu.hcmute.group2.chatapp.ui.media;
 
 import android.content.ContentResolver;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.graphics.Matrix;
+import android.media.MediaMetadataRetriever;
 import android.net.Uri;
-import androidx.exifinterface.media.ExifInterface;
+import android.os.Build;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import vn.edu.hcmute.group2.chatapp.domain.MediaInput;
+import vn.edu.hcmute.group2.chatapp.data.media.PhotoDecoder;
 
-/** Shared bounded display decoder. EXIF changes display only, never uploaded bytes or retry identity. */
 public final class MediaImages {
     private MediaImages() {}
-    private interface Source { InputStream open() throws IOException; }
     public static Bitmap decode(File file, int maxPixels) throws IOException {
-        return decode(() -> new FileInputStream(file), maxPixels);
+        return PhotoDecoder.decode(file, maxPixels);
     }
     public static Bitmap decode(ContentResolver resolver, Uri uri, int maxPixels) throws IOException {
-        return decode(() -> resolver.openInputStream(uri), maxPixels);
+        return PhotoDecoder.decode(resolver, uri, maxPixels);
     }
-    private static Bitmap decode(Source source, int maxPixels) throws IOException {
-        if (maxPixels <= 0) throw new IllegalArgumentException("Invalid display limit");
-        BitmapFactory.Options bounds = new BitmapFactory.Options();
-        bounds.inJustDecodeBounds = true;
-        try (InputStream input = source.open()) {
-            if (input == null) throw new IOException("Image unavailable");
-            BitmapFactory.decodeStream(input, null, bounds);
-        }
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0
-                || (long) bounds.outWidth * bounds.outHeight > MediaInput.MAX_IMAGE_PIXELS)
-            throw new IOException("Invalid image dimensions");
-        BitmapFactory.Options options = new BitmapFactory.Options();
-        options.inSampleSize = 1;
-        while (((long) bounds.outWidth + options.inSampleSize - 1) / options.inSampleSize
-                * (((long) bounds.outHeight + options.inSampleSize - 1) / options.inSampleSize) > maxPixels)
-            options.inSampleSize *= 2;
-        Bitmap decoded;
-        try (InputStream input = source.open()) {
-            if (input == null) throw new IOException("Image unavailable");
-            decoded = BitmapFactory.decodeStream(input, null, options);
-        }
-        if (decoded == null) throw new IOException("Invalid image");
-        Matrix matrix = new Matrix();
-        try (InputStream input = source.open()) {
-            if (input != null) {
-                ExifInterface exif = new ExifInterface(input);
-                if (exif.isFlipped()) matrix.setScale(-1, 1);
-                matrix.postRotate(exif.getRotationDegrees());
+    public static Bitmap videoPoster(File file) throws IOException {
+        MediaMetadataRetriever retriever = new MediaMetadataRetriever();
+        try {
+            retriever.setDataSource(file.getPath());
+            Bitmap frame;
+            if (Build.VERSION.SDK_INT >= 27) {
+                frame = retriever.getScaledFrameAtTime(0,
+                        MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 640, 640);
+            } else {
+                int width = Integer.parseInt(retriever.extractMetadata(
+                        MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
+                int height = Integer.parseInt(retriever.extractMetadata(
+                        MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
+                if (width <= 0 || height <= 0 || (long) width * height > 2_100_000) return null;
+                frame = retriever.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
             }
-        } catch (IOException malformedExif) {
-            return decoded;
+            return frame;
+        } finally {
+            retriever.release();
         }
-        if (matrix.isIdentity()) return decoded;
-        Bitmap oriented = Bitmap.createBitmap(decoded, 0, 0, decoded.getWidth(), decoded.getHeight(), matrix, true);
-        if (oriented != decoded) decoded.recycle();
-        return oriented;
     }
 }

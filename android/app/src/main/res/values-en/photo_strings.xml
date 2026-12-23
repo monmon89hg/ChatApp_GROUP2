@@ -1,0 +1,18 @@
+<resources>
+    <string name="tray_all">All photos</string>
+    <string name="tray_browse">Open the system photo picker</string>
+    <string name="tray_allow">Allow photo access</string>
+    <string name="tray_manage">Manage photos</string>
+    <string name="tray_device">Browse device</string>
+    <string name="tray_permission">Choose which photos ChatApp can access to see them here.</string>
+    <string name="tray_empty">No JPEG, PNG or WebP photos in this album.</string>
+    <string name="tray_unavailable">Unable to load photos. Retry or browse your device.</string>
+    <string name="tray_hd_off">HD  Off</string>
+    <string name="tray_hd_on">HD  On</string>
+    <string name="tray_original">Send original image, up to 5 MiB</string>
+    <string name="tray_optimize">Optimize large photos for faster sharing</string>
+    <string name="tray_expand">Expand photos</string>
+    <string name="tray_collapse">Collapse photos</string>
+    <string name="tray_photo">Photo %1$d</string>
+    <string name="tray_too_large">Original photo exceeds 5 MiB. Turn off HD or choose another photo.</string>
+</resources>

@@ -30,7 +30,22 @@ public final class MediaFiles {
 
     public static Task<String> prepare(Context context, Uri source, MessageType type,
                                        String uid, String cid, String mid) {
+        return prepare(context, source, type, uid, cid, mid, false);
+    }
+
+    public static final class TooLarge extends IOException {}
+    private static AppException oversized() {
+        return new AppException(ErrorCode.VALIDATION, new TooLarge());
+    }
+
+    public static final class PhotoTooLarge extends IOException {}
+
+    public static Task<String> prepare(Context context, Uri source, MessageType type,
+                                       String uid, String cid, String mid, boolean optimize) {
         Context app = context.getApplicationContext();
+        boolean shrink = optimize && type == MessageType.IMAGE;
+        // The larger local input budget is only for downsampling. Upload limits never change.
+        int inputLimit = shrink ? 20 * 1024 * 1024 : MediaInput.limitBytes(type);
         return Tasks.call(IO, () -> {
             if (source == null || !MediaInput.validIds(cid, mid, uid) || MediaInput.limitBytes(type) == 0)
                 throw invalid();
@@ -46,16 +61,19 @@ public final class MediaFiles {
                         int name = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
                         if (name >= 0 && !cursor.isNull(name)) display = cursor.getString(name);
                         int size = cursor.getColumnIndex(OpenableColumns.SIZE);
-                        if (size >= 0 && !cursor.isNull(size) && cursor.getLong(size) > MediaInput.limitBytes(type))
-                            throw invalid();
+                        if (size >= 0 && !cursor.isNull(size) && cursor.getLong(size) > inputLimit) {
+                            if (type == MessageType.IMAGE && !shrink) throw new PhotoTooLarge();
+                            throw oversized();
+                        }
                     }
                 }
                 try (InputStream in = app.getContentResolver().openInputStream(source);
                      FileOutputStream out = new FileOutputStream(temporary)) {
                     if (in == null) throw invalid();
-                    copyBounded(in, out, MediaInput.limitBytes(type));
+                    copyBounded(in, out, inputLimit);
                     out.getFD().sync();
                 }
+                if (shrink) optimizePhoto(temporary);
                 // Resolver MIME/extension are hints only: inspect the copied, stable bytes instead.
                 Attachment metadata = inspect(temporary, type, uid, cid, mid, "attachment");
                 String name = sanitizeName(display, extension(metadata.getMimeType()));
@@ -63,6 +81,8 @@ public final class MediaFiles {
                 // Never replace bytes already bound to a queued message ID.
                 if (target.exists() || !temporary.renameTo(target)) throw invalid();
                 return target.getCanonicalPath();
+            } catch (PhotoTooLarge e) {
+                throw e;
             } catch (IOException | SecurityException | IllegalArgumentException e) {
                 throw invalid();
             } finally {
@@ -71,11 +91,43 @@ public final class MediaFiles {
         });
     }
 
+    // Only called before a private outbox file is finalized. Never touch a provider URI or a retry.
+    private static void optimizePhoto(File copy) throws IOException, AppException {
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(copy.getPath(), bounds);
+        if (!MediaInput.supportedMime(MessageType.IMAGE, bounds.outMimeType)) throw invalid();
+        if (Math.max(bounds.outWidth, bounds.outHeight) <= 1600
+                && copy.length() <= MediaInput.IMAGE_LIMIT_BYTES) return;
+        Bitmap decoded = PhotoDecoder.decode(copy, 3_200_000);
+        Bitmap output = decoded;
+        try {
+            int longest = Math.max(decoded.getWidth(), decoded.getHeight());
+            if (longest > 1600) {
+                float ratio = 1600f / longest;
+                output = Bitmap.createScaledBitmap(decoded, Math.max(1, Math.round(decoded.getWidth() * ratio)),
+                        Math.max(1, Math.round(decoded.getHeight() * ratio)), true);
+            }
+            Bitmap.CompressFormat format = output.hasAlpha() ? Bitmap.CompressFormat.PNG : Bitmap.CompressFormat.JPEG;
+            try (FileOutputStream stream = new FileOutputStream(copy)) {
+                if (!output.compress(format, 86, stream)) throw invalid();
+                stream.getFD().sync();
+            }
+        } finally {
+            if (output != decoded) output.recycle();
+            decoded.recycle();
+        }
+    }
+
     static File directory(Context context, String uid, String cid, String mid) {
         return new File(new File(new File(new File(context.getFilesDir(), "media-outbox"), uid), cid), mid);
     }
 
     /** Outbox calls this off the UI thread after checking Room ownership. Never delete picker URIs. */
+    public static void discard(Context context, String path, String uid, String cid, String mid) {
+        if (context != null && path != null) deletePrivateCopy(context, path, uid, cid, mid);
+    }
+
     public static void deletePrivateCopy(Context context, String path, String uid, String cid, String mid) {
         try {
             File file = ownedFile(context, path, uid, cid, mid);
@@ -88,7 +140,7 @@ public final class MediaFiles {
         }
     }
 
-    static File ownedFile(Context context, String path, String uid, String cid, String mid) throws AppException {
+    public static File ownedFile(Context context, String path, String uid, String cid, String mid) throws AppException {
         if (!MediaInput.validIds(cid, mid, uid) || path == null) throw invalid();
         try {
             File file = new File(path).getCanonicalFile();
@@ -236,7 +288,7 @@ public final class MediaFiles {
         int n;
         while ((n = in.read(buffer)) != -1) {
             total += n;
-            if (total > limit) throw invalid();
+            if (total > limit) throw oversized();
             out.write(buffer, 0, n);
         }
         if (total == 0) throw invalid();

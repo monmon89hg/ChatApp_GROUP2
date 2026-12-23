@@ -125,6 +125,7 @@ public final class OutgoingCallDialog extends DialogFragment {
         binding.cancelCallButton.setIconResource(terminal ? R.drawable.call_ui_ring_done : R.drawable.call_ui_end);
         binding.cancelCallButton.setContentDescription(getString(terminal ? android.R.string.ok
                 : accepted ? R.string.call_end : R.string.call_cancel));
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(binding.cancelCallButton, binding.cancelCallButton.getContentDescription());
         binding.cancelCallButton.setBackgroundTintList(ColorStateList.valueOf(
                 terminal ? 0xFF167D83 : 0xFFDC344B));
         if (started && !dismissed && ringing && !busy) sound.startOutgoing();

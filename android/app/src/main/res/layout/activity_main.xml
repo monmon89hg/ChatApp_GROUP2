@@ -6,14 +6,19 @@
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:minHeight="56dp"
-            android:background="@color/chat_surface" app:titleTextColor="@color/chat_text_primary" />
+            android:background="@drawable/bg_header"
+            app:contentInsetStartWithNavigation="0dp" app:navigationIconTint="@color/chat_primary"
+            app:titleTextAppearance="@style/TextAppearance.ChatApp.Title"
+            app:titleTextColor="@color/chat_text_primary" />
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/nav_host" android:name="androidx.navigation.fragment.NavHostFragment"
             android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
             app:defaultNavHost="true" />
         <com.google.android.material.bottomnavigation.BottomNavigationView
             android:id="@+id/bottom_nav" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:background="@color/chat_surface" app:elevation="0dp" app:labelVisibilityMode="labeled" app:menu="@menu/main_tabs" />
+            android:background="@drawable/bg_navigation" app:elevation="0dp"
+            app:itemIconTint="@color/nav_tint" app:itemTextColor="@color/nav_tint"
+            app:itemActiveIndicatorStyle="@style/ChatAppTabIndicator" app:labelVisibilityMode="labeled" app:menu="@menu/main_tabs" />
     </LinearLayout>
     <ScrollView android:id="@+id/session_panel" android:layout_width="match_parent"
         android:layout_height="match_parent" android:fillViewport="true">

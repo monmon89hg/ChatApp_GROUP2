@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingVertical="4dp">
+    android:paddingVertical="3dp">
 
     <LinearLayout
         android:id="@+id/bubble"
@@ -11,32 +11,63 @@
         android:layout_height="wrap_content"
         android:background="@drawable/bg_bubble_sent"
         android:orientation="vertical"
-        android:paddingHorizontal="14dp"
-        android:paddingVertical="10dp"
+        android:padding="0dp"
         app:layout_constrainedWidth="true"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="1"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintWidth_max="wrap"
-        app:layout_constraintWidth_percent="0.8">
+        android:layout_marginStart="42dp">
+
+        <TextView android:id="@+id/reply_quote"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginHorizontal="10dp" android:layout_marginVertical="3dp"
+            android:maxLines="2" android:ellipsize="end"
+            android:background="@drawable/bg_chat_quote"
+            android:paddingHorizontal="9dp" android:paddingVertical="4dp"
+            android:textColor="@color/chat_primary" android:textSize="14sp"
+            android:visibility="gone" />
+
+        <FrameLayout
+            android:id="@+id/media_container"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/message_text"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="9dp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/chat_text_primary"
-            android:textSize="16sp" />
+            android:textColor="@color/chat_on_sent"
+            android:textSize="15sp" />
 
-        <TextView
-            android:id="@+id/message_meta"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="end"
-            android:layout_marginTop="4dp"
-            android:textColor="@color/chat_text_tertiary"
-            android:textSize="12sp" />
+        <TextView android:id="@+id/reaction_summary"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginHorizontal="10dp" android:layout_marginVertical="3dp"
+            android:maxLines="2" android:ellipsize="end"
+            android:background="@drawable/bg_chat_quote"
+            android:paddingHorizontal="9dp" android:paddingVertical="4dp"
+            android:textColor="@color/chat_primary" android:textSize="14sp"
+            android:visibility="gone" />
+
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/message_meta"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:layout_marginEnd="5dp"
+        android:gravity="center_vertical"
+        android:drawablePadding="4dp"
+        android:textColor="@color/chat_text_tertiary"
+        android:textSize="12sp"
+        android:visibility="gone"
+        app:layout_constrainedWidth="true"
+        app:layout_constraintEnd_toEndOf="@id/bubble"
+        app:layout_constraintTop_toBottomOf="@id/bubble" />
 
     <LinearLayout
         android:id="@+id/retry_row"
@@ -47,31 +78,19 @@
         android:orientation="horizontal"
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="@id/bubble"
-        app:layout_constraintTop_toBottomOf="@id/bubble">
+        app:layout_constraintTop_toBottomOf="@id/message_meta">
 
-        <TextView
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/retry_action"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="?attr/selectableItemBackground"
-            android:minHeight="36dp"
-            android:gravity="center"
-            android:paddingHorizontal="8dp"
-            android:text="@string/chat_retry_send"
-            android:textColor="@color/chat_primary"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-
-        <TextView
+            style="@style/Widget.ChatApp.Icon"
+            android:contentDescription="@string/chat_retry_send"
+            android:tooltipText="@string/chat_retry_send"
+            app:icon="@drawable/ic_retry" />
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/cancel_action"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="?attr/selectableItemBackground"
-            android:minHeight="36dp"
-            android:gravity="center"
-            android:paddingHorizontal="8dp"
-            android:text="@string/chat_cancel_send"
-            android:textColor="@color/chat_text_secondary"
-            android:textSize="13sp" />
+            style="@style/Widget.ChatApp.Icon"
+            android:contentDescription="@string/chat_cancel_send"
+            android:tooltipText="@string/chat_cancel_send"
+            app:icon="@drawable/ic_close" />
     </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

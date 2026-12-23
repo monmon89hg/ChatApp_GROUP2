@@ -16,3 +16,4 @@ local.properties
 firebase-debug.log
 firestore-debug.log
 ui-debug.log
+/chatapp-test-phones.local

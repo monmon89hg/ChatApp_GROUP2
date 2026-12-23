@@ -46,6 +46,22 @@ service cloud.firestore {
           && request.resource.data.createdAt == resource.data.createdAt;
     }
 
+    // Each installation is write-only from Android. Delivery runs on the trusted server.
+    match /users/{uid}/pushDevices/{deviceId} {
+      allow create, update: if owns(uid) && deviceId.matches('^[a-f0-9-]{36}$')
+          && request.resource.data.keys().hasOnly(['token','updatedAt'])
+          && request.resource.data.token is string
+          && request.resource.data.token.size() >= 32 && request.resource.data.token.size() <= 4096
+          && request.resource.data.updatedAt == request.time;
+      allow delete: if owns(uid);
+    }
+    match /presence/{uid} {
+      allow get: if signedIn();
+      allow create, update: if owns(uid)
+          && request.resource.data.keys().hasOnly(['active', 'lastSeen'])
+          && request.resource.data.active is bool && request.resource.data.lastSeen == request.time;
+    }
+
     match /conversations/{conversationId} {
       function isMember() {
         return signedIn() && request.auth.uid in resource.data.memberIds;
@@ -79,10 +95,16 @@ service cloud.firestore {
                   && a.sizeBytes <= 10485760 && a.durationMs == null && a.width == null && a.height == null));
       }
 
+      function validReply(id) {
+        return id is string && id.matches('^[0-9a-f-]{36}$')
+            && exists(/databases/$(database)/documents/conversations/$(conversationId)/messages/$(id));
+      }
+
       function validMessage(d, messageId, seq) {
         return messageId.matches('^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')
             && d.keys().hasAll(['senderId', 'type', 'text', 'attachment', 'sequence', 'createdAt', 'schemaVersion'])
-            && d.keys().hasOnly(['senderId', 'type', 'text', 'attachment', 'sequence', 'createdAt', 'schemaVersion'])
+            && d.keys().hasOnly(['senderId', 'type', 'text', 'attachment', 'sequence', 'createdAt', 'schemaVersion', 'replyTo'])
+            && (!('replyTo' in d) || (d.type == 'TEXT' && validReply(d.replyTo)))
             && d.senderId == request.auth.uid
             && ((d.type == 'TEXT' && d.text is string
                   && d.text.size() >= 1 && d.text.size() <= 2000
@@ -229,7 +251,44 @@ service cloud.firestore {
       }
 
       allow create: if signedIn() && (validDirectCreate() || validGroupCreate());
-      allow update: if signedIn() && (validSendUpdate() || validGroupUpdate());
+      // Terminal state. No member can read, send to or reopen a closed group.
+      function closeEmptyGroup() {
+        let old = resource.data;
+        let d = request.resource.data;
+        return old.type == 'GROUP' && old.ownerId == request.auth.uid
+            && old.memberIds == [request.auth.uid]
+            && d.diff(old).affectedKeys().hasOnly(['memberIds', 'ownerId', 'updatedAt'])
+            && d.ownerId == null && d.memberIds == [] && d.updatedAt == request.time;
+      }
+      function recalledPreview() {
+        let old = resource.data.lastMessage;
+        let next = request.resource.data.lastMessage;
+        let path = /databases/$(database)/documents/conversations/$(conversationId)/messages/$(old.messageId);
+        return isMember() && old.senderId == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessage'])
+            && next.diff(old).affectedKeys().hasOnly(['text', 'type'])
+            && next.type == 'TEXT' && next.text == null
+            && getAfter(path).data.recalled == true;
+      }
+      allow update: if signedIn() && (request.resource.data.nextSequence != resource.data.nextSequence
+          ? validSendUpdate()
+          : (request.resource.data.lastMessage != resource.data.lastMessage
+              ? (resource.data.lastMessage != null && recalledPreview()) : (validGroupUpdate() || closeEmptyGroup())));
+
+      match /signals/{uid} {
+        function room() {
+          return get(/databases/$(database)/documents/conversations/$(conversationId)).data;
+        }
+        allow get, list: if signedIn() && request.auth.uid in room().memberIds;
+        allow create, update: if owns(uid) && uid in room().memberIds
+            && request.resource.data.keys().hasOnly(['readSequence', 'typingAt'])
+            && request.resource.data.get('readSequence', 0) is int
+            && request.resource.data.get('readSequence', 0) >= (resource == null ? 0 : resource.data.get('readSequence', 0))
+            && request.resource.data.get('readSequence', 0) < room().nextSequence
+            && (request.resource.data.get('typingAt', null) == null
+                || request.resource.data.typingAt == request.time
+                || (resource != null && request.resource.data.typingAt == resource.data.typingAt));
+      }
 
       match /messages/{messageId} {
         function conversationPath() {
@@ -240,6 +299,24 @@ service cloud.firestore {
           return signedIn() && request.auth.uid in get(conversationPath()).data.memberIds;
         }
 
+        function reactionChange() {
+          let after = request.resource.data.get('reactions', {});
+          let uid = request.auth.uid;
+          return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+              && after is map && after.diff(resource.data.get('reactions', {})).affectedKeys().hasOnly([uid])
+              && (!(uid in after) || after[uid] in ['❤️', '😂', '😮', '👍', '😢']);
+        }
+        function recall() {
+          let d = request.resource.data;
+          let last = getAfter(conversationPath()).data.lastMessage;
+          return resource.data.senderId == request.auth.uid
+              && d.diff(resource.data).affectedKeys().hasOnly(['type','text','attachment','recalled','reactions','replyTo'])
+              && d.recalled == true && d.type == 'TEXT' && d.text == null && d.attachment == null
+              && !('reactions' in d) && !('replyTo' in d)
+              && (last.messageId != messageId || (last.type == 'TEXT' && last.text == null));
+        }
+        allow update: if memberOfConversation() && !resource.data.get('recalled', false)
+            && (reactionChange() || recall());
         allow get, list: if memberOfConversation();
         allow create: if memberOfConversation()
             && get(conversationPath()).data.type in ['DIRECT', 'GROUP']
@@ -370,6 +447,12 @@ service cloud.firestore {
       allow get, list: if isParticipant(resource.data);
       allow update: if validCallUpdate();
       allow delete: if false;
+    }
+    // Fictional numbers only. The app checks one known number before sign-in;
+    // no client may list or change this administrator-managed collection.
+    match /testPhoneAllowlist/{phone} {
+      allow get: if phone.matches('^\\+[1-9][0-9]{7,14}$');
+      allow list, write: if false;
     }
     match /phoneLookup/{phone} {
       allow get: if signedIn();

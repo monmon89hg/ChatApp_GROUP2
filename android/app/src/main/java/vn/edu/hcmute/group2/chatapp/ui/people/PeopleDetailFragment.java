@@ -68,7 +68,8 @@ public final class PeopleDetailFragment extends Fragment {
             result.putString("peerUid", uid);
             getParentFragmentManager().setFragmentResult(CONTACT_ADDED, result);
         }
-        binding.add.setText(state.added ? R.string.people_added : R.string.people_add_contact);
+        binding.add.setContentDescription(getString(state.added ? R.string.people_added : R.string.people_add_contact));
+        binding.add.setTooltipText(binding.add.getContentDescription());
         if (state.profile != null) {
             binding.name.setText(state.profile.getDisplayName());
             binding.avatar.bind(state.profile);

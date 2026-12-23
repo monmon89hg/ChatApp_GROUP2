@@ -1,0 +1,11 @@
+<resources>
+    <string name="pdf_previous">Trước</string>
+    <string name="pdf_next">Sau</string>
+    <string name="pdf_page">Trang %1$d / %2$d</string>
+    <string name="viewer_voice">Tin nhắn thoại</string>
+    <string name="viewer_position">Vị trí phát</string>
+    <string name="viewer_photo">Ảnh</string>
+    <string name="viewer_video">Video</string>
+    <string name="tv4_pdf" translatable="false">PDF</string>
+    <string name="tv4_clock" translatable="false">%1$s  /  %2$s</string>
+</resources>

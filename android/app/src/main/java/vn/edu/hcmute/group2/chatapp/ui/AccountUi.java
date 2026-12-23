@@ -16,6 +16,14 @@ import vn.edu.hcmute.group2.chatapp.domain.model.AppException;
 import vn.edu.hcmute.group2.chatapp.domain.model.ErrorCode;
 
 public final class AccountUi {
+    public static void action(com.google.android.material.button.MaterialButton button,
+                              @androidx.annotation.DrawableRes int icon,
+                              @androidx.annotation.StringRes int label) {
+        button.setIconResource(icon);
+        button.setContentDescription(button.getContext().getString(label));
+        button.setTooltipText(button.getContentDescription());
+    }
+
     private AccountUi() {}
 
     public static String text(EditText view) {

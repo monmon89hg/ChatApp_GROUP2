@@ -57,7 +57,7 @@ public final class ChatViewModel extends AndroidViewModel {
         public final boolean loadingOlder;
         public final boolean hasMoreOlder;
         public final List<MessageMerger.DisplayMessage> messages;
-        public final Map<String, String> senderNames;
+        public final Map<String, UserProfile> senderProfiles;
         @StringRes public final int errorMessage;
         public final boolean accessLost;
 
@@ -70,7 +70,7 @@ public final class ChatViewModel extends AndroidViewModel {
                 boolean loadingOlder,
                 boolean hasMoreOlder,
                 List<MessageMerger.DisplayMessage> messages,
-                Map<String, String> senderNames,
+                Map<String, UserProfile> senderProfiles,
                 @StringRes int errorMessage,
                 boolean accessLost) {
             this.currentUid = currentUid;
@@ -81,7 +81,7 @@ public final class ChatViewModel extends AndroidViewModel {
             this.loadingOlder = loadingOlder;
             this.hasMoreOlder = hasMoreOlder;
             this.messages = messages;
-            this.senderNames = senderNames;
+            this.senderProfiles = senderProfiles;
             this.errorMessage = errorMessage;
             this.accessLost = accessLost;
         }
@@ -347,6 +347,9 @@ public final class ChatViewModel extends AndroidViewModel {
         }
     }
 
+    @Nullable String replyTarget() { return savedState.get("chat_reply_to"); }
+    void replyTo(@Nullable String id) { savedState.set("chat_reply_to", id); }
+
     public boolean sendText(String rawText) {
         if (!ChatInput.isValidMessageText(rawText) || observedUid == null || conversationId == null) {
             return false;
@@ -361,7 +364,8 @@ public final class ChatViewModel extends AndroidViewModel {
             pendingDraftSave = null;
         }
         savedState.set(KEY_DRAFT, "");
-        outbox.enqueueText(observedUid, conversationId, rawText);
+        outbox.enqueueText(observedUid, conversationId, rawText, replyTarget());
+        replyTo(null);
         return true;
     }
 
@@ -387,6 +391,17 @@ public final class ChatViewModel extends AndroidViewModel {
 
     public LiveData<String> draft() {
         return savedState.getLiveData(KEY_DRAFT);
+    }
+
+    boolean member(String uid) {
+        return conversation != null && conversation.getMemberIds().contains(uid);
+    }
+
+    void refreshMessages(List<Message> updated) {
+        if (!updated.isEmpty() && updated.get(0).getConversationId().equals(conversationId) && !accessLost) {
+            serverMessages = MessageMerger.mergeServerMessages(serverMessages, updated);
+            publish();
+        }
     }
 
     public List<Message> loadedServerMessages() {
@@ -484,10 +499,6 @@ public final class ChatViewModel extends AndroidViewModel {
         String title = resolveTitle(isGroup, peerUid);
         List<MessageMerger.DisplayMessage> merged =
                 MessageMerger.mergeTimeline(serverMessages, pendingMessages);
-        Map<String, String> names = new HashMap<>();
-        for (Map.Entry<String, UserProfile> entry : profileCache.entrySet()) {
-            names.put(entry.getKey(), entry.getValue().getDisplayName());
-        }
         state.setValue(new UiState(
                 uid,
                 title,
@@ -497,7 +508,7 @@ public final class ChatViewModel extends AndroidViewModel {
                 loadingOlder,
                 hasMoreOlder,
                 Collections.unmodifiableList(merged),
-                Collections.unmodifiableMap(names),
+                Collections.unmodifiableMap(new HashMap<>(profileCache)),
                 currentError,
                 accessLost));
     }

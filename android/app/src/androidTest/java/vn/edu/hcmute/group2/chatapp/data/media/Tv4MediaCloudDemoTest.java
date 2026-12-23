@@ -273,7 +273,7 @@ public final class Tv4MediaCloudDemoTest {
         }
     }
 
-    private static FirebaseUser signIn(FirebaseAuth auth, String phone, String code) throws Exception {
+    static FirebaseUser signIn(FirebaseAuth auth, String phone, String code) throws Exception {
         CountDownLatch done = new CountDownLatch(1);
         AtomicBoolean started = new AtomicBoolean();
         AtomicReference<Exception> error = new AtomicReference<>();
@@ -412,7 +412,7 @@ public final class Tv4MediaCloudDemoTest {
     }
 
     /** Real production transport, with an assertion-only gate, not a fake server or mock upload. */
-    private static final class AuditTransport implements MediaApi.Transport {
+    static final class AuditTransport implements MediaApi.Transport {
         final String cid, uploader;
         final Set<String> mids;
         final AtomicInteger puts = new AtomicInteger(), functions = new AtomicInteger();
@@ -441,9 +441,14 @@ public final class Tv4MediaCloudDemoTest {
     }
 
     private byte[] downloadSigned(String signed, String mid, Attachment attachment) throws Exception {
+        return downloadSigned(signed, cid, mid, uidA, attachment);
+    }
+
+    static byte[] downloadSigned(String signed, String cid, String mid, String sender,
+            Attachment attachment) throws Exception {
         // Production validators reject other origins, userinfo/ports/fragments and malformed token/path.
         URI uri = MediaApi.downloadUrl(signed, cid, mid);
-        URI exact = MediaApi.signedUrl(signed, cid, mid, uidA, false);
+        URI exact = MediaApi.signedUrl(signed, cid, mid, sender, false);
         assertTrue("DOWNLOAD_EXACT_ORIGIN_PATH", uri.equals(exact)
                 && uri.getRawPath().equals("/storage/v1/object/sign/" + MediaInput.BUCKET + "/" + attachment.getObjectPath()));
         HttpsURLConnection connection = (HttpsURLConnection) uri.toURL().openConnection();
@@ -473,12 +478,12 @@ public final class Tv4MediaCloudDemoTest {
         }
         assertTrue("CHECKPOINT_COMMIT", temp.renameTo(new File(context.getFilesDir(), RESULT_FILE)));
     }
-    private static <T> T await(Task<T> task) throws Exception { return Tasks.await(task, WAIT_SECONDS, TimeUnit.SECONDS); }
+    static <T> T await(Task<T> task) throws Exception { return Tasks.await(task, WAIT_SECONDS, TimeUnit.SECONDS); }
     private static void expectCode(Task<?> task, ErrorCode expected) throws Exception {
         try { await(task); throw new AssertionError("NEGATIVE_REQUEST_SUCCEEDED"); }
         catch (ExecutionException failure) { assertTrue("EXPECTED_DENIAL_CODE", expected.name().equals(redactedCode(failure))); }
     }
-    private static String redactedCode(Throwable failure) {
+    static String redactedCode(Throwable failure) {
         Throwable cursor = failure;
         for (int depth = 0; cursor != null && depth < 10; depth++, cursor = cursor.getCause()) {
             if (cursor instanceof AppException) return ((AppException) cursor).getError().getCode().name();
@@ -496,19 +501,19 @@ public final class Tv4MediaCloudDemoTest {
         }
         return "UNKNOWN";
     }
-    private static byte[] readFile(File file) throws Exception {
+    static byte[] readFile(File file) throws Exception {
         assertTrue("FIXTURE_FILE_BOUND", file.isFile() && file.length() > 0 && file.length() <= MediaInput.VIDEO_LIMIT_BYTES);
         try (InputStream in = new FileInputStream(file); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             MediaFiles.copyBounded(in, out, MediaInput.VIDEO_LIMIT_BYTES); return out.toByteArray();
         }
     }
     private static String hashString(String value) throws Exception { return sha256(value.getBytes(StandardCharsets.UTF_8)); }
-    private static String sha256(byte[] bytes) throws Exception {
+    static String sha256(byte[] bytes) throws Exception {
         byte[] hash = MessageDigest.getInstance("SHA-256").digest(bytes);
         StringBuilder text = new StringBuilder();
         for (byte b : hash) text.append(String.format(java.util.Locale.ROOT, "%02x", b & 255)); return text.toString();
     }
-    private static void closeLocalSession(FirebaseAuth auth, FirebaseFirestore db, FirebaseApp app) {
+    static void closeLocalSession(FirebaseAuth auth, FirebaseFirestore db, FirebaseApp app) {
         try { if (auth != null) auth.signOut(); } catch (RuntimeException ignored) { }
         try { if (db != null) Tasks.await(db.terminate(), 10, TimeUnit.SECONDS); } catch (Exception ignored) { }
         try { if (app != null) app.delete(); } catch (RuntimeException ignored) { }

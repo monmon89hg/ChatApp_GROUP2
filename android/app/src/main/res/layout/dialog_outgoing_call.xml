@@ -93,7 +93,7 @@
             android:insetBottom="0dp"
             android:gravity="center"
             android:enabled="false"
-            android:contentDescription="@string/call_cancel"
+            android:contentDescription="@string/call_cancel" android:tooltipText="@string/call_cancel"
             app:backgroundTint="#DC344B"
             app:cornerRadius="36dp"
             app:icon="@drawable/call_ui_end"

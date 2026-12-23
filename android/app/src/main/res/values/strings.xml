@@ -56,7 +56,7 @@
     <string name="chat_list_empty_action">Tìm người để nhắn tin</string>
     <string name="chat_list_page_hint">Hiển thị tối đa 30 hội thoại mới nhất.</string>
     <string name="chat_empty_messages">Chưa có tin nhắn nào. Hãy gửi lời chào!</string>
-    <string name="chat_input_hint">Nhập tin nhắn…</string>
+    <string name="chat_input_hint">Nhắn tin</string>
     <string name="chat_send">Gửi</string>
     <string name="chat_state_queued">Đang chờ gửi</string>
     <string name="chat_state_sending">Đang gửi…</string>
@@ -155,6 +155,7 @@
     <string name="call_cancelled">Cuộc gọi đã bị hủy</string>
     <string name="call_active_title">Cuộc gọi</string>
     <string name="call_waiting_media">Đã chấp nhận. Chưa kết nối âm thanh.</string>
+    <string name="call_initial_time" translatable="false">00:00</string>
     <string name="call_duration">Thời gian cuộc gọi</string>
     <string name="call_Waiting_peer">Đang chờ đối phương kết nối…</string>
     <string name="call_permission_denied">Chưa cấp quyền cần thiết cho cuộc gọi</string>
@@ -172,4 +173,11 @@
     <string name="call_Camera_permission_denied">Chưa cấp quyền camera</string>
     <string name="call_Local_video">Camera của bạn</string>
     <string name="call_Remote_video">Camera đối phương</string>
+    <string name="call_incoming_unavailable">Tạm thời chưa nhận được thông báo cuộc gọi đến.</string>
+    <string name="chat_meta_sent">Đã gửi · %1$s</string>
+    <string name="chat_meta_seen">%1$s · %2$s</string>
+    <string name="chat_greet">Vẫy tay chào 👋</string>
+    <string name="chat_greeting">Xin chào 👋</string>
+    <string name="chat_start_hint">Bắt đầu cuộc trò chuyện</string>
+    <string name="profile_actions_heading">Tài khoản</string>
 </resources>

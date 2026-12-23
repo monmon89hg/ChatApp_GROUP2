@@ -39,10 +39,10 @@
 
 | Thành viên phụ trách | MSSV | Phạm vi công việc | Review chính | Issue |
 | :--- | :---: | :--- | :--- | :---: |
-| **TV1 · Nhóm trưởng**<br>Trần Phạm Đình Hoàng · [@Hoangzno1](https://github.com/Hoangzno1) | `24162036` | Cấu hình Firebase, chốt cấu trúc dữ liệu, query và index. Viết Security Rules và test phân quyền. Điều phối tích hợp, CI, xuất APK và đóng gói ZIP cuối. | Nguyễn Anh Minh · [@monmon89hg](https://github.com/monmon89hg) | [#2](https://github.com/monmon89hg/ChatApp_GROUP2/issues/2) |
+| **TV1 · Nhóm trưởng**<br>Trần Phạm Đình Hoàng · [@Hoangzno1](https://github.com/Hoangzno1) | `24162036` | Danh sách hội thoại, nhắn tin 1–1 realtime, tìm hội thoại và tin nhắn. Phụ trách màn chat dùng chung và giữ trạng thái như nháp, từ khóa và vị trí cuộn khi xoay màn hình. | Nguyễn Anh Minh · [@monmon89hg](https://github.com/monmon89hg) | [#2](https://github.com/monmon89hg/ChatApp_GROUP2/issues/2) |
 | **TV2**<br>Nguyễn Anh Minh · [@monmon89hg](https://github.com/monmon89hg) | `24162074` | Khởi tạo dự án Android, Gradle, giao diện và điều hướng dùng chung. Phụ trách đăng nhập OTP bằng số test, khôi phục phiên, hồ sơ và tìm/thêm người bằng số điện thoại. | Nguyễn Quốc An · [@NguyenAn220206](https://github.com/NguyenAn220206) | [#3](https://github.com/monmon89hg/ChatApp_GROUP2/issues/3) |
-| **TV3**<br>Nguyễn Quốc An · [@NguyenAn220206](https://github.com/NguyenAn220206) | `24110152` | Danh sách hội thoại, nhắn tin 1–1 realtime, tìm hội thoại và tin nhắn. Phụ trách màn chat dùng chung và giữ trạng thái như nháp, từ khóa và vị trí cuộn khi xoay màn hình. | Kiều Anh Quỳnh · [@anhquynhxnc-coder](https://github.com/anhquynhxnc-coder) | [#4](https://github.com/monmon89hg/ChatApp_GROUP2/issues/4) |
-| **TV4**<br>Trác Quốc Khang · [@qk236](https://github.com/qk236) | _24162057_ | Tạo nhóm, đổi tên, quản lý quyền thành viên và tích hợp chat nhóm. Phụ trách gửi, mở và xử lý lỗi khi đính kèm ảnh, video, ghi âm và tệp. | Trần Phạm Đình Hoàng · [@Hoangzno1](https://github.com/Hoangzno1) | [#5](https://github.com/monmon89hg/ChatApp_GROUP2/issues/5) |
+| **TV3**<br>Nguyễn Quốc An · [@NguyenAn220206](https://github.com/NguyenAn220206) | `24110152` | Phụ trách cấu hình backend Firebase và Supabase, thống nhất cấu trúc dữ liệu, truy vấn và index. Thiết kế Security Rules, kiểm thử phân quyền và kiểm soát truy cập ảnh đại diện, ảnh, video, ghi âm và tệp. Thiết lập GitHub Actions CI, xử lý lỗi và điều phối tích hợp. Phối hợp kiểm thử toàn bộ ứng dụng, xuất APK. | Kiều Anh Quỳnh · [@anhquynhxnc-coder](https://github.com/anhquynhxnc-coder) | [#4](https://github.com/monmon89hg/ChatApp_GROUP2/issues/4) |
+| **TV4**<br>Trác Quốc Khang · [@qk236](https://github.com/qk236) | `24162057` | Tạo nhóm, đổi tên, quản lý quyền thành viên và tích hợp chat nhóm. Phụ trách gửi, mở và xử lý lỗi khi đính kèm ảnh, video, ghi âm và tệp. | Trần Phạm Đình Hoàng · [@Hoangzno1](https://github.com/Hoangzno1) | [#5](https://github.com/monmon89hg/ChatApp_GROUP2/issues/5) |
 | **TV5**<br>Kiều Anh Quỳnh · [@anhquynhxnc-coder](https://github.com/anhquynhxnc-coder) | `24162104` | Tích hợp giao diện Việt–Anh, gọi thoại và video 1–1 qua Agora. Tổng hợp báo cáo Word và ảnh chức năng từ cả nhóm, điều phối diễn tập và xác nhận APK demo. | Trác Quốc Khang · [@qk236](https://github.com/qk236) | [#6](https://github.com/monmon89hg/ChatApp_GROUP2/issues/6) |
 
 Mỗi thành viên kiểm thử phân hệ của mình, đính kèm kết quả vào PR và tự demo phần đã triển khai. Người review chính kiểm tra phạm vi, kết quả kiểm thử và khả năng tích hợp.
@@ -53,6 +53,12 @@ Mỗi thành viên kiểm thử phân hệ của mình, đính kèm kết quả 
 - **Chat 1–1 và chat nhóm.** Danh sách hội thoại, nhắn tin realtime, tìm kiếm, quản lý thành viên và gửi ảnh, video, ghi âm hoặc tệp.
 - **Trải nghiệm Android.** Giao diện Việt–Anh, hỗ trợ xoay màn hình và lưu trạng thái đang thao tác.
 - **Gọi thoại và video 1–1.** Mở cuộc gọi từ phòng trực tiếp. Xem [cách chạy máy chủ và cấu hình Android](agora-token-server/README.md) trước khi thử.
+
+### Tương tác trong hội thoại
+
+- Nhấn giữ tin đã gửi để thả cảm xúc, trả lời hoặc thu hồi tin của mình. Menu hội thoại có thư viện tệp, lịch sử gọi trực tiếp, ghim và đổi hình nền.
+- Danh bạ hỗ trợ QR. Người dùng có thể đăng ký thông báo từ menu Tin nhắn.
+- Xem [cách kiểm thử và cấu hình đồng bộ](docs/SOCIAL_FEATURES.md) trước khi dùng trên Firebase dev. Đồng bộ cần quy tắc và chỉ mục mới. Thông báo cần bật tiến trình gửi trên máy chủ.
 
 ## 3. Kiến trúc và công nghệ
 
@@ -167,12 +173,14 @@ Build và cài **ChatApp Local** vào máy ảo Android. Bản này có mã ứn
 
 Trên macOS/Linux dùng `./gradlew` với cùng các đối số.
 
-**Firebase project dev của nhóm.** TV1 cung cấp `android/app/google-services.json` đúng package `vn.edu.hcmute.group2.chatapp`, bật Phone Auth, cấu hình số giả và OTP, đăng ký dấu vân tay SHA của bản build và triển khai Rules của nhóm. Build thông thường dùng danh sách số giả qua `-PchatappTestPhones=+16505550101,+16505550102`, thay bằng đúng số đã cấu hình trên Console. Mã OTP chỉ lấy từ cấu hình test của nhóm và không đưa vào repo. Giữ SMS thật tắt trên Firebase project demo.
+**Firebase project dev của nhóm.** TV1 cung cấp `android/app/google-services.json` đúng package `vn.edu.hcmute.group2.chatapp`, bật Phone Auth, cấu hình số giả và OTP, đăng ký dấu vân tay SHA của bản build và triển khai Rules của nhóm. Mỗi số test được phép còn cần một document trong Firestore: collection `testPhoneAllowlist`, document ID là số E.164 (ví dụ `+16505550101`), field `enabled` kiểu Boolean bằng `true`. Chỉ người quản trị thêm/sửa document qua Firebase Console; không lưu mã OTP trong document hoặc Git. App đọc trực tiếp từ server trước mỗi yêu cầu mã, không dùng dữ liệu cache; nếu mất mạng hoặc thiếu cấu hình thì không gửi yêu cầu OTP. Giữ SMS thật tắt trên Firebase project demo.
 
-**Chạy bản dev trên máy ảo.** Tại thư mục `android/`, thay danh sách bên dưới bằng các số thử nghiệm của nhóm. Nếu chạy trực tiếp trong Android Studio, truyền cùng thuộc tính `chatappTestPhones` cho Gradle. Không đưa mã OTP, file cấu hình và khóa ký vào Git.
+Khi thêm số test mới, thêm số và mã tương ứng trong Authentication và tạo document Firestore như trên; không cần build lại app đã hỗ trợ danh sách này. Một số bài instrumentation cũ vẫn dùng `-PchatappTestPhones` để chọn tài khoản kiểm thử. Danh sách này là dữ liệu công khai theo từng số đoán được, không phải mật khẩu; chỉ đưa số giả vào. Việc kiểm tra trong ứng dụng không ngăn được client sửa đổi trực tiếp gọi Firebase Auth, nên không dựa vào nó để bảo đảm không phát sinh phí SMS nếu bật billing.
+
+**Chạy bản dev trên máy ảo.** Không đưa mã OTP, file cấu hình và khóa ký vào Git.
 
 ```powershell
-.\gradlew.bat "-PchatappEmulator=false" "-PchatappTestPhones=+16505550101,+16505550102" :app:installDebug
+.\gradlew.bat "-PchatappEmulator=false" :app:installDebug
 ```
 
 **Điểm nối bàn giao.** `ChatApplication.accounts()` cung cấp thao tác hồ sơ và danh bạ. Màn chi tiết chuyển `peerUid` sang `openDirect` của TV3 rồi mở chat theo `conversationId`. Khi chỉ sửa tên, ứng dụng giữ nguyên ảnh đã lưu.
@@ -202,6 +210,8 @@ Xem [ảnh chụp, kịch bản demo và hướng dẫn kiểm thử TV2](docs/s
 Đặt tên ZIP theo mẫu `Group02_MSSV1_MSSV2_MSSV3_MSSV4_MSSV5.zip`. Giữ thư mục `.git` và loại trừ `build/`, `node_modules/`, tệp keystore và `keystore.properties`. Theo dõi hạn nộp và lịch thuyết trình trên LMS.
 
 ## 8. Liêm chính học thuật và khai báo AI
+
+- Codex hỗ trợ xây dựng và kiểm thử các [tính năng tương tác mới](docs/SOCIAL_FEATURES.md), bao gồm giao diện Android, Room, Firestore Rules và xử lý FCM trên máy chủ.
 
 - **Rà soát tích hợp.** Codex hỗ trợ kiểm tra việc khôi phục phiên, vòng đời ghi âm, cấu hình máy chủ cuộc gọi, gia hạn token và các bài kiểm thử liên quan. Nhóm cần tự đối chiếu kết quả với các PR đã gộp.
 

@@ -86,7 +86,9 @@ public final class MessageMerger {
         private final long timestampMs;
         private final SendState sendState;
         @Nullable private final ErrorCode lastErrorCode;
+        @Nullable private final String localFilePath;
 
+        public final vn.edu.hcmute.group2.chatapp.domain.model.MessageExtras extras;
         private DisplayMessage(
                 String id,
                 String conversationId,
@@ -97,7 +99,10 @@ public final class MessageMerger {
                 long sequence,
                 long timestampMs,
                 SendState sendState,
-                @Nullable ErrorCode lastErrorCode) {
+                @Nullable ErrorCode lastErrorCode,
+                @Nullable String localFilePath,
+                vn.edu.hcmute.group2.chatapp.domain.model.MessageExtras extras) {
+            this.extras = extras;
             this.id = id;
             this.conversationId = conversationId;
             this.senderId = senderId;
@@ -108,20 +113,21 @@ public final class MessageMerger {
             this.timestampMs = timestampMs;
             this.sendState = sendState;
             this.lastErrorCode = lastErrorCode;
+            this.localFilePath = localFilePath;
         }
 
         public static DisplayMessage fromServer(Message m) {
             return new DisplayMessage(
                     m.getId(), m.getConversationId(), m.getSenderId(), m.getType(),
                     m.getText(), m.getAttachment(), m.getSequence(), m.getCreatedAtMs(),
-                    SendState.SENT, null);
+                    SendState.SENT, null, null, m.extras);
         }
 
         public static DisplayMessage fromPending(PendingMessage p) {
             return new DisplayMessage(
                     p.getMessageId(), p.getConversationId(), p.getUid(), p.getType(),
                     p.getText(), p.getAttachment(), -1L, p.getLocalCreatedAtMs(),
-                    p.getState(), p.getLastErrorCode());
+                    p.getState(), p.getLastErrorCode(), p.getLocalFilePath(), p.extras);
         }
 
         public String getId() { return id; }
@@ -134,6 +140,7 @@ public final class MessageMerger {
         public long getTimestampMs() { return timestampMs; }
         public SendState getSendState() { return sendState; }
         @Nullable public ErrorCode getLastErrorCode() { return lastErrorCode; }
+        @Nullable public String getLocalFilePath() { return localFilePath; }
         public boolean isPending() { return sendState != SendState.SENT; }
     }
 }

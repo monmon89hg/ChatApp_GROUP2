@@ -1,6 +1,18 @@
 package vn.edu.hcmute.group2.chatapp.ui.people;
 
 import android.os.Bundle;
+import android.widget.ImageView;
+import android.widget.Toast;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.WriterException;
+import com.journeyapps.barcodescanner.BarcodeEncoder;
+import com.journeyapps.barcodescanner.ScanContract;
+import com.journeyapps.barcodescanner.ScanOptions;
+import vn.edu.hcmute.group2.chatapp.ChatApplication;
+import vn.edu.hcmute.group2.chatapp.domain.ContactCode;
 import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -19,6 +31,47 @@ public final class PeopleListFragment extends Fragment {
     private FragmentPeopleListBinding binding;
     private PeopleViewModel model;
     private ContactsAdapter adapter;
+    private AlertDialog qrDialog;
+    private final ActivityResultLauncher<ScanOptions> scanner = registerForActivityResult(
+            new ScanContract(), result -> {
+                if (result.getContents() == null || binding == null || !model.sameSession()) return;
+                String peer = ContactCode.parse(result.getContents(), ownId());
+                if (peer == null) {
+                    Toast.makeText(requireContext(), R.string.social_bad_qr, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                // Only open the profile. Adding a contact still needs explicit user interaction.
+                PeopleDetailFragment.open(this, peer);
+            });
+
+    private String ownId() {
+        ChatApplication app = (ChatApplication) requireActivity().getApplication();
+        return app.auth() == null || app.auth().getCurrentUser() == null ? null
+                : app.auth().getCurrentUser().getUid();
+    }
+
+    private void showCode() {
+        String uid = ownId();
+        if (uid == null || !model.sameSession()) return;
+        ImageView image = new ImageView(requireContext());
+        image.setAdjustViewBounds(true);
+        image.setMaxHeight(Math.round(getResources().getDisplayMetrics().density * 250));
+        image.setContentDescription(getString(R.string.social_qr));
+        try {
+            image.setImageBitmap(new BarcodeEncoder().encodeBitmap(ContactCode.encode(uid),
+                    BarcodeFormat.QR_CODE, 540, 540));
+        } catch (WriterException | IllegalArgumentException e) {
+            Toast.makeText(requireContext(), R.string.social_bad_qr, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        qrDialog = new MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.social_qr)
+                .setMessage(R.string.social_qr_info).setView(image)
+                .setPositiveButton(R.string.social_scan, (d, i) -> scanner.launch(new ScanOptions()
+                        .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                        .setPrompt(getString(R.string.social_scan)).setBeepEnabled(false)
+                        .setOrientationLocked(false)))
+                .setNegativeButton(R.string.social_dismiss, null).show();
+    }
 
     public PeopleListFragment() { super(R.layout.fragment_people_list); }
 
@@ -26,6 +79,7 @@ public final class PeopleListFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         binding = FragmentPeopleListBinding.bind(view);
+        binding.contactQr.setOnClickListener(v -> showCode());
         model = new ViewModelProvider(this).get(PeopleViewModel.class);
         adapter = new ContactsAdapter(uid -> {
             AccountUi.hideKeyboard(binding.filter);
@@ -80,6 +134,8 @@ public final class PeopleListFragment extends Fragment {
     @Override
     public void onDestroyView() {
         binding.contacts.setAdapter(null);
+        if (qrDialog != null) qrDialog.dismiss();
+        qrDialog = null;
         binding = null;
         adapter = null;
         super.onDestroyView();

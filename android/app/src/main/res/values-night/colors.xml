@@ -10,10 +10,14 @@
     <color name="chat_text_secondary">#CBD5E1</color>
     <color name="chat_text_tertiary">#94A3B8</color>
     <color name="chat_divider">#334155</color>
-    <color name="chat_bubble_sent">#4A1D32</color>
+    <color name="chat_tint">#4A1D32</color>
     <color name="chat_bubble_received">#334155</color>
     <color name="chat_error">#FCA5A5</color>
     <color name="chat_on_error">#450A0A</color>
     <color name="chat_success">#86EFAC</color>
     <color name="chat_outline">#94A3B8</color>
+    <color name="chat_bubble_sent">#C92A58</color>
+    <color name="chat_on_sent">#FFFFFF</color>
+    <color name="chat_voice_track">#A86483</color>
+    <color name="chat_quote">#402537</color>
 </resources>

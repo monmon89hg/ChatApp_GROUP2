@@ -195,7 +195,7 @@ public final class ActiveCallDialog extends DialogFragment {
         binding.callStatus.setText(
                 R.string.call_waiting_media);
 
-        binding.callTimer.setText("00:00");
+        binding.callTimer.setText(R.string.call_initial_time);
 
         binding.muteButton.setEnabled(false);
         binding.speakerButton.setEnabled(false);
@@ -771,6 +771,7 @@ public final class ActiveCallDialog extends DialogFragment {
         button.setText("");
         button.setIconResource(icon);
         button.setContentDescription(getString(description));
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(button, getString(description));
         button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
                 selected ? 0xFF167D83 : 0xFF30475C));
     }

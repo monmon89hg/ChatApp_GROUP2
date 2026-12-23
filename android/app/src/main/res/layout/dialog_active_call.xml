@@ -11,7 +11,7 @@
         <FrameLayout android:id="@+id/remoteVideoContainer"
             android:layout_width="match_parent" android:layout_height="match_parent"
             android:visibility="gone"
-            android:contentDescription="@string/call_Remote_video" />
+            android:contentDescription="@string/call_Remote_video" android:tooltipText="@string/call_Remote_video" />
 
         <FrameLayout android:id="@+id/localVideoContainer"
             android:layout_width="108dp" android:layout_height="152dp"
@@ -19,7 +19,7 @@
             android:layout_marginTop="116dp" android:layout_marginEnd="16dp"
             android:background="#263B4D"
             android:visibility="gone"
-            android:contentDescription="@string/call_Local_video" />
+            android:contentDescription="@string/call_Local_video" android:tooltipText="@string/call_Local_video" />
 
     </FrameLayout>
 
@@ -54,7 +54,7 @@
         <TextView android:id="@+id/callTimer"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="4dp" android:gravity="center"
-            android:text="00:00" android:textSize="20sp" android:textColor="#FFFFFF" />
+            android:text="@string/call_initial_time" android:textSize="20sp" android:textColor="#FFFFFF" />
 
     </LinearLayout>
 
@@ -74,7 +74,7 @@
             android:gravity="center"
             android:insetTop="0dp" android:insetBottom="0dp"
             android:insetLeft="0dp" android:insetRight="0dp"
-            android:contentDescription="@string/call_camera_on"
+            android:contentDescription="@string/call_camera_on" android:tooltipText="@string/call_camera_on"
             android:enabled="false"
             app:cornerRadius="24dp"
             app:backgroundTint="#30475C"
@@ -93,7 +93,7 @@
             android:gravity="center"
             android:insetTop="0dp" android:insetBottom="0dp"
             android:insetLeft="0dp" android:insetRight="0dp"
-            android:contentDescription="@string/call_mute"
+            android:contentDescription="@string/call_mute" android:tooltipText="@string/call_mute"
             android:enabled="false"
             app:cornerRadius="24dp"
             app:backgroundTint="#30475C"
@@ -112,7 +112,7 @@
             android:gravity="center"
             android:insetTop="0dp" android:insetBottom="0dp"
             android:insetLeft="0dp" android:insetRight="0dp"
-            android:contentDescription="@string/call_speaker"
+            android:contentDescription="@string/call_speaker" android:tooltipText="@string/call_speaker"
             android:enabled="false"
             app:cornerRadius="24dp"
             app:backgroundTint="#30475C"
@@ -131,7 +131,7 @@
             android:gravity="center"
             android:insetTop="0dp" android:insetBottom="0dp"
             android:insetLeft="0dp" android:insetRight="0dp"
-            android:contentDescription="@string/call_switch_camera"
+            android:contentDescription="@string/call_switch_camera" android:tooltipText="@string/call_switch_camera"
             android:enabled="false"
             app:cornerRadius="24dp"
             app:backgroundTint="#30475C"
@@ -150,7 +150,7 @@
             android:gravity="center"
             android:insetTop="0dp" android:insetBottom="0dp"
             android:insetLeft="0dp" android:insetRight="0dp"
-            android:contentDescription="@string/call_end"
+            android:contentDescription="@string/call_end" android:tooltipText="@string/call_end"
             android:enabled="false"
             app:cornerRadius="24dp"
             app:backgroundTint="#DC344B"

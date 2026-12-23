@@ -18,15 +18,14 @@ import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.snackbar.Snackbar;
 import java.util.List;
 import vn.edu.hcmute.group2.chatapp.R;
+import vn.edu.hcmute.group2.chatapp.ui.media.InlineMedia;
 import vn.edu.hcmute.group2.chatapp.databinding.FragmentChatBinding;
 import vn.edu.hcmute.group2.chatapp.domain.ChatInput;
 import vn.edu.hcmute.group2.chatapp.domain.MessageMerger;
 import vn.edu.hcmute.group2.chatapp.ui.AccountUi;
-import vn.edu.hcmute.group2.chatapp.BuildConfig;
 import vn.edu.hcmute.group2.chatapp.ui.call.CallViewModel;
 import vn.edu.hcmute.group2.chatapp.domain.call.CallType;
 
@@ -37,6 +36,11 @@ public final class ChatFragment extends Fragment {
     private final vn.edu.hcmute.group2.chatapp.ui.media.ChatMediaController media =
             new vn.edu.hcmute.group2.chatapp.ui.media.ChatMediaController(this);
     private FragmentChatBinding binding;
+    private ChatSocial social;
+    private RoomHistory history;
+    private ChatPreferences preferences;
+    private androidx.appcompat.app.AlertDialog wallpaper;
+    private ChatToolbar chatToolbar;
     private ChatViewModel model;
     private MessageAdapter adapter;
     private LinearLayoutManager layoutManager;
@@ -64,6 +68,7 @@ public final class ChatFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         binding = FragmentChatBinding.bind(view);
+        chatToolbar = new ChatToolbar(requireActivity().findViewById(R.id.toolbar));
         conversationId = requireArguments().getString(ARG_CONVERSATION_ID);
         NavController nav = NavHostFragment.findNavController(this);
         model = new ViewModelProvider(nav.getBackStackEntry(R.id.chat_detail)).get(ChatViewModel.class);
@@ -71,6 +76,8 @@ public final class ChatFragment extends Fragment {
         initialScrollDone = false;
         accessLostHandled = false;
 
+        preferences = new ChatPreferences(requireContext());
+        preferences.apply(binding.messageList, conversationId);
         setupMenu();
         media.attach(binding, conversationId);
         layoutManager = new LinearLayoutManager(requireContext());
@@ -86,18 +93,36 @@ public final class ChatFragment extends Fragment {
                 model.cancelMessage(messageId);
             }
 
+            @Override public void onActions(MessageMerger.DisplayMessage msg) {
+                if (social != null) social.actions(msg);
+            }
+
+            @Override public void onQuote(String id) {
+                if (id == null) return;
+                if (adapter.findPositionByMessageId(id) < 0 && social != null) social.original(id);
+                else jumpToMessage(id);
+            }
+
+            @Override public InlineMedia inlineMedia() { return media.inline(); }
+
             @Override public void onOpenMedia(MessageMerger.DisplayMessage message) {
                 media.open(message);
             }
         });
         binding.messageList.setLayoutManager(layoutManager);
         binding.messageList.setAdapter(adapter);
+        RecyclerView.ItemAnimator animator = binding.messageList.getItemAnimator();
+        if (animator instanceof androidx.recyclerview.widget.SimpleItemAnimator) {
+            ((androidx.recyclerview.widget.SimpleItemAnimator) animator).setSupportsChangeAnimations(false);
+            animator.setAddDuration(160);
+        }
         binding.messageList.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
                 if (dy < 0 && layoutManager.findFirstVisibleItemPosition() <= 3) {
                     model.loadOlder();
                 }
+                markVisible();
                 if (isNearBottom()) {
                     binding.newMessagesPill.setVisibility(View.GONE);
                 }
@@ -116,9 +141,17 @@ public final class ChatFragment extends Fragment {
             scrollToBottom();
         });
 
+        binding.greet.setOnClickListener(v -> {
+            if (binding.messageInput.length() == 0) {
+                binding.messageInput.setText(R.string.chat_greeting);
+                binding.messageInput.setSelection(binding.messageInput.length());
+            }
+            binding.messageInput.requestFocus();
+        });
         binding.sendButton.setOnClickListener(v -> {
             String text = AccountUi.text(binding.messageInput);
             if (model.sendText(text)) {
+                if (social != null) social.banner();
                 scrollToBottom();
             }
         });
@@ -138,9 +171,12 @@ public final class ChatFragment extends Fragment {
         super.onViewStateRestored(savedInstanceState);
         // Android restores the EditText before this callback. Only track subsequent edits.
         binding.sendButton.setEnabled(ChatInput.isValidMessageText(AccountUi.text(binding.messageInput)));
+        media.draftChanged(binding.messageInput.length() > 0);
         AccountUi.watch(binding.messageInput, text -> {
             binding.sendButton.setEnabled(ChatInput.isValidMessageText(text));
+            media.draftChanged(!text.isEmpty());
             model.onDraftChanged(text);
+            if (social != null) social.edited(text);
         });
     }
 
@@ -162,6 +198,9 @@ public final class ChatFragment extends Fragment {
                         && !latestState.accessLost
                         && latestState.currentUid != null
                         && !latestState.currentUid.equals(latestState.peerUid);
+                menu.findItem(R.id.action_history).setVisible(canCall);
+                menu.findItem(R.id.action_pin).setTitle(preferences.pinned(conversationId)
+                        ? R.string.social_unpin : R.string.social_pin);
                 MenuItem infoItem =
                         menu.findItem(R.id.action_conversation_info);
                 MenuItem voiceItem =
@@ -193,33 +232,27 @@ public final class ChatFragment extends Fragment {
 // TV5 - Start one-to-one voice call
                 if (id == R.id.action_voice_call
                         || id == R.id.action_video_call) {
-                    if (latestState == null
-                            || latestState.isGroup
-                            || latestState.accessLost
-                            || latestState.peerUid == null
-                            || latestState.currentUid == null
-                            || latestState.currentUid.equals(latestState.peerUid)
-                            || conversationId == null) {
-                        return true;
-                    }
-                    if (!vn.edu.hcmute.group2.chatapp.ui.call.AgoraTokenClient.isConfigured()) {
-                        Snackbar.make(binding.getRoot(), R.string.call_not_configured, Snackbar.LENGTH_LONG).show();
-                        return true;
-                    }
-                    CallViewModel callModel =
-                            new ViewModelProvider(requireActivity())
-                                    .get(CallViewModel.class);
-                    callModel.clearError();
-                    callModel.startCall(
-                            conversationId,
-                            latestState.peerUid,
-                            id == R.id.action_video_call
-                                    ? CallType.VIDEO
-                                    : CallType.VOICE
-                    );
+                    startCall(id == R.id.action_video_call ? CallType.VIDEO : CallType.VOICE);
                     return true;
                 }
 
+                if (id == R.id.action_pin) {
+                    preferences.toggle(conversationId);
+                    requireActivity().invalidateMenu();
+                    return true;
+                }
+                if (id == R.id.action_wall) {
+                    wallpaper = preferences.choose(binding.messageList, conversationId);
+                    return true;
+                }
+                if (id == R.id.action_media && history != null) {
+                    history.media(media::open);
+                    return true;
+                }
+                if (id == R.id.action_history && history != null) {
+                    history.calls(ChatFragment.this::startCall);
+                    return true;
+                }
                 if (id == R.id.action_search_messages) {
                     ChatSearchFragment.open(ChatFragment.this, conversationId);
                     return true;
@@ -241,12 +274,48 @@ public final class ChatFragment extends Fragment {
         }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
     }
 
+    private void startCall(CallType type) {
+        if (latestState == null
+                || latestState.isGroup
+                || latestState.accessLost
+                || latestState.peerUid == null
+                || latestState.currentUid == null
+                || latestState.currentUid.equals(latestState.peerUid)
+                || conversationId == null) {
+            return;
+        }
+        if (!vn.edu.hcmute.group2.chatapp.ui.call.AgoraTokenClient.isConfigured()) {
+            Snackbar.make(binding.getRoot(), R.string.call_not_configured, Snackbar.LENGTH_LONG).show();
+            return;
+        }
+        CallViewModel callModel =
+                new ViewModelProvider(requireActivity())
+                        .get(CallViewModel.class);
+        callModel.clearError();
+        callModel.startCall(
+                conversationId,
+                latestState.peerUid,
+                type
+        );
+    }
+
+    private void markVisible() {
+        if (binding == null || social == null || !isResumed() || adapter == null) return;
+        int first = layoutManager.findFirstVisibleItemPosition();
+        int last = layoutManager.findLastVisibleItemPosition();
+        for (int i = first; i >= 0 && i <= last && i < adapter.getItemCount(); i++) {
+            String id = adapter.messageIdAt(i);
+            if (id != null) { social.checkOlder(id); break; }
+        }
+        for (int i = last; i >= 0 && i >= first && i < adapter.getItemCount(); i--) {
+            String id = adapter.messageIdAt(i);
+            if (id != null) { social.visible(id); break; }
+        }
+    }
+
     private void render(ChatViewModel.UiState state) {
         latestState = state;
-        MaterialToolbar toolbar = requireActivity().findViewById(R.id.toolbar);
-        if (toolbar != null) {
-            toolbar.setTitle(state.title);
-        }
+        chatToolbar.render(state);
         requireActivity().invalidateMenu();
 
         if (state.accessLost && !accessLostHandled) {
@@ -256,8 +325,20 @@ public final class ChatFragment extends Fragment {
             return;
         }
 
+        if (social == null && state.currentUid != null && !state.currentUid.isEmpty()) {
+            social = new ChatSocial(this, model, binding, conversationId, state.currentUid,
+                    this::resubmitForHighlight);
+            history = new RoomHistory(binding.getRoot(), conversationId, state.currentUid);
+            if (isResumed()) social.resume();
+        }
+        if (social != null) social.update(state);
         binding.loading.setVisibility(state.loadingInitial ? View.VISIBLE : View.GONE);
         binding.olderProgress.setVisibility(state.loadingOlder ? View.VISIBLE : View.GONE);
+        if (!state.loadingInitial && state.messages.isEmpty()) {
+            binding.greetingName.setText(state.title);
+            binding.greetingAvatar.bind(state.peerUid == null ? null : state.senderProfiles.get(state.peerUid),
+                    AccountUi.initials(state.title));
+        }
         binding.emptyState.setVisibility(
                 !state.loadingInitial && state.messages.isEmpty() ? View.VISIBLE : View.GONE);
 
@@ -282,13 +363,15 @@ public final class ChatFragment extends Fragment {
                 state.currentUid,
                 state.isGroup,
                 state.messages,
-                state.senderNames,
+                state.senderProfiles,
                 highlightedMessageId);
 
+        if (social != null) social.decorate(rows);
         adapter.submitList(rows, () -> {
             if (binding == null) {
                 return;
             }
+            binding.messageList.post(this::markVisible);
             String jumpTarget = model.consumeJumpToMessage();
             if (jumpTarget != null) {
                 jumpToMessage(jumpTarget);
@@ -348,8 +431,9 @@ public final class ChatFragment extends Fragment {
                 latestState.currentUid,
                 latestState.isGroup,
                 latestState.messages,
-                latestState.senderNames,
+                latestState.senderProfiles,
                 highlightedMessageId);
+        if (social != null) social.decorate(rows);
         adapter.submitList(rows);
     }
 
@@ -382,7 +466,17 @@ public final class ChatFragment extends Fragment {
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+        if (social != null) social.resume();
+        binding.messageList.post(this::markVisible);
+    }
+
+    @Override
     public void onPause() {
+        if (social != null) social.pause();
+        if (history != null) history.dismiss();
+        if (wallpaper != null) wallpaper.dismiss();
         saveAnchor();
         model.flushDraftNow();
         super.onPause();
@@ -395,7 +489,16 @@ public final class ChatFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        if (social != null) social.pause();
+        social = null;
+        history = null;
+        wallpaper = null;
+        chatToolbar.clear();
+        chatToolbar = null;
+        binding.messageList.setAdapter(null);
         media.detach();
+        adapter = null;
+        layoutManager = null;
         if (clearHighlightTask != null) {
             handler.removeCallbacks(clearHighlightTask);
             clearHighlightTask = null;
