@@ -238,4 +238,4 @@ adb shell am instrument -w -r -e checkDev true -e class vn.edu.hcmute.group2.cha
 
 Đặt tên ZIP theo mẫu `Group02_MSSV1_MSSV2_MSSV3_MSSV4_MSSV5.zip`. Giữ thư mục `.git` và loại trừ `build/`, `node_modules/`, tệp keystore và `keystore.properties`. Theo dõi hạn nộp và lịch thuyết trình trên LMS.
 - [Hồ sơ và ảnh đại diện](docs/screenshots/tv2/README.md) · [Nhóm và đa phương tiện](docs/screenshots/tv4/README.md) · [Kiểm thử tích hợp](docs/TV4_INTEGRATION.md)
-- [Tiến độ TV4](docs/TV4_PROGRESS.md) · [Bàn giao nhóm và tệp](docs/TV4_HANDOFF.md) · [Bộ nhận diện HCM-UTE](https://hcmute.edu.vn/gioi-thieu/bo-nhan-dien)
+- [Bàn giao nhóm và tệp](docs/TV4_HANDOFF.md) · [Bộ nhận diện HCM-UTE](https://hcmute.edu.vn/gioi-thieu/bo-nhan-dien)
