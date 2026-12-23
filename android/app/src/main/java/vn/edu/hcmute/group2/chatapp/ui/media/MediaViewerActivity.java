@@ -175,7 +175,7 @@ public final class MediaViewerActivity extends AppCompatActivity {
                 final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
                 @Override protected void onDraw(Canvas c) {
                     float progress = seek.getProgress() / (float)Math.max(1,seek.getMax());
-                    MediaTile.bars(c,paint,peaks,dp(8),getHeight()/2f,getWidth()-dp(16),
+                    bars(c,paint,peaks,dp(8),getHeight()/2f,getWidth()-dp(16),
                             Math.min(getHeight(),dp(132)),ACCENT,0xff526986,progress);
                 }
             };
@@ -257,12 +257,28 @@ public final class MediaViewerActivity extends AppCompatActivity {
     }
 
     private final Runnable tick = this::updateClock;
+    private static String duration(long ms) {
+        long seconds = Math.max(0, ms / 1000);
+        return String.format(java.util.Locale.ROOT,"%d:%02d", seconds / 60, seconds % 60);
+    }
+
+    private static void bars(Canvas c, Paint p, float[] peaks, float x, float y, float width,
+                     float height, int active, int rest, float progress) {
+        int count = peaks == null ? 32 : peaks.length;
+        float step = width / count;
+        for (int i=0; i<count; i++) {
+            float half = Math.max(1.4f, (peaks == null ? .06f : peaks[i]) * height * .48f);
+            p.setColor(i < progress*count ? active : rest);
+            c.drawRoundRect(x+step*(i+.15f), y-half, x+step*(i+.85f), y+half, step/2, step/2, p);
+        }
+    }
+
     private void updateClock() {
         if (!ready || !resumed) return;
         boolean playing = video != null ? video.isPlaying() : player.isPlaying();
         int position = video != null ? video.getCurrentPosition() : player.getCurrentPosition();
         if (!seek.isPressed()) seek.setProgress(position);
-        clock.setText(getString(R.string.tv4_clock, MediaTile.duration(seek.getProgress()), MediaTile.duration(seek.getMax())));
+        clock.setText(getString(R.string.tv4_clock, duration(seek.getProgress()), duration(seek.getMax())));
         play.setText(playing ? R.string.media_pause : R.string.media_play);
         seek.removeCallbacks(tick);
         seek.postDelayed(tick, 200);

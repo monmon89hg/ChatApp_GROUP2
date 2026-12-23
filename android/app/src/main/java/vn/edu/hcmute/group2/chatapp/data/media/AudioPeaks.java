@@ -12,17 +12,6 @@ public final class AudioPeaks {
     private AudioPeaks() {}
     public static final int COUNT = 44;
 
-    static byte[] encode(java.io.File file) throws IOException {
-        MediaExtractor extractor = new MediaExtractor();
-        try {
-            extractor.setDataSource(file.getPath());
-            float[] peaks = waveform(extractor);
-            byte[] result = new byte[COUNT];
-            for (int i = 0; i < COUNT; i++) result[i] = (byte) Math.round(255 * peaks[i]);
-            return result;
-        } finally { extractor.release(); }
-    }
-
     // Reduce decoded PCM to a fixed number of peaks without retaining the recording.
     public static float[] waveform(MediaExtractor extractor) throws IOException {
         MediaFormat format = extractor.getTrackFormat(0);

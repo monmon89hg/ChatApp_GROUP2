@@ -66,8 +66,6 @@
     }
   ],
   "fieldOverrides": [
-    { "collectionGroup": "mediaPreviews", "fieldPath": "preview", "indexes": [] },
-    { "collectionGroup": "videoPosters", "fieldPath": "jpeg", "indexes": [] },
     {
       "collectionGroup": "messages",
       "fieldPath": "createdAt",

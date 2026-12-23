@@ -19,7 +19,6 @@ import java.util.function.BooleanSupplier;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutionException;
 import vn.edu.hcmute.group2.chatapp.data.media.MediaFiles;
-import vn.edu.hcmute.group2.chatapp.data.media.VideoPoster;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import vn.edu.hcmute.group2.chatapp.data.mapper.ChatMapper;
@@ -291,11 +290,9 @@ public final class OutboxManager {
     private Task<Message> send(PendingMessageEntity row, MessageType type, Attachment attachment, BooleanSupplier fence) {
         if (chatRepository instanceof FirestoreChatRepository) {
             FirestoreChatRepository firestore = (FirestoreChatRepository) chatRepository;
-            byte[] poster = VideoPoster.create(appContext, row.localFilePath, row.uid,
-                    row.conversationId, row.messageId, type);
             return type == MessageType.TEXT
                     ? firestore.sendTextForUser(row.uid, row.conversationId, row.messageId, row.text, row.replyTo, fence)
-                    : firestore.sendMediaForUser(row.uid, row.conversationId, row.messageId, type, attachment, fence, poster);
+                    : firestore.sendMediaForUser(row.uid, row.conversationId, row.messageId, type, attachment, fence);
         }
         // Test/alternative repositories must enforce their own auth scope, just like ChatRepository's contract.
         return type == MessageType.TEXT ? chatRepository.sendText(row.conversationId, row.messageId, row.text)

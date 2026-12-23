@@ -45,8 +45,6 @@ function send(kind = "GROUP", type = "IMAGE", options = {}) {
   if (!options.omitConversation) batch.update(conversationRef(db, kind), {
     nextSequence: 2, lastMessage: preview, lastMessageAt: serverTimestamp(), updatedAt: serverTimestamp(), ...options.conversation,
   });
-  if (options.mediaPreview) batch.set(doc(conversationRef(db, kind), "mediaPreviews", id), options.mediaPreview);
-  if (options.poster) batch.set(doc(conversationRef(db, kind), "videoPosters", id), options.poster);
   return batch.commit();
 }
 before(async () => {
@@ -175,43 +173,3 @@ test("anonymous media read/create is denied", async () => {
   await assertFails(getDoc(conversationRef(db, "GROUP")));
   await assertFails(setDoc(messageRef(db, "GROUP"), message("GROUP", "IMAGE")));
 });
-
-for (const kind of Object.keys(ids)) {
-  for (const [type, size] of [["IMAGE", 16384], ["AUDIO", 44]]) {
-    test(kind + ": atomic private " + type + " preview", async () => {
-      const { Bytes } = require("firebase/firestore");
-      const ref = uid => doc(conversationRef(user(uid), kind), "mediaPreviews", mid);
-      const data = n => ({ preview: Bytes.fromUint8Array(new Uint8Array(n)) });
-      await seed(kind);
-      await assertFails(setDoc(ref("alice"), data(size)));
-      await assertFails(send(kind, "FILE", { mediaPreview: data(size) }));
-      await assertFails(send(kind, type, { mediaPreview: data(size + 1) }));
-      await assertFails(send(kind, type, { mediaPreview: data(0) }));
-      await assertSucceeds(send(kind, type, { mediaPreview: data(size) }));
-      await assertSucceeds(getDoc(ref("bob")));
-      await assertFails(getDoc(ref("outsider")));
-      await assertFails(updateDoc(ref("alice"), data(size)));
-      await assertFails(deleteDoc(ref("alice")));
-      await seed(kind, ["alice"]);
-      await assertFails(getDoc(ref("bob")));
-    });
-  }
-
-  test(kind + ": private atomic video poster, immutable and limited to 16 KiB", async () => {
-    const { Bytes } = require("firebase/firestore");
-    const ref = uid => doc(conversationRef(user(uid), kind), "videoPosters", mid);
-    const poster = { jpeg: Bytes.fromUint8Array(new Uint8Array(16384)) };
-    await seed(kind);
-    await assertFails(setDoc(ref("alice"), poster));
-    await assertFails(send(kind, "IMAGE", { poster }));
-    await assertFails(send(kind, "VIDEO", { poster: { jpeg: "not bytes" } }));
-    await assertFails(send(kind, "VIDEO", { poster: { jpeg: Bytes.fromUint8Array(new Uint8Array(16385)) } }));
-    await assertSucceeds(send(kind, "VIDEO", { poster }));
-    await assertSucceeds(getDoc(ref("bob")));
-    await assertFails(getDoc(ref("outsider")));
-    await assertFails(updateDoc(ref("alice"), poster));
-    await assertFails(deleteDoc(ref("alice")));
-    await seed(kind, ["alice"]);
-    await assertFails(getDoc(ref("bob")));
-  });
-}

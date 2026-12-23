@@ -51,7 +51,7 @@ public final class InlineMedia {
             this.ui = ui;
             ui.getRoot().addOnAttachStateChangeListener(this);
             ui.visual.setClipToOutline(true);
-            ui.retry.setOnClickListener(v -> load(preview != null));
+            ui.retry.setOnClickListener(v -> load());
             ui.play.setOnClickListener(v -> toggle());
             ui.expand.setOnClickListener(v -> expand());
             ui.seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -146,16 +146,14 @@ public final class InlineMedia {
             dragging = false;
         }
 
-        private void load() { load(false); }
-
-        private void load(boolean playWhenReady) {
+        private void load() {
             if (message == null || !loader.valid()) return;
             int request = ++generation;
             ui.inlineProgress.setVisibility(View.VISIBLE);
             ui.retry.setVisibility(View.GONE);
             ui.play.setEnabled(false);
             ui.seek.setEnabled(false);
-            loader.load(message, playWhenReady).addOnCompleteListener(task -> {
+            loader.load(message).addOnCompleteListener(task -> {
                 if (generation != request || !loader.valid() || !visible.contains(this)) return;
                 if (!task.isSuccessful()) {
                     failed();
@@ -179,17 +177,14 @@ public final class InlineMedia {
                     sizePoster(preview.poster.getWidth(), preview.poster.getHeight());
                 } else if (message.getType() == MessageType.VIDEO) {
                     ui.poster.setImageResource(R.drawable.ic_video_call);
-                } else if (message.getType() == MessageType.IMAGE) {
-                    ui.poster.setImageResource(android.R.drawable.ic_menu_gallery);
                 }
-                if (playWhenReady && preview.file != null && preview.file.isFile()) toggle();
             });
         }
 
         private void expand() {
             if (message != null && !message.isPending() && loader.valid()) {
                 stop();
-                if (preview != null && preview.file != null && preview.file.isFile()) composer.showFile(message, preview.file);
+                if (preview != null && preview.file.isFile()) composer.showFile(message, preview.file);
                 else composer.open(message);
             }
         }
@@ -204,7 +199,7 @@ public final class InlineMedia {
 
         private void toggle() {
             if (preview == null || !loader.valid() || !composer.allowInline()) return;
-            if ((preview.file == null || !preview.file.isFile()) && active != this) { load(true); return; }
+            if (!preview.file.isFile() && active != this) { load(); return; }
             if (active == this) {
                 if (!prepared) return;
                 if (player.isPlaying()) {

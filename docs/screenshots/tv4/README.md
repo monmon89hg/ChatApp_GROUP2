@@ -13,7 +13,7 @@ Minh Demo gửi bốn tệp vào nhóm **TV4 • Nhóm thử nghiệm**. Lan Dem
 | [Máy gửi · Minh Demo](group-media-sender.png) | [Xem ảnh PNG](group-media-png.png) · [Phát video MP4](group-media-mp4.png) |
 | [Máy nhận · Lan Demo](group-media-receiver.png) | [Nghe ghi âm M4A](group-media-m4a.png) · [Đọc PDF](group-media-pdf.png) |
 
-Máy nhận hiển thị ảnh thu nhỏ trước khi mở video. Bộ đếm ghi nhận 0 lượt tải MP4 trước khi nhấn phát và 1 lượt sau khi nhấn.
+Ảnh minh chứng ghi lại bản thử nghiệm cũ. Bản tích hợp dùng chức năng xem trước và phát media trong chat của Minh từ [PR #32](https://github.com/monmon89hg/ChatApp_GROUP2/pull/32) và [PR #34](https://github.com/monmon89hg/ChatApp_GROUP2/pull/34).
 
 **Phạm vi kiểm thử** — Sáu ảnh chụp và một ảnh tổng hợp ghi lại bản TV4 trước khi tích hợp `develop` trong PR #35. Hai máy dùng tài khoản giả, Firebase Emulator và bộ lưu trữ mô phỏng cục bộ. Cần kiểm tra riêng bản tích hợp với dịch vụ thật.
 

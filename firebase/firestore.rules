@@ -290,42 +290,6 @@ service cloud.firestore {
                 || (resource != null && request.resource.data.typingAt == resource.data.typingAt));
       }
 
-      // A poster is immutable and must be created alongside its sender's video.
-      match /videoPosters/{mid} {
-        function member() {
-          return signedIn() && request.auth.uid in
-              get(/databases/$(database)/documents/conversations/$(conversationId)).data.memberIds;
-        }
-        function newVideo() {
-          let path = /databases/$(database)/documents/conversations/$(conversationId)/messages/$(mid);
-          let message = getAfter(path).data;
-          return !exists(path) && message.type == 'VIDEO' && message.senderId == request.auth.uid
-              && request.resource.data.jpeg.size() < message.attachment.sizeBytes;
-        }
-        allow get: if member() && !get(/databases/$(database)/documents/conversations/$(conversationId)/messages/$(mid)).data.get('recalled', false);
-        allow create: if member() && request.resource.data.keys().hasOnly(['jpeg'])
-            && request.resource.data.jpeg is bytes && request.resource.data.jpeg.size() > 0
-            && request.resource.data.jpeg.size() <= 16384 && newVideo();
-      }
-
-      match /mediaPreviews/{mid} {
-        function member() {
-          return signedIn() && request.auth.uid in
-              get(/databases/$(database)/documents/conversations/$(conversationId)).data.memberIds;
-        }
-        function newPreview() {
-          let path = /databases/$(database)/documents/conversations/$(conversationId)/messages/$(mid);
-          let message = getAfter(path).data;
-          let size = request.resource.data.preview.size();
-          return !exists(path) && message.senderId == request.auth.uid
-              && ((message.type == 'IMAGE' && size > 0 && size <= 16384)
-                  || (message.type == 'AUDIO' && size == 44));
-        }
-        allow get: if member() && !get(/databases/$(database)/documents/conversations/$(conversationId)/messages/$(mid)).data.get('recalled', false);
-        allow create: if member() && request.resource.data.keys().hasOnly(['preview'])
-            && request.resource.data.preview is bytes && newPreview();
-      }
-
       match /messages/{messageId} {
         function conversationPath() {
           return /databases/$(database)/documents/conversations/$(conversationId);

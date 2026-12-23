@@ -19,8 +19,6 @@ import com.google.firebase.firestore.QuerySnapshot;
 import com.google.firebase.firestore.Source;
 import java.util.ArrayList;
 import java.util.Collections;
-import com.google.firebase.firestore.Blob;
-import vn.edu.hcmute.group2.chatapp.data.media.VideoPoster;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -367,7 +365,7 @@ public final class FirestoreChatRepository implements ChatRepository {
         } catch (IllegalArgumentException e) {
             return failure(ErrorCode.VALIDATION);
         }
-        return sendInternal(uid, conversationId, messageId, MessageType.TEXT, normalized, null, replyTo, active, null);
+        return sendInternal(uid, conversationId, messageId, MessageType.TEXT, normalized, null, replyTo, active);
     }
 
     @Override
@@ -381,34 +379,13 @@ public final class FirestoreChatRepository implements ChatRepository {
 
     public Task<Message> sendMediaForUser(String uid, String conversationId, String messageId,
                                           MessageType type, Attachment attachment, BooleanSupplier active) {
-        return sendMediaForUser(uid, conversationId, messageId, type, attachment, active, null);
-    }
-
-    public Task<byte[]> mediaPreview(String uid, String cid, String mid, MessageType type) {
-        if (uid == null || !uid.equals(currentUid())) return failure(ErrorCode.UNAUTHENTICATED);
-        if (!MediaInput.validIds(cid, mid, uid)) return failure(ErrorCode.VALIDATION);
-        return scoped(uid, conversationRef(cid).collection(type == MessageType.VIDEO ? "videoPosters" : "mediaPreviews").document(mid)
-                .get(Source.SERVER)).continueWith(task -> {
-            if (!task.isSuccessful()) throw task.getException();
-            Blob jpeg = task.getResult().getBlob(type == MessageType.VIDEO ? "jpeg" : "preview");
-            if (jpeg == null) throw new AppException(ErrorCode.NOT_FOUND);
-            return jpeg.toBytes();
-        });
-    }
-
-    public Task<Message> sendMediaForUser(String uid, String conversationId, String messageId,
-                                          MessageType type, Attachment attachment, BooleanSupplier active,
-                                          @Nullable byte[] jpeg) {
         if (uid == null || !uid.equals(currentUid()) || !active.getAsBoolean()) {
             return failure(ErrorCode.UNAUTHENTICATED);
         }
         if (!MediaInput.validAttachment(conversationId, messageId, uid, type, attachment)) {
             return failure(ErrorCode.VALIDATION);
         }
-        Blob poster = (type == MessageType.VIDEO || type == MessageType.IMAGE || type == MessageType.AUDIO)
-                && jpeg != null && jpeg.length > 0
-                && jpeg.length <= VideoPoster.MAX_BYTES ? Blob.fromBytes(jpeg) : null;
-        return sendInternal(uid, conversationId, messageId, type, null, attachment, null, active, poster);
+        return sendInternal(uid, conversationId, messageId, type, null, attachment, null, active);
     }
 
     private Task<Message> sendInternal(
@@ -418,9 +395,9 @@ public final class FirestoreChatRepository implements ChatRepository {
             MessageType type,
             @Nullable String text,
             @Nullable Attachment attachment,
-            @Nullable String replyTo, BooleanSupplier active, @Nullable Blob poster) {
+            @Nullable String replyTo, BooleanSupplier active) {
         Map<String, Object> attachmentMap = attachment == null ? null : ChatMapper.writeAttachment(attachment);
-        return sendInternalAttempt(uid, conversationId, messageId, type, text, attachment, attachmentMap, 0, replyTo, active, poster);
+        return sendInternalAttempt(uid, conversationId, messageId, type, text, attachment, attachmentMap, 0, replyTo, active);
     }
 
     private Task<Message> sendInternalAttempt(
@@ -432,7 +409,7 @@ public final class FirestoreChatRepository implements ChatRepository {
             @Nullable Attachment attachment,
             @Nullable Map<String, Object> attachmentMap,
             int attempt,
-            @Nullable String replyTo, BooleanSupplier active, @Nullable Blob poster) {
+            @Nullable String replyTo, BooleanSupplier active) {
         if (!uid.equals(currentUid()) || !active.getAsBoolean()) return failure(ErrorCode.UNAUTHENTICATED);
         DocumentReference convRef = conversationRef(conversationId);
         DocumentReference msgRef = messagesRef(conversationId).document(messageId);
@@ -484,10 +461,6 @@ public final class FirestoreChatRepository implements ChatRepository {
             if (!uid.equals(currentUid()) || !active.getAsBoolean()) throw new FirebaseFirestoreException(
                     "Session no longer active", FirebaseFirestoreException.Code.UNAUTHENTICATED);
             transaction.set(msgRef, msgData);
-            if (poster != null) {
-                transaction.set(convRef.collection(type == MessageType.VIDEO ? "videoPosters" : "mediaPreviews").document(messageId),
-                        Collections.singletonMap(type == MessageType.VIDEO ? "jpeg" : "preview", poster));
-            }
 
             Map<String, Object> preview = new HashMap<>();
             preview.put("messageId", messageId);
@@ -535,19 +508,13 @@ public final class FirestoreChatRepository implements ChatRepository {
                 Long latestNextSeq = latestConv.getLong("nextSequence");
                 if (!shouldRetryAfterSequenceContention(
                         code, attempted, stillMember, latestNextSeq, attempt)) {
-                    // Only omit the optional preview on older rules after ruling out a race.
-                    if (poster != null && stillMember && code == ErrorCode.PERMISSION_DENIED
-                            && latestNextSeq != null && latestNextSeq == attempted) {
-                        return sendInternalAttempt(uid, conversationId, messageId, type, text,
-                                attachment, attachmentMap, attempt, replyTo, active, null);
-                    }
                     return Tasks.forException(originalError);
                 }
                 long delayMs = retryDelayMs(attempt);
                 return delayTask(delayMs).continueWithTask(ignored ->
                         sendInternalAttempt(
                                 uid, conversationId, messageId, type, text,
-                                attachment, attachmentMap, attempt + 1, replyTo, active, poster));
+                                attachment, attachmentMap, attempt + 1, replyTo, active));
             });
         });
     }

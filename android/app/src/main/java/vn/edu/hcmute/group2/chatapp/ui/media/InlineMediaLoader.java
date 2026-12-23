@@ -49,12 +49,12 @@ final class InlineMediaLoader {
             this.pending = pending;
             // Compute once on the IO thread. A cache file can disappear while its row is visible.
             long bytes = poster == null ? 0 : poster.getAllocationByteCount();
-            if (!pending && file != null) bytes += file.length();
+            if (!pending) bytes += file.length();
             sizeKiB = Math.max(4096, (int) (bytes / 1024));
         }
 
         void discard() {
-            if (!pending && file != null) IO.execute(file::delete);
+            if (!pending) IO.execute(file::delete);
         }
     }
 
@@ -89,7 +89,7 @@ final class InlineMediaLoader {
                 + (msg.isPending() ? "/local" : "/server");
     }
 
-    Task<Preview> load(DisplayMessage msg, boolean full) {
+    Task<Preview> load(DisplayMessage msg) {
         if (!valid() || !conversation.equals(msg.getConversationId())
                 || !MediaInput.validIds(conversation, msg.getId(), msg.getSenderId())
                 || (msg.isPending() && !uid.equals(msg.getSenderId()))
@@ -99,36 +99,7 @@ final class InlineMediaLoader {
         }
         String key = key(msg);
         Preview hit = cache.get(key);
-        if (hit != null && hit.file != null && hit.file.isFile()) return Tasks.forResult(hit);
-        if (!full && !msg.isPending()) {
-            if (app.chatRepository() == null) return Tasks.forException(new IOException());
-            // Optional small side document. Old messages still open on explicit tap.
-            String previewKey = key + "/preview";
-            Preview thumbnail = cache.get(previewKey);
-            if (thumbnail != null) return Tasks.forResult(thumbnail);
-            if (running.containsKey(previewKey)) return running.get(previewKey);
-            Long duration = msg.getAttachment().getDurationMs();
-            Task<Preview> lightweight = app.chatRepository().mediaPreview(uid, conversation,
-                    msg.getId(), msg.getType()).continueWith(IO, task -> {
-                MediaPreview decoded = null;
-                if (task.isSuccessful()) {
-                    try { decoded = MediaPreview.decode(task.getResult(), msg.getType()); }
-                    catch (IOException ignored) { /* display a placeholder */ }
-                }
-                Preview entry = new Preview(null, decoded == null ? null : decoded.frame,
-                        duration == null ? 0 : duration, false);
-                entry.envelope = Tasks.forResult(decoded != null && decoded.peaks != null
-                        ? decoded.peaks : new float[44]);
-                return entry;
-            });
-            running.put(previewKey, lightweight);
-            lightweight.addOnCompleteListener(done -> {
-                running.remove(previewKey);
-                if (valid() && done.isSuccessful() && (done.getResult().poster != null
-                        || msg.getType() == MessageType.AUDIO)) cache.put(previewKey, done.getResult());
-            });
-            return lightweight;
-        }
+        if (hit != null && hit.file.isFile()) return Tasks.forResult(hit);
         if (running.containsKey(key)) return running.get(key);
         Task<File> source;
         if (msg.isPending()) {
