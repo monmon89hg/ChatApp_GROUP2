@@ -59,8 +59,8 @@ public final class MediaUiSmokeTest {
             onView(withId(R.id.attach_button)).check(matches(isDisplayed()));
             onView(withId(R.id.record_button)).check(matches(isDisplayed()));
             scenario.onActivity(activity->{
-                android.widget.ImageButton record=activity.findViewById(R.id.record_button);
-                assertNotNull(record);assertNotNull(record.getDrawable());
+                com.google.android.material.button.MaterialButton record=activity.findViewById(R.id.record_button);
+                assertNotNull(record);assertNotNull(record.getIcon());
                 assertEquals(activity.getString(R.string.media_record),record.getContentDescription());
             });
             scenario.onActivity(activity->{

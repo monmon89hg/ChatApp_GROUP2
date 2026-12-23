@@ -7,7 +7,7 @@ import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.ImageButton;
+import com.google.android.material.button.MaterialButton;
 import androidx.appcompat.view.ContextThemeWrapper;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -19,7 +19,7 @@ import vn.edu.hcmute.group2.chatapp.R;
 /** Inflated UI/state only: never requests permission, records audio or touches cloud data. */
 @RunWith(AndroidJUnit4.class)
 public final class RecordingButtonUiTest {
-    private ImageButton button() {
+    private MaterialButton button() {
         Context target=InstrumentationRegistry.getInstrumentation().getTargetContext();
         Context themed=new ContextThemeWrapper(target,R.style.Theme_ChatApp);
         View root=LayoutInflater.from(themed).inflate(R.layout.fragment_chat,null,false);
@@ -27,7 +27,7 @@ public final class RecordingButtonUiTest {
     }
     @Test public void composerUsesIconOnlyWithAccessibleMinimumTouchTarget() {
         onMain(()->{
-            ImageButton button=button();assertNotNull(button.getDrawable());
+            MaterialButton button=button();assertNotNull(button.getIcon());
             assertEquals(button.getContext().getString(R.string.media_record),button.getContentDescription());
             int minimum=button.getResources().getDimensionPixelSize(R.dimen.touch_target_min);
             assertTrue(button.getLayoutParams().width>=minimum);assertTrue(button.getLayoutParams().height>=minimum);
@@ -36,20 +36,20 @@ public final class RecordingButtonUiTest {
     }
     @Test public void startStopAndReturnUseDifferentIconsAndTranslatedDescriptions() {
         onMain(()->{
-            ImageButton button=button();RecordingButtonUi.render(button,false);Bitmap mic=draw(button.getDrawable());
+            MaterialButton button=button();RecordingButtonUi.render(button,false);Bitmap mic=draw(button.getIcon());
             RecordingButtonUi.render(button,true);
-            assertEquals(button.getContext().getString(R.string.media_stop_recording),button.getContentDescription());
-            Bitmap stop=draw(button.getDrawable());assertFalse(mic.sameAs(stop));RecordingButtonUi.render(button,false);
+            assertEquals(button.getContext().getString(R.string.media_stop),button.getContentDescription());
+            Bitmap stop=draw(button.getIcon());assertFalse(mic.sameAs(stop));RecordingButtonUi.render(button,false);
             assertEquals(button.getContext().getString(R.string.media_record),button.getContentDescription());
-            Bitmap restored=draw(button.getDrawable());assertTrue(mic.sameAs(restored));
+            Bitmap restored=draw(button.getIcon());assertTrue(mic.sameAs(restored));
             mic.recycle();stop.recycle();restored.recycle();
         });
     }
     @Test public void stateRenderingDoesNotEnableBusyControlAndDisabledTintIsDistinct() {
         onMain(()->{
-            ImageButton button=button();button.setEnabled(false);RecordingButtonUi.render(button,true);assertFalse(button.isEnabled());
-            int disabled=button.getImageTintList().getColorForState(new int[]{-android.R.attr.state_enabled},0);
-            int enabled=button.getImageTintList().getColorForState(new int[]{android.R.attr.state_enabled},0);
+            MaterialButton button=button();button.setEnabled(false);RecordingButtonUi.render(button,true);assertFalse(button.isEnabled());
+            int disabled=button.getIconTint().getColorForState(new int[]{-android.R.attr.state_enabled},0);
+            int enabled=button.getIconTint().getColorForState(new int[]{android.R.attr.state_enabled},0);
             assertNotEquals(enabled,disabled);assertEquals(button.getContext().getColor(R.color.chat_text_tertiary),disabled);
         });
     }

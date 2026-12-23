@@ -1,5 +1,19 @@
 # TV4 — Media chat: thiết kế và bằng chứng dev đã kiểm chứng
 
+## Ghi âm sau khi tích hợp điều hướng #27
+
+- Bấm **Mic** để thu. Bấm **Dừng** hoặc xoay màn hình để kết thúc bản ghi và giữ bản xem trước. **Nghe thử** chỉ phát bản riêng trong ứng dụng. **Ghi lại** cần xác nhận trước khi bỏ bản cũ. Chỉ **Gửi tệp** mới đưa bản ghi vào hàng đợi.
+- Rời màn chat hoặc đưa app về nền trong khi thu sẽ hủy ghi âm. Khi hủy lựa chọn hoặc gửi thành công, app dọn tệp riêng của đúng tài khoản, phòng và tin nhắn. Tệp đang chờ gửi hoặc bị lỗi vẫn được giữ để thử lại.
+- Dùng Firebase Emulator và một máy ảo riêng có âm thanh đầu vào giả lập. Từ thư mục `android`, bật riêng bài kiểm tra thu âm bằng lệnh sau.
+
+```powershell
+.\gradlew.bat -PchatappEmulator=true "-Pandroid.testInstrumentationRunnerArguments.tv4Record=true" "-Pandroid.testInstrumentationRunnerArguments.class=vn.edu.hcmute.group2.chatapp.VoiceRecordingFlowTest" :app:connectedDebugAndroidTest
+```
+
+Bài thử kiểm tra giữ tệp khi xoay, phát thử, xác nhận thu lại, hủy, bảo toàn tệp chờ gửi khi không có kho cloud và dọn tệp sau khi hủy. Cần kiểm tra chất lượng tiếng nói bằng thiết bị thật và tài khoản nhận ở cả phòng riêng và nhóm.
+
+## Bằng chứng từ nhánh TV4 trước đó
+
 Cập nhật: **18/12/2026**. Phụ trách: Trác Quốc Khang (`qk236`). Nhánh: `feat/tv4-group-management`.
 
 Phạm vi: ảnh, video, AAC/M4A và tệp trong chat DIRECT/GROUP. Các kết quả cloud bên dưới thuộc bản TV4 `cf450e2` trước tích hợp. Xem [bàn giao snapshot](TV4_HANDOFF.md), [cách chạy cloud demo](TV4_CLOUD_DEMO.md) và [kết quả ghép develop/TV5 `81bae07`](TV4_INTEGRATION.md).

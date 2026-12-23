@@ -51,13 +51,34 @@ public final class ConversationListAdapter
 
         void bind(ChatListViewModel.ConversationRow row, Listener listener) {
             Context context = binding.getRoot().getContext();
-            binding.title.setText(row.title);
+            boolean pinned = new ChatPreferences(context).pinned(row.conversation.getId());
+            binding.title.setText(pinned ? "📌 " + row.title : row.title);
             binding.avatar.bind(row.peer, row.conversation.getType() == ConversationType.GROUP
                     ? "G"
                     : AccountUi.initials(row.title));
             binding.time.setText(ChatTimeFormat.formatConversationTime(
                     context, row.conversation.getLastMessageAtMs()));
             binding.preview.setText(formatPreview(context, row));
+            MessagePreview latest = row.conversation.getLastMessage();
+            int icon = 0;
+            if (latest != null) {
+                switch (latest.getType()) {
+                    case FILE: icon = R.drawable.ic_doc; break;
+                    case IMAGE: icon = R.drawable.ic_gallery_chat; break;
+                    case VIDEO: icon = R.drawable.ic_video_call; break;
+                    case AUDIO: icon = R.drawable.ic_mic; break;
+                    default: break;
+                }
+            }
+            android.graphics.drawable.Drawable glyph = icon == 0 ? null :
+                    androidx.appcompat.content.res.AppCompatResources.getDrawable(context, icon);
+            if (glyph != null) {
+                int size = Math.round(16 * context.getResources().getDisplayMetrics().density);
+                glyph = glyph.mutate();
+                glyph.setBounds(0, 0, size, size);
+                glyph.setTint(context.getColor(R.color.chat_text_tertiary));
+            }
+            binding.preview.setCompoundDrawablesRelative(glyph, null, null, null);
             binding.getRoot().setOnClickListener(v -> listener.onOpen(row));
         }
 
@@ -67,6 +88,9 @@ public final class ConversationListAdapter
                 return context.getString(R.string.chat_preview_empty);
             }
             String body;
+            if (preview.getType() == MessageType.TEXT && preview.getText() == null) {
+                return context.getString(R.string.social_removed);
+            }
             if (preview.getType() == MessageType.TEXT && preview.getText() != null) {
                 body = preview.getText();
             } else {

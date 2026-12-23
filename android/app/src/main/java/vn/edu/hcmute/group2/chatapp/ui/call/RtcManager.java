@@ -14,6 +14,10 @@ public final class RtcManager {
 
     private RtcEngine rtcEngine;
 
+    public boolean renewToken(String token) {
+        return rtcEngine != null && rtcEngine.renewToken(token) == 0;
+    }
+
     // Initialize Agora RTC
     public void initialize(
             Context context,

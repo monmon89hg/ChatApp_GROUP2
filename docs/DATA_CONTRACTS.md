@@ -18,8 +18,8 @@ README hiện còn một số thông tin trước khi chốt công nghệ. Tài 
 | Database | Cloud Firestore |
 | File đính kèm | Supabase Storage gói Free; phải hoàn thiện cách phân quyền với tài khoản Firebase trước khi tích hợp |
 | Chi phí | Chỉ sử dụng trong hạn mức miễn phí, không liên kết thanh toán |
-| Gọi điện | Gọi thoại để sau khi phần nhắn tin chính hoạt động; chưa chọn SDK |
-| Video | Có gửi video đính kèm; không làm gọi video |
+| Gọi điện | Gọi 1–1 trong phòng DIRECT. [Máy chủ Node.js](../agora-token-server/README.md) cấp token Agora cho hai thành viên khi cuộc gọi đã được nhận. |
+| Video | Hỗ trợ tệp video và cuộc gọi video 1–1. |
 
 Các hành vi đã thống nhất:
 
@@ -63,7 +63,7 @@ conversations/{conversationId}
 - Document ID đóng vai trò định danh; mapper Java bổ sung `id` vào model khi đọc nếu cần.
 - Tham chiếu như `senderId`, `ownerId`, `memberIds` chứa UID. Firestore không tự kiểm tra khóa ngoại như database quan hệ; code và Rules phải bảo vệ tính hợp lệ.
 - `memberIds` trong hội thoại là nguồn xác định thành viên. Không lưu thêm một danh sách nhóm trên hồ sơ rồi dùng nó làm nguồn phân quyền độc lập.
-- Chưa tạo collection cuộc gọi, trạng thái online hoặc biên nhận đã đọc.
+- `calls/{callId}` lưu trạng thái cuộc gọi. Từ `RINGING`, bên gọi có thể chuyển sang `CANCELLED`, bên nhận có thể chọn `DECLINED` hoặc `ACCEPTED`. Hai bên có thể kết thúc cuộc gọi đã nhận bằng `ENDED`. Ứng dụng ẩn yêu cầu quá 60 giây theo `createdAt`.
 
 ## 4. Quy ước chung
 
@@ -336,7 +336,7 @@ Các hàm dưới đây là API nội bộ Java dùng chung. Tác vụ một l�
 | TV2 | UID phiên hiện tại; `getProfile(uid)`, `findUserByPhone(phoneE164)`, `addContact(peerUid)`; điều hướng bàn giao peerUid |
 | TV3 | `openDirect(peerUid)` trả conversationId; `observeConversations()`, `observeMessages(conversationId)`, `loadOlder(conversationId, cursor)`, `sendText(conversationId, messageId, text)` |
 | TV4 | `createGroup(title, memberIds)`, `addMember(conversationId, peerUid)`, `removeMember(conversationId, peerUid)`, `leaveGroup(conversationId)`, `transferOwnership(conversationId, newOwnerUid)`; upload và `sendMedia(conversationId, messageId, type, attachment)` |
-| TV5 | Chuỗi Việt/Anh, checklist demo và báo cáo; gọi thoại tích hợp sau qua conversationId, không sửa hợp đồng tin text để gắn SDK |
+| TV5 | Chuỗi Việt–Anh, gọi thoại và video qua conversationId, kịch bản demo và báo cáo. |
 
 Quy định chung:
 
@@ -431,7 +431,7 @@ Mỗi public interface nằm trong file Java cùng tên. Cả app đặt model v
 5. TV4 tích hợp nhóm trên cùng màn chat và cùng schema messages.
 6. Kiểm chứng tích hợp quyền Supabase rồi lần lượt thêm ảnh, video, ghi âm, tệp.
 7. Hoàn thiện tìm kiếm dữ liệu đã tải, Việt/Anh, lỗi và demo toàn luồng.
-8. Sau khi nhắn tin ổn định mới đánh giá SDK gọi thoại và phần mở rộng cần thiết.
+8. Kiểm tra cuộc gọi Agora bằng hai tài khoản, bao gồm hủy, từ chối và kết thúc.
 
 ## 14. Checklist triển khai và nghiệm thu
 

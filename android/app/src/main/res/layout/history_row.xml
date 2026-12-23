@@ -1,0 +1,6 @@
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:minHeight="64dp" android:gravity="center_vertical"
+    android:paddingHorizontal="24dp" android:paddingVertical="10dp"
+    android:textColor="@color/chat_text_primary"
+    android:lineSpacingExtra="3dp" android:textSize="15sp" />

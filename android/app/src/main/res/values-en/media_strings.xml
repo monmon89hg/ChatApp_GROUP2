@@ -4,17 +4,20 @@
     <string name="media_video">Video</string>
     <string name="media_file">PDF/TXT/ZIP file</string>
     <string name="media_record">Record audio</string>
-    <string name="media_stop_recording">Stop recording</string>
-    <string name="media_recording">Recording — up to 60 seconds. Tap the stop icon to preview or Cancel.</string>
+    <string name="media_stop">Stop</string>
+    <string name="media_listen">Listen</string>
+    <string name="media_rerecord">Redo</string>
+    <string name="media_replace_audio">Discard this recording and record again?</string>
+    <string name="media_audio_ready">Voice message · %1$s KiB</string>
+    <string name="media_recording">Recording · 60 s max</string>
     <string name="media_record_error">Recording failed. Check microphone permission and try again.</string>
     <string name="media_record_cancelled">Recording stopped and cancelled.</string>
     <string name="media_finish_selection">Send or cancel the selected file before recording.</string>
-    <string name="media_preparing">Checking and copying the file into private app storage…</string>
-    <string name="media_queueing">Saving the file to the sending queue…</string>
-    <string name="media_preview">%1$s (%2$s KiB)\nSend to enqueue. Your text draft is preserved.</string>
+    <string name="media_preparing">Preparing…</string>
+    <string name="media_queueing">Queuing…</string>
+    <string name="media_preview">%1$s\n%2$s KiB</string>
     <string name="media_confirm_send">Send file</string>
     <string name="media_cancel">Cancel</string>
-    <string name="media_queued">File queued; this is not a successful-send confirmation.</string>
     <string name="media_loading">Requesting access and downloading…</string>
     <string name="media_unavailable">File service is unavailable or you are signed out.</string>
     <string name="media_open_error">Cannot open this file. Check its format or download again.</string>
@@ -24,4 +27,9 @@
     <string name="media_pause">Pause</string>
     <string name="media_manual_play">Press Play to start; content does not autoplay.</string>
     <string name="media_external_open">Open with another app</string>
+    <string name="inline_retry">Cannot load. Tap to retry</string>
+    <string name="inline_expand">Open full screen</string>
+    <string name="inline_audio">Voice message</string>
+    <string name="inline_position">Playback position</string>
+    <string name="media_tools">Show photos, attachments and microphone</string>
 </resources>

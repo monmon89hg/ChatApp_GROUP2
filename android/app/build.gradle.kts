@@ -1,4 +1,6 @@
 
+import java.net.URI
+
 plugins {
     alias(libs.plugins.android.application)
 }
@@ -14,8 +16,23 @@ if (!emulator && file("google-services.json").isFile) {
 val agoraAppId = providers.gradleProperty("chatappAgoraAppId")
     .orElse("").get()
 
+// Only a team-controlled HTTPS endpoint may receive Firebase ID tokens outside the emulator.
+val rtcTokenUrl = providers.gradleProperty("chatappRtcTokenUrl").orElse("").get().trim()
+if (rtcTokenUrl.isNotEmpty()) {
+    val endpoint = runCatching { URI(rtcTokenUrl) }.getOrNull()
+    require(endpoint != null && endpoint.scheme == "https" && !endpoint.host.isNullOrEmpty()
+        && endpoint.rawUserInfo == null && endpoint.rawQuery == null && endpoint.rawFragment == null
+        && endpoint.rawPath == "/rtc/token" && endpoint.port in -1..65535 && endpoint.port != 0
+        && endpoint.rawAuthority == endpoint.host + if (endpoint.port == -1) "" else ":${endpoint.port}"
+    ) { "chatappRtcTokenUrl must be https://<trusted-host>[:port]/rtc/token without credentials or query" }
+}
+
+// Android Studio Run may use a private, project-local list of fictional dev numbers.
+val localTestPhones = providers.fileContents(
+    rootProject.layout.projectDirectory.file("chatapp-test-phones.local")
+).asText.map { it.trim() }
 val cloudTestPhones = providers.gradleProperty("chatappTestPhones")
-    .orElse("").get()
+    .orElse(localTestPhones).orElse("").get()
     .split(',').map(String::trim).filter(String::isNotEmpty)
 
 require(cloudTestPhones.all { it.matches(Regex("""\+[1-9][0-9]{7,14}""")) }) {
@@ -30,6 +47,7 @@ android {
     }
 
     defaultConfig {
+        buildConfigField("String", "RTC_TOKEN_URL", "\"$rtcTokenUrl\"")
         applicationId = "vn.edu.hcmute.group2.chatapp"
         minSdk = 26
         targetSdk = 37
@@ -44,11 +62,7 @@ android {
             "false"
         )
 
-        buildConfigField(
-            "String",
-            "CLOUD_TEST_PHONES",
-            "\"${cloudTestPhones.joinToString(",")}\""
-        )
+        buildConfigField("String", "CLOUD_TEST_PHONES", "\"\"")
 
         buildConfigField(
             "String",
@@ -59,6 +73,12 @@ android {
 
     buildTypes {
         debug {
+            if (!emulator) {
+                buildConfigField("String", "CLOUD_TEST_PHONES", "\"${cloudTestPhones.joinToString(",")}\"")
+            }
+            if (rtcTokenUrl.isEmpty()) {
+                buildConfigField("String", "RTC_TOKEN_URL", "\"http://10.0.2.2:3000/rtc/token\"")
+            }
             // Keep the test database, outbox and auth session
             // separate from the team's dev app.
             if (emulator) applicationIdSuffix = ".local"
@@ -110,6 +130,9 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
+    implementation("com.google.firebase:firebase-messaging")
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+    implementation("com.google.zxing:core:3.5.3")
 
     implementation(libs.navigation.fragment)
     implementation(libs.navigation.ui)

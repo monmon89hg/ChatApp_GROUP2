@@ -1,16 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:gravity="center"
-    android:padding="24dp">
+    android:padding="24dp" android:background="@drawable/bg_profile_blush">
 
     <ImageView
         android:layout_width="72dp"
         android:layout_height="72dp"
-        android:src="@drawable/ic_call"
+        android:src="@drawable/ic_call" android:background="@drawable/bg_chat_avatar" android:padding="19dp" app:tint="@color/chat_primary"
         android:contentDescription="@string/call_incoming" />
 
     <TextView
@@ -20,7 +21,7 @@
         android:gravity="center"
         android:layout_marginTop="20dp"
         android:text="@string/call_unknown_user"
-        android:textSize="24sp"
+        android:textSize="23sp" android:textColor="@color/chat_text_primary"
         android:textStyle="bold" />
 
     <TextView
@@ -44,9 +45,17 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginEnd="8dp"
-            android:backgroundTint="#DC2626"
+            android:backgroundTint="@color/chat_bubble_sent"
             android:textColor="#FFFFFF"
-            android:text="@string/call_decline" />
+            android:contentDescription="@string/call_decline"
+            android:tooltipText="@string/call_decline"
+            android:minHeight="48dp"
+            app:cornerRadius="28dp"
+            app:icon="@drawable/ic_hangup"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="24dp"
+            app:iconTint="@color/white" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/acceptButton"
@@ -56,7 +65,15 @@
             android:layout_marginStart="8dp"
             android:backgroundTint="#16A34A"
             android:textColor="#FFFFFF"
-            android:text="@string/call_accept" />
+            android:contentDescription="@string/call_accept"
+            android:tooltipText="@string/call_accept"
+            android:minHeight="48dp"
+            app:cornerRadius="28dp"
+            app:icon="@drawable/ic_call"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="24dp"
+            app:iconTint="@color/white" />
 
     </LinearLayout>
 

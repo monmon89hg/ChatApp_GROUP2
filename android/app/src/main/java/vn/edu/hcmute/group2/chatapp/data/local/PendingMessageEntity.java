@@ -13,6 +13,7 @@ public final class PendingMessageEntity {
     @NonNull public String messageId;
     @NonNull public String type;
     @Nullable public String text;
+    @Nullable public String replyTo;
     @Nullable public String attachmentJson;
     @Nullable public String localFilePath;
     @NonNull public String state;

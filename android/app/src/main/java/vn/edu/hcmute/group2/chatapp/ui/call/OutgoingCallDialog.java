@@ -122,8 +122,9 @@ public final class OutgoingCallDialog extends DialogFragment {
                                     R.string.call_accepted);
                             binding.callProgress.setVisibility(
                                     View.GONE);
-                            binding.cancelCallButton.setText(
-                                    R.string.call_end);
+                            binding.cancelCallButton.setIconResource(R.drawable.ic_hangup);
+                            binding.cancelCallButton.setContentDescription(getString(R.string.call_end));
+                            binding.cancelCallButton.setTooltipText(getString(R.string.call_end));
                             break;
 
                         case DECLINED:
@@ -155,8 +156,9 @@ public final class OutgoingCallDialog extends DialogFragment {
                     if (terminal) {
                         binding.callProgress.setVisibility(
                                 View.GONE);
-                        binding.cancelCallButton.setText(
-                                android.R.string.ok);
+                        binding.cancelCallButton.setIconResource(R.drawable.ic_close);
+                            binding.cancelCallButton.setContentDescription(getString(android.R.string.ok));
+                            binding.cancelCallButton.setTooltipText(getString(android.R.string.ok));
                     }
 
                     binding.cancelCallButton.setEnabled(!busy);

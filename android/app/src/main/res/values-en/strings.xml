@@ -56,7 +56,7 @@
     <string name="chat_list_empty_action">Find people to message</string>
     <string name="chat_list_page_hint">Showing up to 30 most recent conversations.</string>
     <string name="chat_empty_messages">No messages yet. Say hello!</string>
-    <string name="chat_input_hint">Type a message…</string>
+    <string name="chat_input_hint">Message</string>
     <string name="chat_send">Send</string>
     <string name="chat_state_queued">Waiting to send</string>
     <string name="chat_state_sending">Sending…</string>
@@ -159,6 +159,7 @@
     <string name="call_Waiting_peer">Waiting for the other participant…</string>
     <string name="call_permission_denied">Required call permissions were not granted</string>
     <string name="call_token_failed">Could not obtain call token</string>
+    <string name="call_not_configured">This build has no call server configured.</string>
     <string name="call_rtc_failed">Could not connect audio</string>
     <string name="call_peer_offline">The other participant disconnected</string>
     <string name="call_Unmute">Unmute microphone</string>
@@ -171,4 +172,11 @@
     <string name="call_Camera_permission_denied">Camera permission denied</string>
     <string name="call_Local_video">Your camera</string>
     <string name="call_Remote_video">Remote camera</string>
+    <string name="call_incoming_unavailable">Incoming call alerts are temporarily unavailable.</string>
+    <string name="chat_meta_sent">Sent · %1$s</string>
+    <string name="chat_meta_seen">%1$s · %2$s</string>
+    <string name="chat_greet">Say hello 👋</string>
+    <string name="chat_greeting">Hello 👋</string>
+    <string name="chat_start_hint">Start your conversation</string>
+    <string name="profile_actions_heading">Account</string>
 </resources>

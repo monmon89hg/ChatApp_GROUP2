@@ -4,18 +4,25 @@
     android:fillViewport="true">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="vertical" android:padding="@dimen/spacing_medium">
-        <com.google.android.material.textfield.TextInputLayout android:id="@+id/filter_layout"
-            style="@style/Widget.ChatApp.Input" android:layout_width="match_parent" android:layout_height="wrap_content"
-            app:startIconDrawable="@drawable/ic_search" app:endIconMode="clear_text"
-            android:hint="@string/people_search_name">
-            <com.google.android.material.textfield.TextInputEditText android:id="@+id/filter"
-                android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="@dimen/touch_target_min"
-                android:inputType="text" android:maxLines="1" android:imeOptions="actionDone" />
-        </com.google.android.material.textfield.TextInputLayout>
-        <com.google.android.material.button.MaterialButton android:id="@+id/find_people"
-            app:icon="@drawable/ic_account_add" app:iconGravity="textStart" android:minHeight="54dp"
-            style="@style/Widget.ChatApp.Button.Primary" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_small" android:text="@string/people_add" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="8dp">
+            <com.google.android.material.textfield.TextInputLayout android:id="@+id/filter_layout"
+                style="@style/Widget.ChatApp.Search" android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content"
+                app:startIconDrawable="@drawable/ic_search" app:endIconMode="clear_text">
+                <com.google.android.material.textfield.TextInputEditText
+                android:textColorHint="@color/chat_text_tertiary" android:hint="@string/people_search_name" android:id="@+id/filter"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="@dimen/touch_target_min"
+                    android:inputType="text" android:maxLines="1" android:imeOptions="actionDone" />
+            </com.google.android.material.textfield.TextInputLayout>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/contact_qr" style="@style/Widget.ChatApp.Icon"
+                android:contentDescription="@string/social_qr" android:tooltipText="@string/social_qr"
+                app:icon="@drawable/ic_contact_qr" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/find_people" style="@style/Widget.ChatApp.Icon.Filled"
+                android:layout_marginHorizontal="6dp" android:contentDescription="@string/people_add"
+                android:tooltipText="@string/people_add" app:icon="@drawable/ic_account_add" />
+        </LinearLayout>
         <TextView android:id="@+id/page_hint" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:textAppearance="@style/TextAppearance.ChatApp.Support" android:text="@string/people_page_hint" android:layout_marginTop="@dimen/spacing_small" />
         <com.google.android.material.progressindicator.CircularProgressIndicator
@@ -29,9 +36,12 @@
         <TextView android:id="@+id/status" android:gravity="center" android:paddingHorizontal="16dp" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:textAppearance="@style/TextAppearance.ChatApp.Support" android:layout_marginTop="@dimen/spacing_small"
             android:accessibilityLiveRegion="polite" android:visibility="gone" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/retry"
-            style="@style/Widget.ChatApp.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_small" android:text="@string/common_retry" android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/retry" style="@style/Widget.ChatApp.Icon"
+            android:layout_gravity="center_horizontal"
+            android:contentDescription="@string/common_retry" android:tooltipText="@string/common_retry"
+            android:layout_marginTop="@dimen/spacing_small" android:visibility="gone"
+            app:icon="@drawable/ic_retry" />
         <androidx.recyclerview.widget.RecyclerView android:id="@+id/contacts"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_small" android:nestedScrollingEnabled="false"

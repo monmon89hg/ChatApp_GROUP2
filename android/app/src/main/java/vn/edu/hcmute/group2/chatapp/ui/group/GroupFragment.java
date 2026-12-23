@@ -229,7 +229,8 @@ public final class GroupFragment extends Fragment {
         binding.memberCount.setText(getString(R.string.group_member_count, model.group.getMemberIds().size()));
         for (String uid : model.group.getMemberIds()) {
             LinearLayout row = new LinearLayout(requireContext());
-            row.setOrientation(LinearLayout.VERTICAL);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
             boolean isOwner = uid.equals(model.group.getOwnerId());
             ItemGroupContactBinding member = ItemGroupContactBinding.inflate(
                             getLayoutInflater(), row, false);
@@ -241,16 +242,14 @@ public final class GroupFragment extends Fragment {
             member.check.setVisibility(View.GONE);
             member.getRoot().setClickable(false);
             member.getRoot().setFocusable(false);
-            row.addView(member.getRoot());
+            row.addView(member.getRoot(), new LinearLayout.LayoutParams(0, -2, 1f));
             if (model.owner() && !isOwner) {
                 MaterialButton transfer = button(R.string.group_transfer);
                 transfer.setOnClickListener(v -> confirm(R.string.group_transfer_confirm, () -> model.transfer(uid)));
-                LinearLayout actions = new LinearLayout(requireContext());
-                actions.addView(transfer, new LinearLayout.LayoutParams(0, -2, 1));
+                row.addView(transfer);
                 MaterialButton remove = button(R.string.group_remove);
                 remove.setOnClickListener(v -> confirm(R.string.group_remove_confirm, () -> model.remove(uid)));
-                actions.addView(remove, new LinearLayout.LayoutParams(0, -2, 1));
-                row.addView(actions);
+                row.addView(remove);
             }
             binding.members.addView(row);
         }
@@ -281,7 +280,16 @@ public final class GroupFragment extends Fragment {
     private MaterialButton button(int title) {
         MaterialButton button = new MaterialButton(requireContext(), null,
                 com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        button.setText(title); button.setMinHeight(touchTarget()); button.setEnabled(!model.busy);
+        button.setLayoutParams(new LinearLayout.LayoutParams(touchTarget(), touchTarget()));
+        button.setMinWidth(0);
+        button.setPadding(0, 0, 0, 0);
+        button.setStrokeWidth(0);
+        button.setIconPadding(0);
+        button.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
+        button.setIconResource(title == R.string.group_transfer ? R.drawable.ic_crown : R.drawable.ic_person_remove);
+        button.setContentDescription(getString(title));
+        button.setTooltipText(getString(title));
+        button.setEnabled(!model.busy);
         return button;
     }
     @Override public void onDestroyView() {

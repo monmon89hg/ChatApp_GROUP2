@@ -11,4 +11,5 @@
         android:icon="@drawable/ic_create_group"
         android:title="@string/group_create"
         app:showAsAction="always" />
+    <item android:id="@+id/action_notifications" android:title="@string/social_notifications" app:showAsAction="never" />
 </menu>

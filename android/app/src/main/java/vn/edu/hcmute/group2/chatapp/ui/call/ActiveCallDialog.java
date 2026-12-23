@@ -30,7 +30,7 @@ import java.util.Locale;
 import io.agora.rtc2.Constants;
 import io.agora.rtc2.IRtcEngineEventHandler;
 
-import vn.edu.hcmute.group2.chatapp.BuildConfig;
+import vn.edu.hcmute.group2.chatapp.ChatApplication;
 import vn.edu.hcmute.group2.chatapp.R;
 import vn.edu.hcmute.group2.chatapp.databinding.DialogActiveCallBinding;
 import vn.edu.hcmute.group2.chatapp.domain.call.CallSession;
@@ -71,6 +71,8 @@ public final class ActiveCallDialog extends DialogFragment {
 
     private int remoteVideoUid = 0;
 
+    private boolean tokenPending;
+    private String rtcAppId;
     private int generation = 0;
     private long connectedAt = 0L;
 
@@ -159,7 +161,7 @@ public final class ActiveCallDialog extends DialogFragment {
         binding.callStatus.setText(
                 R.string.call_waiting_media);
 
-        binding.callTimer.setText("00:00");
+        binding.callTimer.setText(R.string.call_initial_time);
 
         binding.muteButton.setEnabled(false);
         binding.speakerButton.setEnabled(false);
@@ -290,7 +292,7 @@ public final class ActiveCallDialog extends DialogFragment {
             permissions.add(
                     Manifest.permission.CAMERA);
         }
-        if (BuildConfig.DEBUG
+        if (AgoraTokenClient.usesEmulatorHost()
                 && Build.VERSION.SDK_INT >= 37) {
             permissions.add(
                     Manifest.permission.ACCESS_LOCAL_NETWORK);
@@ -342,75 +344,62 @@ public final class ActiveCallDialog extends DialogFragment {
         }
     }
 
-    // Request RTC Token from Node.js Server
-    private void requestAgoraToken() {
-
-        if (!isCallActive()) {
-            return;
-        }
-
-        binding.callStatus.setText(
-                R.string.call_connecting);
-
-        FirebaseUser user =
-                FirebaseAuth.getInstance().getCurrentUser();
-
-        if (user == null) {
-
-            binding.callStatus.setText(
-                    R.string.call_token_failed);
-
-            return;
-        }
-
-        final int requestGeneration = ++generation;
-
-        tokenClient.requestToken(
-                user,
-                callId,
-                new AgoraTokenClient.Callback() {
-
-                    @Override
-                    public void onSuccess(
-                            AgoraTokenClient.TokenResult result
-                    ) {
-                        if (!isCallActive()
-                                || requestGeneration != generation) {
-                            return;
-                        }
-
-                        if (!("call_" + callId).equals(
-                                result.channelName)) {
-
-                            binding.callStatus.setText(
-                                    R.string.call_token_failed);
-
-                            return;
-                        }
-
-                        Log.d(TAG, "RTC token received");
-                        Log.d(TAG, "RTC UID: " + result.uid);
-                        Log.d(TAG, "RTC Channel: " + result.channelName);
-                        connectAgora(result);
-                    }
-
-                    @Override
-                    public void onError(String message) {
-
-                        if (!isCallActive()
-                                || requestGeneration != generation) {
-                            return;
-                        }
-
-                        Log.e(TAG, message);
-
-                        binding.callStatus.setText(
-                                R.string.call_token_failed);
-                    }
-                });
+    // Use the same Firebase app and account as the Firestore call, including named emulator apps.
+    private FirebaseUser participant() {
+        if (!isCallActive() || !isAdded()) return null;
+        FirebaseAuth auth = ((ChatApplication) requireActivity().getApplication()).auth();
+        FirebaseUser user = auth == null ? null : auth.getCurrentUser();
+        CallSession call = model.activeCall().getValue();
+        if (user == null || call == null) return null;
+        return user.getUid().equals(call.getCallerUid()) || user.getUid().equals(call.getCalleeUid())
+                ? user : null;
     }
 
-    // Initialize and join Agora channel
+    private void requestAgoraToken() {
+        requestAgoraToken(false);
+    }
+
+    private void requestAgoraToken(boolean renewal) {
+        if (!isCallActive() || tokenPending || (renewal && rtcManager == null)) return;
+        FirebaseUser user = participant();
+        if (user == null) {
+            binding.callStatus.setText(R.string.call_token_failed);
+            return;
+        }
+        if (!renewal) binding.callStatus.setText(R.string.call_connecting);
+        final int requestGeneration = renewal ? generation : ++generation;
+        tokenPending = true;
+        tokenClient.requestToken(user, callId, new AgoraTokenClient.Callback() {
+            @Override public void onSuccess(AgoraTokenClient.TokenResult result) {
+                if (!isCallActive() || requestGeneration != generation) return;
+                tokenPending = false;
+                FirebaseUser current = participant();
+                CallSession call = model.activeCall().getValue();
+                if (current == null || !user.getUid().equals(current.getUid()) || call == null
+                        || result.uid != (current.getUid().equals(call.getCallerUid()) ? 1001 : 1002)
+                        || !("call_" + callId).equals(result.channelName)) {
+                    binding.callStatus.setText(R.string.call_token_failed);
+                    return;
+                }
+                if (renewal) {
+                    if (!result.appId.equals(rtcAppId) || rtcManager == null
+                            || !rtcManager.renewToken(result.token)) {
+                        binding.callStatus.setText(R.string.call_token_failed);
+                    }
+                } else {
+                    rtcAppId = result.appId;
+                    connectAgora(result);
+                }
+            }
+
+            @Override public void onError(String message) {
+                if (!isCallActive() || requestGeneration != generation) return;
+                tokenPending = false;
+                binding.callStatus.setText(R.string.call_token_failed);
+            }
+        });
+    }
+
     private void connectAgora(
             AgoraTokenClient.TokenResult result
     ) {
@@ -446,7 +435,7 @@ public final class ActiveCallDialog extends DialogFragment {
                             rtcManager.setSpeakerEnabled(true);
                     if (speakerResult == 0) {
                         speakerEnabled = true;
-                        binding.speakerButton.setText(
+                        updateAction(binding.speakerButton, speakerEnabled ? R.drawable.ic_speaker : R.drawable.ic_quiet,
                                 R.string.call_speaker_off);
                     }
                 }
@@ -500,6 +489,14 @@ public final class ActiveCallDialog extends DialogFragment {
     ) {
 
         return new IRtcEngineEventHandler() {
+            @Override public void onTokenPrivilegeWillExpire(String token) {
+                runRtcUi(rtcGeneration, () -> requestAgoraToken(true));
+            }
+
+            @Override public void onRequestToken() {
+                runRtcUi(rtcGeneration, () -> requestAgoraToken(true));
+            }
+
 
             @Override
             public void onJoinChannelSuccess(
@@ -769,11 +766,8 @@ public final class ActiveCallDialog extends DialogFragment {
 
             cameraEnabled = nextEnabled;
 
-            binding.cameraButton.setText(
-                    cameraEnabled
-                            ? R.string.call_camera_off
-                            : R.string.call_camera_on
-            );
+            updateAction(binding.cameraButton, cameraEnabled ? R.drawable.ic_video_call : R.drawable.ic_camera_off,
+                    cameraEnabled ? R.string.call_camera_off : R.string.call_camera_on);
 
             binding.localVideoContainer.setVisibility(
                     cameraEnabled
@@ -816,11 +810,8 @@ public final class ActiveCallDialog extends DialogFragment {
 
             muted = nextMuted;
 
-            binding.muteButton.setText(
-                    muted
-                            ? R.string.call_unmute
-                            : R.string.call_mute
-            );
+            updateAction(binding.muteButton, muted ? R.drawable.ic_mic_off : R.drawable.ic_mic,
+                    muted ? R.string.call_unmute : R.string.call_mute);
         }
     }
 
@@ -840,11 +831,8 @@ public final class ActiveCallDialog extends DialogFragment {
 
             speakerEnabled = nextSpeaker;
 
-            binding.speakerButton.setText(
-                    speakerEnabled
-                            ? R.string.call_speaker_off
-                            : R.string.call_speaker
-            );
+            updateAction(binding.speakerButton, speakerEnabled ? R.drawable.ic_speaker : R.drawable.ic_quiet,
+                    speakerEnabled ? R.string.call_speaker_off : R.string.call_speaker);
         }
     }
 
@@ -918,6 +906,8 @@ public final class ActiveCallDialog extends DialogFragment {
     private void releaseRtc() {
 
         generation++;
+        tokenPending = false;
+        rtcAppId = null;
 
         stopTimer();
 
@@ -979,5 +969,11 @@ public final class ActiveCallDialog extends DialogFragment {
         binding = null;
 
         super.onDestroyView();
+    }
+
+    private void updateAction(com.google.android.material.button.MaterialButton button, int icon, int text) {
+        button.setIconResource(icon);
+        button.setContentDescription(getString(text));
+        button.setTooltipText(getString(text));
     }
 }

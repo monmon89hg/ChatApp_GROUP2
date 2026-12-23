@@ -24,6 +24,11 @@
         android:textSize="14sp"
         android:visibility="gone" />
 
+    <TextView android:id="@+id/social_status"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingVertical="4dp" android:gravity="center" android:textSize="13sp"
+        android:textColor="@color/chat_primary" android:visibility="gone" />
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -45,117 +50,157 @@
             android:indeterminate="true"
             android:visibility="gone" />
 
-        <TextView
-            android:id="@+id/empty_state"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:gravity="center"
-            android:padding="@dimen/spacing_large"
-            android:text="@string/chat_empty_messages"
-            android:textAppearance="@style/TextAppearance.ChatApp.Support"
-            android:visibility="gone" />
+        <ScrollView android:id="@+id/empty_state"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_gravity="center" android:visibility="gone">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:gravity="center" android:padding="16dp">
+                <vn.edu.hcmute.group2.chatapp.ui.UserAvatarView android:id="@+id/greeting_avatar"
+                    android:layout_width="80dp" android:layout_height="80dp" android:gravity="center"
+                    android:background="@drawable/bg_chat_avatar" android:textSize="28sp"
+                    android:textStyle="bold" android:importantForAccessibility="no" />
+                <TextView android:id="@+id/greeting_name" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:textSize="19sp" android:textStyle="bold"
+                    android:textColor="@color/chat_text_primary" android:layout_marginTop="12dp"
+                    android:gravity="center" android:maxLines="2" android:ellipsize="end" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp" android:text="@string/chat_start_hint"
+                    android:textAppearance="@style/TextAppearance.ChatApp.Support" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/greet"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp" android:text="@string/chat_greet"
+                    style="@style/Widget.ChatApp.Button.Primary" />
+            </LinearLayout>
+        </ScrollView>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/new_messages_pill"
-            style="@style/Widget.ChatApp.Button.Primary"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            style="@style/Widget.ChatApp.Icon.Filled"
+            android:contentDescription="@string/chat_new_messages_pill"
+            android:tooltipText="@string/chat_new_messages_pill"
+            app:icon="@drawable/ic_down"
             android:layout_gravity="bottom|center_horizontal"
-            android:layout_marginBottom="12dp"
-            android:minHeight="40dp"
-            android:paddingHorizontal="16dp"
-            android:text="@string/chat_new_messages_pill"
+            android:layout_marginBottom="10dp"
             android:visibility="gone" />
     </FrameLayout>
 
+    <LinearLayout android:id="@+id/reply_banner"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginHorizontal="12dp" android:layout_marginTop="4dp"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:background="@drawable/bg_chat_quote" android:visibility="gone">
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:layout_marginStart="14dp"
+            android:paddingVertical="8dp" android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/social_replying" android:fontFamily="sans-serif-medium"
+                android:textSize="13sp" android:textColor="@color/chat_primary" />
+            <TextView android:id="@+id/reply_preview"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:maxLines="1" android:ellipsize="end" android:textSize="14sp"
+                android:textColor="@color/chat_text_primary" />
+        </LinearLayout>
+        <ImageButton android:id="@+id/reply_cancel" android:layout_width="48dp"
+            android:layout_height="48dp" android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_close" android:contentDescription="@string/social_reply_cancel"
+            android:tooltipText="@string/social_reply_cancel" />
+    </LinearLayout>
+
     <LinearLayout
         android:id="@+id/media_preview"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="12dp"
-        android:background="@color/chat_surface"
-        android:visibility="gone">
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginHorizontal="8dp" android:layout_marginVertical="4dp"
+        android:background="@drawable/bg_preview"
+        android:elevation="2dp" android:gravity="center_vertical"
+        android:padding="4dp" android:orientation="horizontal" android:visibility="gone">
+
         <ImageView android:id="@+id/media_thumbnail"
-            android:layout_width="match_parent" android:layout_height="160dp"
-            android:adjustViewBounds="true" android:scaleType="fitCenter"
+            android:layout_width="64dp" android:layout_height="64dp"
+            android:scaleType="centerCrop" android:background="@drawable/bg_media"
             android:contentDescription="@string/media_image" android:visibility="gone" />
+        <Chronometer android:id="@+id/record_timer"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginStart="8dp" android:textStyle="bold"
+            android:textColor="@color/chat_primary" android:visibility="gone" />
         <TextView android:id="@+id/media_preview_text"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:paddingHorizontal="8dp" android:maxLines="3" android:ellipsize="end"
             android:textColor="@color/chat_text_primary" android:textSize="14sp" />
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="horizontal">
-            <com.google.android.material.button.MaterialButton android:id="@+id/media_send_button"
-                android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:minHeight="@dimen/touch_target_min" android:text="@string/media_confirm_send" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/media_cancel_button"
-                android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:minHeight="@dimen/touch_target_min" android:text="@string/media_cancel" />
-        </LinearLayout>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/audio_preview_button"
+            style="@style/Widget.ChatApp.Icon"
+            android:contentDescription="@string/media_listen"
+            android:tooltipText="@string/media_listen"
+            app:icon="@drawable/ic_play" android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/media_cancel_button"
+            style="@style/Widget.ChatApp.Icon"
+            android:contentDescription="@string/media_cancel"
+            android:tooltipText="@string/media_cancel"
+            app:icon="@drawable/ic_close" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/media_send_button"
+            style="@style/Widget.ChatApp.Icon.Filled"
+            android:contentDescription="@string/media_confirm_send"
+            android:tooltipText="@string/media_confirm_send"
+            app:icon="@drawable/ic_send" />
     </LinearLayout>
 
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/chat_divider" />
-
-    <LinearLayout
+    <FrameLayout
         android:id="@+id/composer"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/chat_surface"
-        android:gravity="bottom"
-        android:orientation="horizontal"
-        android:paddingHorizontal="12dp"
-        android:paddingVertical="@dimen/spacing_small">
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:background="@color/chat_surface" android:paddingHorizontal="10dp"
+        android:paddingVertical="10dp">
 
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="bottom"
+            android:layout_marginStart="2dp" android:layout_marginEnd="55dp"
+            android:background="@drawable/bg_compose">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/show_tools"
+                style="@style/Widget.ChatApp.Icon"
+                android:contentDescription="@string/media_tools"
+                android:tooltipText="@string/media_tools"
+                android:visibility="gone" app:icon="@drawable/ic_account_next" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/attach_button"
+                style="@style/Widget.ChatApp.Icon"
+                android:contentDescription="@string/media_attach"
+                android:tooltipText="@string/media_attach"
+                app:icon="@drawable/ic_add" app:iconTint="@color/chat_text_tertiary" />
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/message_input"
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:background="@null" android:gravity="center_vertical|start"
+                android:hint="@string/chat_input_hint"
+                android:inputType="textCapSentences|textMultiLine"
+                android:maxLines="4" android:minHeight="48dp"
+                android:paddingHorizontal="2dp" android:paddingVertical="10dp"
+                android:scrollbars="vertical" android:textColor="@color/chat_text_primary"
+                android:textColorHint="@color/chat_text_tertiary" android:textSize="16sp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/gallery_button"
+                style="@style/Widget.ChatApp.Icon"
+                android:contentDescription="@string/media_image"
+                android:tooltipText="@string/media_image"
+                app:icon="@drawable/ic_gallery_chat" app:iconSize="23dp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/record_button"
+                style="@style/Widget.ChatApp.Icon"
+                android:contentDescription="@string/media_record"
+                android:tooltipText="@string/media_record"
+                app:icon="@drawable/ic_mic" app:iconTint="@color/media_control_tint" />
+        </LinearLayout>
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/attach_button"
-            android:layout_width="@dimen/touch_target_min" android:layout_height="@dimen/touch_target_min"
-            android:minWidth="0dp" android:padding="0dp" android:insetTop="0dp" android:insetBottom="0dp"
-            android:text="+" android:contentDescription="@string/media_attach" />
-        <androidx.appcompat.widget.AppCompatImageButton
-            android:id="@+id/record_button"
-            android:layout_width="@dimen/touch_target_min"
-            android:layout_height="@dimen/touch_target_min"
-            android:background="?attr/selectableItemBackground"
-            android:padding="12dp"
-            android:scaleType="centerInside"
-            android:contentDescription="@string/media_record"
-            app:srcCompat="@drawable/ic_mic"
-            app:tint="@color/media_control_tint" />
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/message_input"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:background="@drawable/bg_bubble_received"
-            android:gravity="top|start"
-            android:hint="@string/chat_input_hint"
-            android:inputType="textCapSentences|textMultiLine"
-            android:maxLines="4"
-            android:minHeight="@dimen/touch_target_min"
-            android:paddingHorizontal="14dp"
-            android:paddingVertical="12dp"
-            android:scrollbars="vertical"
-            android:textColor="@color/chat_text_primary"
-            android:textColorHint="@color/chat_text_tertiary"
-            android:textSize="16sp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/send_button"
-            style="@style/Widget.ChatApp.Button.Primary"
-            android:layout_width="@dimen/touch_target_min"
-            android:layout_height="@dimen/touch_target_min"
-            android:layout_marginStart="@dimen/spacing_small"
+            android:id="@+id/send_button" android:layout_gravity="bottom|end"
+            style="@style/Widget.ChatApp.Icon.Filled"
             android:contentDescription="@string/chat_send"
-            android:enabled="false"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:padding="0dp"
-            app:icon="@drawable/ic_send"
-            app:iconGravity="textStart"
-            app:iconPadding="0dp" />
-    </LinearLayout>
+            android:tooltipText="@string/chat_send"
+            app:icon="@drawable/ic_send" app:iconSize="23dp"
+            android:insetTop="2dp" android:insetBottom="2dp" android:insetLeft="2dp" android:insetRight="2dp"
+            app:backgroundTint="@color/chat_bubble_sent" app:iconTint="@color/chat_on_sent"
+            android:enabled="false" />
+    </FrameLayout>
+
+    <include android:id="@+id/photo_tray" layout="@layout/photo_tray" />
 </LinearLayout>

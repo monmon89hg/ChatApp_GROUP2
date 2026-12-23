@@ -43,7 +43,7 @@ public final class ChatMediaViewModel extends AndroidViewModel {
     public MessageType pickerType(){String value=saved.get("mediaPickerType");try{return MessageType.valueOf(value);}catch(RuntimeException e){return MessageType.FILE;}}
     public void init(String conversationId){
         if(Objects.equals(cid,conversationId)&&Objects.equals(uid,currentUid())) return;
-        discard();
+        discardCopy();
         generation++; uid=currentUid(); cid=conversationId; mid=null; path=null; type=null;
         String owner=saved.get("mediaOwner"), oldCid=saved.get("mediaCid"), oldPath=saved.get("mediaPath");
         if(uid!=null&&uid.equals(owner)&&cid.equals(oldCid)&&oldPath!=null&&new File(oldPath).isFile()) {
@@ -58,43 +58,48 @@ public final class ChatMediaViewModel extends AndroidViewModel {
     private void save(){saved.set("mediaOwner",uid);saved.set("mediaCid",cid);saved.set("mediaPath",path);
         saved.set("mediaMid",mid);saved.set("mediaType",type==null?null:type.name());}
     private void publish(Stage stage,int error){save();state.setValue(new State(stage,path,error));}
-    private void discard() {
-        if (path != null && app.outbox() != null) app.outbox().discardSelection(uid, cid, mid, path);
+    boolean hd() { return Boolean.TRUE.equals(saved.get("imageHd")); }
+    void setHd(boolean enabled) { saved.set("imageHd", enabled); }
+    boolean trayOpen() { return Boolean.TRUE.equals(saved.get("trayOpen")); }
+    void setTrayOpen(boolean open) { saved.set("trayOpen", open); }
+    void preparePhoto(Uri source) {
+        prepare(source, MessageType.IMAGE, null, !hd());
     }
 
     public void prepare(Uri source,MessageType selectedType){
-        prepare(source, selectedType, null);
+        prepare(source, selectedType, null, false);
     }
 
+    // Only the recorder creates these files. A picked document always goes through prepare(Uri,...).
     void prepareRecording(File recording) {
-        prepare(Uri.fromFile(recording), MessageType.AUDIO, recording);
+        prepare(Uri.fromFile(recording), MessageType.AUDIO, recording, false);
     }
 
-    private void prepare(Uri source, MessageType selectedType, File recording) {
-        State current = state.getValue();
-        if (uid == null || !uid.equals(currentUid())) {
-            if (recording != null) recording.delete();
-            discard();
-            path = null;
-            publish(Stage.ERROR, R.string.common_sign_in_required);
-            return;
-        }
-        if (current != null && (current.stage == Stage.PREPARING || current.stage == Stage.QUEUING)) {
+    private void prepare(Uri source, MessageType selectedType, File recording, boolean optimize) {
+        State current=state.getValue();
+        if(current!=null&&(current.stage==Stage.PREPARING||current.stage==Stage.QUEUING)){
             if (recording != null) recording.delete();
             return;
         }
-        discard();
+        if(uid==null||!uid.equals(currentUid())){
+            if (recording != null) recording.delete();
+            publish(Stage.ERROR,R.string.common_sign_in_required);
+            return;
+        }
+        discardCopy();
         int token=++generation;final String actor=uid,conversation=cid;
         mid=ChatInput.newMessageId();path=null;type=selectedType;final String id=mid;
         publish(Stage.PREPARING,0);
-        MediaFiles.prepare(getApplication(),source,selectedType,actor,conversation,id).addOnCompleteListener(done->{
+        MediaFiles.prepare(getApplication(),source,selectedType,actor,conversation,id,optimize).addOnCompleteListener(done->{
             if (recording != null) recording.delete();
-            if (token != generation || !actor.equals(currentUid()) || !conversation.equals(cid)) {
-                if (done.isSuccessful() && app.outbox() != null)
+            if(token!=generation||!actor.equals(currentUid())||!conversation.equals(cid)){
+                if (done.isSuccessful() && app.outbox() != null) {
                     app.outbox().discardSelection(actor, conversation, id, done.getResult());
+                }
                 return;
             }
             if(done.isSuccessful()){path=done.getResult();publish(Stage.READY,0);}
+            else if (done.getException() instanceof MediaFiles.PhotoTooLarge) publish(Stage.ERROR, R.string.tray_too_large);
             else {
                 Exception e = done.getException();
                 int error = AccountUi.errorText(e);
@@ -118,6 +123,23 @@ public final class ChatMediaViewModel extends AndroidViewModel {
             else publish(Stage.READY,AccountUi.errorText(done.getException()));
         });
     }
-    public void clear(){discard();generation++;path=null;mid=null;type=null;publish(Stage.EMPTY,0);}
-    @Override protected void onCleared(){discard();generation++;if(app.auth()!=null)app.auth().removeAuthStateListener(sessionListener);super.onCleared();}
+    private void discardCopy() {
+        if (path != null && app.outbox() != null) app.outbox().discardSelection(uid, cid, mid, path);
+    }
+
+    public void clear() {
+        generation++;
+        discardCopy();
+        path = null;
+        mid = null;
+        type = null;
+        publish(Stage.EMPTY, 0);
+    }
+
+    @Override protected void onCleared() {
+        generation++;
+        discardCopy();
+        if (app.auth() != null) app.auth().removeAuthStateListener(sessionListener);
+        super.onCleared();
+    }
 }
