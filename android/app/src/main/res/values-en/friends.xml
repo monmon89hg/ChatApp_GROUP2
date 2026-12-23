@@ -1,0 +1,24 @@
+<resources>
+    <string name="stranger_title">Message requests</string>
+    <string name="stranger_hint">Not in your contacts</string>
+    <string name="stranger_empty">No message requests.</string>
+    <string name="friend_notifications">Friend requests</string>
+    <string name="friend_count">%1$s (%2$d)</string>
+    <string name="friend_empty">No pending friend requests.</string>
+    <string name="friend_accept">Accept</string>
+    <string name="friend_decline">Decline</string>
+    <string name="friend_send">Send friend request</string>
+    <string name="friend_sent">Request sent</string>
+    <string name="friend_incoming">Wants to be your friend</string>
+    <string name="friend_cancel">Cancel request</string>
+    <string name="friend_failure">Could not update friend requests. Check your connection and Firestore permissions.</string>
+    <string name="friend_retry">Could not load requests. Tap to retry.</string>
+    <string name="friend_success">Friend added</string>
+    <string name="stranger_profile">View profile and add %1$s</string>
+    <string name="unfriend">Unfriend</string>
+    <string name="unfriend_title">Unfriend %1$s?</string>
+    <string name="unfriend_body">You will be removed from each other’s contacts. Your chat history will stay in Message requests.</string>
+    <string name="unfriend_keep">Keep friend</string>
+    <string name="friend_removed">Friend removed.</string>
+    <string name="unfriend_failure">Could not unfriend. Check your connection and try again.</string>
+</resources>

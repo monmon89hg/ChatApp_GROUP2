@@ -91,10 +91,16 @@ public final class ChatListFragment extends Fragment {
                                 ? View.VISIBLE : View.GONE));
         anchorRestored = false;
 
-        setupMenu();
+        if (!model.strangers) setupMenu();
+        binding.strangerFolder.setOnClickListener(v ->
+                NavHostFragment.findNavController(this).navigate(R.id.stranger_list));
         layoutManager = new LinearLayoutManager(requireContext());
         adapter = new ConversationListAdapter(row ->
                 ChatFragment.open(this, row.conversation.getId()));
+        if (model.strangers) {
+            adapter.onProfile = uid ->
+                    vn.edu.hcmute.group2.chatapp.ui.people.PeopleDetailFragment.open(this, uid);
+        }
         binding.conversationList.setLayoutManager(layoutManager);
         binding.conversationList.setAdapter(adapter);
         binding.conversationList.addOnScrollListener(new RecyclerView.OnScrollListener() {
@@ -147,11 +153,19 @@ public final class ChatListFragment extends Fragment {
     private void render(ChatListViewModel.UiState state) {
         binding.loading.setVisibility(state.loading ? View.VISIBLE : View.GONE);
 
-        boolean hasItems = !state.items.isEmpty();
+        boolean folder = !model.strangers && state.strangerCount > 0;
+        binding.strangerFolder.setVisibility(folder ? View.VISIBLE : View.GONE);
+        if (folder) {
+            binding.strangerTitle.setText(getString(R.string.friend_count,
+                    getString(R.string.stranger_title), state.strangerCount));
+            binding.strangerTime.setText(ChatTimeFormat.formatConversationTime(requireContext(), state.strangerTime));
+        }
+        boolean hasItems = folder || !state.items.isEmpty();
         boolean hasQuery = !state.query.trim().isEmpty();
         binding.scopeHint.setVisibility(hasQuery ? View.VISIBLE : View.GONE);
 
         if (state.errorMessage != 0 && hasItems) {
+            binding.errorBanner.setOnClickListener(v -> model.retry());
             binding.errorBanner.setText(state.errorMessage);
             binding.errorBanner.setVisibility(View.VISIBLE);
         } else {
@@ -170,6 +184,7 @@ public final class ChatListFragment extends Fragment {
 
         if (!hasItems) {
             binding.statePanel.setVisibility(View.VISIBLE);
+            binding.stateAction.setVisibility(View.VISIBLE);
             if (state.errorMessage != 0 && !state.hasAnyLoaded) {
                 binding.stateMessage.setText(state.errorMessage);
                 AccountUi.action(binding.stateAction, R.drawable.ic_retry, R.string.common_retry);
@@ -178,6 +193,9 @@ public final class ChatListFragment extends Fragment {
                 binding.stateMessage.setText(R.string.chat_search_empty);
                 AccountUi.action(binding.stateAction, R.drawable.ic_close, R.string.chat_clear_search);
                 binding.stateAction.setOnClickListener(v -> binding.searchInput.setText(""));
+            } else if (model.strangers) {
+                binding.stateMessage.setText(R.string.stranger_empty);
+                binding.stateAction.setVisibility(View.GONE);
             } else {
                 binding.stateMessage.setText(R.string.chat_list_empty);
                 AccountUi.action(binding.stateAction, R.drawable.ic_account_add, R.string.chat_list_empty_action);

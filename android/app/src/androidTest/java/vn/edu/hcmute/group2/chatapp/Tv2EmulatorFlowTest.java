@@ -192,6 +192,11 @@ public class Tv2EmulatorFlowTest {
             awaitVisible(allOf(withId(R.id.name), withText(firstName)));
             rotate(scenario, app, Configuration.ORIENTATION_PORTRAIT);
             awaitVisible(allOf(withId(R.id.name), withText(firstName)));
+            // Clear invitations left by an interrupted run on the local emulator.
+            vn.edu.hcmute.group2.chatapp.data.repository.FriendRequests invitations =
+                    new vn.edu.hcmute.group2.chatapp.data.repository.FriendRequests(db, firstUid);
+            Tasks.await(invitations.cancel(secondUid), 12, TimeUnit.SECONDS);
+            Tasks.await(invitations.decline(secondUid), 12, TimeUnit.SECONDS);
             Tasks.await(app.accounts().removeContact(secondUid), 12, TimeUnit.SECONDS);
             assertFalse(Tasks.await(app.accounts().isContact(secondUid), 12, TimeUnit.SECONDS));
             onView(withId(R.id.people_list)).perform(activate());
@@ -217,9 +222,35 @@ public class Tv2EmulatorFlowTest {
             awaitVisible(withText(R.string.people_add));
             screenshot("06-search");
             onView(withId(R.id.details)).perform(activate());
-            awaitVisible(withId(R.id.add));
+            awaitVisible(allOf(withId(R.id.add), withText(R.string.friend_send),
+                    androidx.test.espresso.matcher.ViewMatchers.isEnabled()));
             onView(withId(R.id.add)).perform(activate());
-            awaitVisible(allOf(withId(R.id.add), androidx.test.espresso.matcher.ViewMatchers.withContentDescription(R.string.people_added)));
+            awaitVisible(withText(R.string.friend_sent));
+            assertFalse(Tasks.await(app.accounts().isContact(secondUid), 12, TimeUnit.SECONDS));
+            pressBack();
+            pressBack();
+            signOut(app);
+
+            signIn(scenario, app, secondPhone, false);
+            onView(withId(R.id.people_list)).perform(activate());
+            awaitVisible(withId(R.id.notifications));
+            onView(withId(R.id.notifications)).perform(activate());
+            awaitVisible(allOf(withId(R.id.accept), androidx.test.espresso.matcher.ViewMatchers.isEnabled()));
+            onView(withId(R.id.accept)).perform(activate());
+            awaitVisible(allOf(withId(R.id.name), withText(firstName)));
+            assertTrue(Tasks.await(app.accounts().isContact(firstUid), 12, TimeUnit.SECONDS));
+            signOut(app);
+
+            signIn(scenario, app, firstPhone, false);
+            onView(withId(R.id.people_list)).perform(activate());
+            awaitVisible(allOf(withId(R.id.name), withText(secondName)));
+            onView(withId(R.id.find_people)).perform(activate());
+            awaitVisible(withId(R.id.phone));
+            onView(withId(R.id.phone)).perform(replaceText(secondPhone));
+            onView(withId(R.id.search)).perform(activate());
+            awaitVisible(withId(R.id.details));
+            onView(withId(R.id.details)).perform(activate());
+            awaitVisible(allOf(withId(R.id.add), withText(R.string.people_added)));
             Tasks.await(app.accounts().addContact(secondUid), 12, TimeUnit.SECONDS);
             assertEquals(1L, Tasks.await(app.accounts().listContacts(), 12, TimeUnit.SECONDS).stream()
                     .filter(contact -> secondUid.equals(contact.getUid())).count());
@@ -247,9 +278,26 @@ public class Tv2EmulatorFlowTest {
             signIn(scenario, app, secondPhone, false);
             onView(withId(R.id.people_list)).perform(activate());
             awaitVisible(allOf(withId(R.id.filter), withText("")));
-            assertFalse(Tasks.await(app.accounts().isContact(firstUid), 12, TimeUnit.SECONDS));
+            assertTrue(Tasks.await(app.accounts().isContact(firstUid), 12, TimeUnit.SECONDS));
             assertEquals(secondName, Tasks.await(app.accounts().getProfile(secondUid), 12, TimeUnit.SECONDS)
                     .getDisplayName());
+            awaitVisible(allOf(withId(R.id.name), withText(firstName)));
+            onView(allOf(withId(R.id.name), withText(firstName))).perform(activate());
+            awaitVisible(withId(R.id.unfriend));
+            onView(withId(R.id.unfriend)).perform(activate());
+            onView(withText(R.string.unfriend_keep)).perform(activate());
+            assertTrue(Tasks.await(app.accounts().isContact(firstUid), 12, TimeUnit.SECONDS));
+            onView(withId(R.id.unfriend)).perform(activate());
+            onView(withId(android.R.id.button1)).inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog())
+                    .perform(activate());
+            awaitVisible(withText(R.string.friend_removed));
+            assertFalse(Tasks.await(app.accounts().isContact(firstUid), 12, TimeUnit.SECONDS));
+            pressBack();
+            signOut(app);
+            signIn(scenario, app, firstPhone, false);
+            assertFalse(Tasks.await(app.accounts().isContact(secondUid), 12, TimeUnit.SECONDS));
+            Tasks.await(invitations.send(secondUid), 12, TimeUnit.SECONDS);
+            Tasks.await(invitations.cancel(secondUid), 12, TimeUnit.SECONDS);
             signOut(app);
             assertTrue(app.auth().getCurrentUser() == null);
             scenario.onActivity(activity -> {

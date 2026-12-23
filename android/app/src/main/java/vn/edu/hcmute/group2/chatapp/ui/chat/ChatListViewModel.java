@@ -1,6 +1,9 @@
 package vn.edu.hcmute.group2.chatapp.ui.chat;
 
 import android.app.Application;
+import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.firestore.DocumentSnapshot;
+import vn.edu.hcmute.group2.chatapp.domain.Inbox;
 import android.os.Handler;
 import android.os.Looper;
 import androidx.annotation.NonNull;
@@ -63,6 +66,8 @@ public final class ChatListViewModel extends AndroidViewModel {
     public static final class UiState {
         public final boolean loading;
         public final List<ConversationRow> items;
+        public final int strangerCount;
+        public final long strangerTime;
         public final String query;
         public final boolean hasAnyLoaded;
         @StringRes public final int errorMessage;
@@ -70,11 +75,13 @@ public final class ChatListViewModel extends AndroidViewModel {
         UiState(
                 boolean loading,
                 List<ConversationRow> items,
-                String query,
+                int strangerCount, long strangerTime, String query,
                 boolean hasAnyLoaded,
                 @StringRes int errorMessage) {
             this.loading = loading;
             this.items = items;
+            this.strangerCount = strangerCount;
+            this.strangerTime = strangerTime;
             this.query = query;
             this.hasAnyLoaded = hasAnyLoaded;
             this.errorMessage = errorMessage;
@@ -95,10 +102,15 @@ public final class ChatListViewModel extends AndroidViewModel {
     private Runnable pendingSearch;
     private Subscription subscription;
     private String observedUid;
+    private ListenerRegistration contactListener;
+    private Set<String> contacts;
+    private boolean contactsFailed;
+    public final boolean strangers;
 
     public ChatListViewModel(@NonNull Application application, @NonNull SavedStateHandle savedState) {
         super(application);
         this.savedState = savedState;
+        strangers = Boolean.TRUE.equals(savedState.get("strangers"));
         String restored = savedState.get(KEY_QUERY);
         this.activeQuery = restored == null ? "" : restored;
         ensureObserving();
@@ -131,22 +143,37 @@ public final class ChatListViewModel extends AndroidViewModel {
         observedUid = uid;
         loadedConversations = Collections.emptyList();
         initialLoadDone = false;
+        contacts = null;
+        contactsFailed = false;
         currentError = 0;
         profileCache.clear();
         loadingProfiles.clear();
 
         ChatApplication app = (ChatApplication) getApplication();
         ChatRepository chats = app.chats();
-        if (uid == null || chats == null) {
+        if (uid == null || chats == null || app.firestore() == null) {
             initialLoadDone = true;
             currentError = uid == null ? R.string.common_sign_in_required : R.string.common_error;
             publish();
             return;
         }
         publish();
+        // Use all contact IDs, not the 30-profile page used by Contacts.
+        contactListener = app.firestore().collection("users").document(uid).collection("contacts")
+                .addSnapshotListener((snapshot, error) -> {
+                    if (!uid.equals(observedUid) || !uid.equals(currentUid())) return;
+                    contactsFailed = error != null || snapshot == null;
+                    contacts = null;
+                    if (!contactsFailed) {
+                        contacts = new HashSet<>();
+                        for (DocumentSnapshot doc : snapshot.getDocuments()) contacts.add(doc.getId());
+                    }
+                    publish();
+                });
         subscription = chats.observeConversations(new DataObserver<List<Conversation>>() {
             @Override
             public void onData(List<Conversation> data) {
+                if (!uid.equals(observedUid) || !uid.equals(currentUid())) return;
                 loadedConversations = data == null ? Collections.emptyList() : data;
                 initialLoadDone = true;
                 currentError = 0;
@@ -156,6 +183,7 @@ public final class ChatListViewModel extends AndroidViewModel {
 
             @Override
             public void onError(AppError error) {
+                if (!uid.equals(observedUid) || !uid.equals(currentUid())) return;
                 initialLoadDone = true;
                 currentError = AccountUi.errorText(new AppException(error.getCode(), error.getCause()));
                 publish();
@@ -230,11 +258,20 @@ public final class ChatListViewModel extends AndroidViewModel {
         String uid = observedUid;
         List<ConversationRow> rows = new ArrayList<>();
         String query = activeQuery == null ? "" : activeQuery;
+        int count = 0;
+        long latest = 0;
         for (Conversation conv : loadedConversations) {
+            Inbox inbox = Inbox.classify(conv, uid, contacts);
+            if (inbox == Inbox.HIDDEN) continue;
             String title = resolveTitle(uid, conv);
             if (!SearchNormalizer.matches(title, query)) {
                 continue;
             }
+            if (inbox == Inbox.STRANGERS) {
+                count++;
+                latest = Math.max(latest, conv.getLastMessageAtMs());
+                if (!strangers) continue;
+            } else if (strangers) continue;
             MessagePreview preview = conv.getLastMessage();
             boolean fromSelf = preview != null && uid != null && uid.equals(preview.getSenderId());
             String senderName = null;
@@ -249,11 +286,11 @@ public final class ChatListViewModel extends AndroidViewModel {
             rows.add(new ConversationRow(conv, title, senderName, fromSelf, peer));
         }
         state.setValue(new UiState(
-                !initialLoadDone,
+                !initialLoadDone || (currentError == 0 && !contactsFailed && contacts == null),
                 Collections.unmodifiableList(rows),
-                query,
-                !loadedConversations.isEmpty(),
-                currentError));
+                count, latest, query,
+                !rows.isEmpty(),
+                contactsFailed ? R.string.common_error : currentError));
     }
 
     private String resolveTitle(@Nullable String uid, Conversation conv) {
@@ -281,6 +318,10 @@ public final class ChatListViewModel extends AndroidViewModel {
     }
 
     private void stopObserving() {
+        if (contactListener != null) {
+            contactListener.remove();
+            contactListener = null;
+        }
         if (subscription != null) {
             subscription.close();
             subscription = null;

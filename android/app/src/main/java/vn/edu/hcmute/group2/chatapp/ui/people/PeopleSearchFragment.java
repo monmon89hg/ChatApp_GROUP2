@@ -30,8 +30,9 @@ public final class PeopleSearchFragment extends Fragment {
             }
             return false;
         });
-        getParentFragmentManager().setFragmentResultListener(PeopleDetailFragment.CONTACT_ADDED,
-                getViewLifecycleOwner(), (key, data) -> model.contactAdded(data.getString("peerUid")));
+        getParentFragmentManager().setFragmentResultListener(PeopleDetailFragment.CONTACT_CHANGED,
+                getViewLifecycleOwner(), (key, data) -> model.contactChanged(
+                        data.getString("peerUid"), data.getBoolean("added")));
         model.searchState.observe(getViewLifecycleOwner(), this::render);
     }
 

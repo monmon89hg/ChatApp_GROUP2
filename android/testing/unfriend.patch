@@ -1,0 +1,34 @@
+--- a/firebase/firestore.rules
++++ b/firebase/firestore.rules
+@@ -58,6 +58,10 @@
+             && request.resource.data.keys().hasOnly(['addedAt', 'schemaVersion'])
+             && request.resource.data.addedAt == request.time && request.resource.data.schemaVersion == 1;
+         allow delete: if owns(uid);
++        // Unfriend only as a paired delete. No read access to another address book.
++        allow delete: if owns(peerUid) && peerUid != uid
++            && exists(/databases/$(database)/documents/users/$(peerUid)/contacts/$(uid))
++            && !existsAfter(/databases/$(database)/documents/users/$(peerUid)/contacts/$(uid));
+       }
+     }
+     match /userPrivate/{uid} {
+--- a/firebase/test/firestore.rules.test.js
++++ b/firebase/test/firestore.rules.test.js
+@@ -861,4 +861,17 @@
+   assert.equal((await getDoc(mine)).exists(), true);
+   assert.equal((await getDoc(doc(alice, "users/alice/contacts/bob"))).exists(), true);
+   await assertFails(setDoc(theirs, contact));
+-});
++
++  // A third party, or a peer acting on only the other address book, cannot unfriend.
++  await assertFails(deleteDoc(doc(carol, "users/alice/contacts/bob")));
++  await assertFails(deleteDoc(theirs));
++  const remove = writeBatch(bob);
++  remove.delete(mine);
++  remove.delete(theirs);
++  remove.delete(request(bob));
++  remove.delete(doc(bob, "users/alice/friendRequests/bob"));
++  await assertSucceeds(remove.commit());
++  assert.equal((await getDoc(mine)).exists(), false);
++  assert.equal((await getDoc(doc(alice, "users/alice/contacts/bob"))).exists(), false);
++  await assertSucceeds(setDoc(request(alice), invite));
++});
