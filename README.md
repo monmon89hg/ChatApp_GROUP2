@@ -2,38 +2,41 @@
   <a href="https://hcmute.edu.vn/gioi-thieu/bo-nhan-dien">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/images/hcm-ute-dark.png">
-      <img src="docs/images/hcm-ute.png" alt="Logo Trường Đại học Công nghệ Kỹ thuật Thành phố Hồ Chí Minh (HCM-UTE)" width="128">
+      <img src="docs/images/hcm-ute.png" width="84" alt="Trường Đại học Công nghệ Kỹ thuật Thành phố Hồ Chí Minh">
     </picture>
   </a>
 </p>
 
-<h1 align="center">Chat App · Nhóm 02</h1>
+<h1 align="center">ChatApp · Nhóm 02</h1>
 
 <p align="center">
-  Đồ án cuối kỳ môn <strong>Lập trình di động Android</strong><br>
-  Trường Đại học Công nghệ Kỹ thuật Thành phố Hồ Chí Minh<br>
-  Năm học 2026–2027 · Giảng viên hướng dẫn <strong>Thầy Bang Nguyen</strong>
+  Nhắn tin riêng và theo nhóm, chia sẻ đa phương tiện và gọi 1–1 trên Android.<br>
+  <strong>Đồ án Lập trình di động · HCM-UTE · Năm học 2026–2027</strong><br>
+  Trường Đại học Công nghệ Kỹ thuật Thành phố Hồ Chí Minh<br>Giảng viên hướng dẫn · Thầy Bang Nguyen
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android">
-  <img src="https://img.shields.io/badge/Language-Java-ED8B00?style=flat-square" alt="Java">
-  <img src="https://img.shields.io/badge/Backend-Firebase-FFCA28?style=flat-square&logo=firebase&logoColor=black" alt="Firebase">
+  <a href="https://github.com/monmon89hg/ChatApp_GROUP2/actions/workflows/ci.yml?query=branch%3Adevelop"><img alt="CI trên develop" src="https://github.com/monmon89hg/ChatApp_GROUP2/actions/workflows/ci.yml/badge.svg?branch=develop"></a>
+  <img alt="Android 8.0 trở lên" src="https://img.shields.io/badge/Android-8.0%2B-18845A?logo=android&amp;logoColor=white">
+  <img alt="Java 11" src="https://img.shields.io/badge/Java-11-B72453">
+  <img alt="Giao diện tiếng Việt và tiếng Anh" src="https://img.shields.io/badge/Ng%C3%B4n_ng%E1%BB%AF-VI_%C2%B7_EN-475569">
 </p>
 
 <p align="center">
-  <a href="#1-thành-viên-và-phân-công">Phân công</a> ·
-  <a href="https://github.com/monmon89hg/ChatApp_GROUP2/issues">Issues</a> ·
-  <a href="https://github.com/monmon89hg/ChatApp_GROUP2/pulls">Pull requests</a>
+  <a href="#4-chạy-ứng-dụng">Chạy nhanh</a> ·
+  <a href="#2-tính-năng">Tính năng</a> ·
+  <a href="#3-kiến-trúc">Kiến trúc</a> ·
+  <a href="#5-kiểm-thử">Kiểm thử</a> ·
+  <a href="#1-thành-viên-và-phân-công">Thành viên</a>
 </p>
 
----
+<p align="center">
+  <a href="docs/screenshots/chatapp/contacts.png"><img src="docs/screenshots/chatapp/contacts.png" width="29%" alt="Danh bạ với tìm kiếm và mã QR"></a>
+  <a href="docs/screenshots/chatapp/conversation.png"><img src="docs/screenshots/chatapp/conversation.png" width="29%" alt="Hội thoại có ảnh và trình phát ghi âm trong tin nhắn"></a>
+  <a href="docs/screenshots/chatapp/message-actions.png"><img src="docs/screenshots/chatapp/message-actions.png" width="29%" alt="Nhấn giữ tin nhắn để chọn cảm xúc hoặc trả lời"></a>
+</p>
 
-Ứng dụng nhắn tin **Android**, phát triển trong **Android Studio** bằng **Java**, giao diện **XML** và **ViewBinding**, bám theo bài giảng của môn học. Nhóm chọn **Firebase** làm nền tảng backend và chỉ sử dụng dịch vụ miễn phí, **không liên kết tài khoản thanh toán**.
-
-> [!NOTE]
-> Nhánh `develop` đã tích hợp tài khoản, chat, nhóm, tệp, Việt–Anh và mã gọi điện. Cần kiểm tra trên hai thiết bị trước khi chốt bản demo.
-> Giảng viên đã xác nhận được sử dụng dịch vụ backend có sẵn như Firebase và chỉ chấm ứng dụng mobile. Nhóm dùng Firebase, không cần tự xây API/server riêng để đáp ứng yêu cầu đồ án. Nhóm dùng thêm dịch vụ cấp token cho phần gọi điện.
+<p align="center"><em>ChatApp Local trên máy ảo Android · Ảnh minh họa từ bản giao diện của PR #34</em></p>
 
 ## 1. Thành viên và phân công
 
@@ -47,149 +50,169 @@
 
 Mỗi thành viên kiểm thử phân hệ của mình, đính kèm kết quả vào PR và tự demo phần đã triển khai. Người review chính kiểm tra phạm vi, kết quả kiểm thử và khả năng tích hợp.
 
-## 2. Các phân hệ chính
+## 2. Tính năng
 
-- **Tài khoản và tìm người.** Đăng nhập bằng OTP với số test, cập nhật hồ sơ và thêm liên hệ theo số điện thoại đã chuẩn hóa.
-- **Chat 1–1 và chat nhóm.** Danh sách hội thoại, nhắn tin realtime, tìm kiếm, quản lý thành viên và gửi ảnh, video, ghi âm hoặc tệp.
-- **Trải nghiệm Android.** Giao diện Việt–Anh, hỗ trợ xoay màn hình và lưu trạng thái đang thao tác.
-- **Gọi thoại và video 1–1.** Mở cuộc gọi từ phòng trực tiếp. Xem [cách chạy máy chủ và cấu hình Android](agora-token-server/README.md) trước khi thử.
+| Phân hệ | Thao tác trên Android |
+| --- | --- |
+| Tài khoản | Đăng nhập OTP bằng số thử nghiệm, khôi phục phiên, cập nhật tên và ảnh đại diện. Đổi tiếng Việt hoặc tiếng Anh trong **Cá nhân**. |
+| Bạn bè | Tìm người bằng số điện thoại hoặc mã QR. Gửi và hủy lời mời, chấp nhận hoặc từ chối trong **Thông báo kết bạn**. Khi chấp nhận, cả hai danh bạ cùng được cập nhật. |
+| Hộp thư | Hội thoại nhóm và bạn bè nằm trong **Tin nhắn**. Chat riêng đã có tin với người ngoài danh bạ nằm trong **Tin nhắn từ người lạ**. Hủy kết bạn giữ lại lịch sử trò chuyện. |
+| Hội thoại | Nhắn tin thời gian thực, tìm kiếm trong dữ liệu đã tải, giữ bản nháp khi xoay màn hình. Ghim hội thoại và chọn hình nền riêng trên thiết bị. |
+| Tương tác | Nhấn giữ tin để thả cảm xúc, trả lời hoặc thu hồi tin của mình. Theo dõi trạng thái hoạt động, đang nhập và đã xem. |
+| Nhóm | Tìm và chọn thành viên, tạo nhóm tối đa 20 người, gợi ý tên theo danh sách đã chọn. Chủ nhóm có thể đổi tên, thêm hoặc xóa thành viên và đóng nhóm khi chỉ còn mình. |
+| Đa phương tiện | Chọn ảnh, xem video, nghe ghi âm ngay trong chat, đọc PDF và mở thư viện từ **ⓘ → Ảnh, video và tệp**. Hàng đợi giữ thứ tự gửi theo hội thoại và hỗ trợ thử lại khi có mạng. |
+| Cuộc gọi | Gọi thoại hoặc video 1–1, xem ảnh đại diện, bật hoặc tắt mic, loa và camera, đổi camera trước hoặc sau. Mở lịch sử để gọi lại. |
+| Thông báo | Đăng ký nhận thông báo tin nhắn cho tài khoản trên thiết bị từ menu **Tin nhắn**. |
 
-### Tương tác trong hội thoại
+### Mã đã tích hợp và cấu hình đang chạy
 
-- Nhấn giữ tin đã gửi để thả cảm xúc, trả lời hoặc thu hồi tin của mình. Menu hội thoại có thư viện tệp, lịch sử gọi trực tiếp, ghim và đổi hình nền.
-- Danh bạ hỗ trợ QR. Người dùng có thể đăng ký thông báo từ menu Tin nhắn.
-- Xem [cách kiểm thử và cấu hình đồng bộ](docs/SOCIAL_FEATURES.md) trước khi dùng trên Firebase dev. Đồng bộ cần quy tắc và chỉ mục mới. Thông báo cần bật tiến trình gửi trên máy chủ.
+Ba thay đổi gần nhất trên `develop` gồm [quản lý nhóm và tệp #35](https://github.com/monmon89hg/ChatApp_GROUP2/pull/35), [giao diện cuộc gọi #37](https://github.com/monmon89hg/ChatApp_GROUP2/pull/37) và [kết bạn, hộp thư người lạ #39](https://github.com/monmon89hg/ChatApp_GROUP2/pull/39).
 
-## 3. Kiến trúc và công nghệ
+**Đối chiếu Firebase dev ngày 23/12/2026**
 
-### Các lựa chọn đã chốt
+| Hạng mục | Kết quả đối chiếu |
+| --- | --- |
+| Truy vấn và trạng thái | Bốn chỉ mục tổng hợp cho danh sách hội thoại, thư viện, cuộc gọi đến và cuộc gọi đi đều `READY`. Đã có quy tắc cho `friendRequests`, `presence` và `signals`. |
+| Ghi dữ liệu | [Rules trong repo](firebase/firestore.rules) đã hỗ trợ cảm xúc, trả lời, thu hồi và đóng nhóm. Cần đồng bộ những quyền này lên dev trước khi demo trực tuyến. |
+| Thông báo đẩy | Dev còn cần quyền ghi `pushDevices` và [chỉ mục nhóm bộ sưu tập](firebase/firestore.indexes.json) cho `messages.createdAt`. Bật `CHAT_PUSH_ENABLED=true` trên một tiến trình máy chủ có quyền gửi FCM và thử nhận trên thiết bị thứ hai. |
+| Gọi thoại và video | Cần máy chủ cấp token kết nối được với cả Firebase và Agora. Kiểm thử mô phỏng chỉ xác nhận logic cấp token. Cần thử gọi thực tế giữa hai thiết bị để xác nhận âm thanh và hình ảnh. |
 
-| Thành phần | Lựa chọn |
-| :--- | :--- |
-| Nền tảng và công cụ | Android native, phát triển bằng Android Studio. |
-| Ngôn ngữ ứng dụng | Java, thay Kotlin để bám theo bài giảng. |
-| Giao diện | XML và ViewBinding. |
-| Nền tảng backend | Firebase, đã được giảng viên cho phép; tập trung phát triển và kiểm thử ứng dụng mobile. |
-| Chi phí | Chỉ dùng dịch vụ miễn phí, không liên kết tài khoản thanh toán. |
+<details>
+<summary>Định dạng và giới hạn tệp</summary>
 
-File cấu hình `build.gradle.kts` vẫn có thể dùng Kotlin DSL; điều này không có nghĩa mã nguồn ứng dụng viết bằng Kotlin.
+| Nội dung | Định dạng | Giới hạn |
+| --- | --- | --- |
+| Ảnh đại diện | JPEG, PNG, WebP | 2 MiB |
+| Ảnh trong chat | JPEG, PNG, WebP | 5 MiB và 32 triệu điểm ảnh |
+| Video | MP4 | 20 MiB |
+| Ghi âm | M4A/AAC | 5 MiB và 60 giây |
+| Tệp | PDF, TXT, ZIP | 10 MiB |
 
-Sơ đồ dưới đây chỉ thể hiện các thành phần đã chọn; chưa xác định dịch vụ Firebase cụ thể cho từng chức năng.
+Thu hồi tin xóa nội dung khỏi bản ghi hội thoại. Các bản đã tải xuống và tệp gốc trong Storage có thể vẫn tồn tại. Xem [quy ước tương tác](docs/SOCIAL_FEATURES.md) và [phạm vi kiểm thử tệp](docs/TV4_MEDIA_TESTS.md).
+
+</details>
+
+## 3. Kiến trúc
 
 ```mermaid
-flowchart LR
-    subgraph Android["Ứng dụng Android · Java"]
-        UI["Giao diện XML + ViewBinding"] <--> Logic["Xử lý bằng Java"]
-    end
-    Logic <--> Firebase["Firebase"]
+flowchart TB
+    UI["Android · Java, XML, ViewBinding"] --> VM["ViewModel"]
+    VM --> Repo["Repository"]
+    Repo <--> Room["Room · hàng đợi gửi"]
+    Repo <--> Auth["Firebase Authentication"]
+    Repo <--> DB["Cloud Firestore"]
+    Repo --> Media["Supabase · media-access"]
+    Media --> Files["Storage riêng tư"]
+    UI --> RTC["Node.js · cấp token"]
+    RTC --> DB
+    UI <--> Agora["Agora RTC · âm thanh và video"]
+    DB --> Worker["Node.js · thông báo"]
+    Worker --> FCM["FCM"]
+    FCM --> UI
 ```
 
-### Trạng thái tích hợp
+- [`android/`](android/) chứa ứng dụng Java 11, giao diện XML, Navigation, ViewBinding và Room. Tin đang chờ gửi được lưu cục bộ theo tài khoản.
+- [`firebase/`](firebase/) chứa [quy tắc truy cập](firebase/firestore.rules), [chỉ mục](firebase/firestore.indexes.json), cấu hình Emulator và bài kiểm thử. Firestore lưu hội thoại, thông tin tệp và trạng thái cuộc gọi.
+- [`supabase/functions/media-access/`](supabase/functions/media-access/README.md) xác minh Firebase ID token và cấp URL có thời hạn cho ảnh đại diện và tệp chat. Bản dev sử dụng hai bucket riêng `avatars-private` và `chat-media`. Bản Local không kết nối các bucket này.
+- [`agora-token-server/`](agora-token-server/README.md) kiểm tra quyền tham gia cuộc gọi trước khi cấp token. Máy chủ cũng có thể chạy dịch vụ gửi thông báo qua Firebase Cloud Messaging.
 
-| Thành phần | Trạng thái |
-| :--- | :--- |
-| Kiến trúc và điều hướng | ViewModel, Repository, Navigation và Room cho dữ liệu cục bộ. |
-| Xác thực | Firebase Phone Auth dùng số điện thoại test theo hợp đồng v1. |
-| Database | Cloud Firestore theo [hợp đồng dữ liệu v1](docs/DATA_CONTRACTS.md). |
-| Ảnh đại diện người dùng | Supabase Storage với bucket riêng `avatars-private`. Edge Function `media-access` kiểm tra Firebase ID token và cấp URL có thời hạn. Ảnh nhóm và tệp đính kèm thuộc phần TV4. |
-| Cuộc gọi | Firestore lưu trạng thái, Node.js cấp token, Agora truyền âm thanh và video. Release cần cấu hình URL HTTPS riêng. |
-| Giao diện chung | Đã có [bản đề xuất quy ước giao diện](docs/UI_GUIDELINES.md) về theme, màu sắc, thành phần và từng màn; cần cả nhóm review trước khi áp dụng. |
-| Môi trường và quy ước | JDK 21 cho Gradle, SDK 37, minSdk 26 và Gradle Wrapper của dự án. |
+## 4. Chạy ứng dụng
 
-Đối chiếu mã đang dùng khi đọc issue cũ. Kiểm thử trên hai thiết bị trước khi bàn giao APK.
+Dùng nhánh [`develop`](https://github.com/monmon89hg/ChatApp_GROUP2/tree/develop) để chạy bản tích hợp. Sau khi clone, mở **thư mục `android/`** trong Android Studio.
 
-TV2 bàn giao UID của người đã chọn để TV3 mở chat. TV3 bàn giao `conversationId` và màn chat dùng chung để TV4 tích hợp nhóm/media và TV5 gắn cuộc gọi. TV1 điều phối việc chốt cấu trúc dữ liệu và bảng phân quyền với các phân hệ trước khi ghép PR.
-
-## 4. Cấu trúc thư mục
-
-Cấu trúc dự kiến sau khi tích hợp các phân hệ.
-
-```text
-ChatApp_GROUP2/
-├── .github/workflows/             # Build, unit test và lint
-├── .gitignore
-├── README.md
-├── android/                       # Project Android Studio và Gradle Wrapper
-│   └── app/src/                   # Mã nguồn và test của ứng dụng
-├── docs/
-│   ├── architecture.md            # Kiến trúc, hợp đồng dữ liệu và phân quyền
-│   ├── images/                    # Logo HCM-UTE cho nền sáng và nền tối
-│   ├── screenshots/               # Ảnh chức năng
-│   └── Bao_Cao_Nhom02.docx        # Báo cáo Word
-├── firebase/                      # Cấu hình, Security Rules, indexes và test Emulator
-└── release/                       # APK bàn giao
+```powershell
+git clone --branch develop https://github.com/monmon89hg/ChatApp_GROUP2.git
+cd ChatApp_GROUP2
 ```
 
-## 5. Cài đặt và kiểm thử
+Dùng **JDK 21** cho Gradle, **Android SDK 37**, thiết bị API 26 trở lên và **Node.js 24.12+** kèm npm để chạy Firebase Emulator và các bài kiểm thử. Dự án đã có Gradle Wrapper. Mỗi phần hướng dẫn dùng PowerShell và bắt đầu ở thư mục gốc của repo, trừ khi có ghi chú khác. Trên macOS và Linux, thay `.\gradlew.bat` bằng `./gradlew`.
 
-Dùng Android Studio, Gradle Wrapper trong project và JDK 21. Xem cách dùng Firebase project dev hoặc Firebase Emulator ở phần TV2 dưới đây.
+### ChatApp Local · Chạy trên máy ảo
 
-1. Clone repository.
+Bản Local dùng Firebase Emulator trên máy tính và có dữ liệu riêng. Có thể thử đăng nhập, tạo hồ sơ, kết bạn, nhắn tin và tương tác trong hội thoại mà không cần `google-services.json`.
 
-   ```bash
-   git clone https://github.com/monmon89hg/ChatApp_GROUP2.git
+**Terminal 1** · Chạy Auth và Firestore bằng bộ Rules của ứng dụng. Giữ cửa sổ này mở.
+
+```powershell
+cd firebase
+npx --yes firebase-tools@15.38.1 emulators:start --project demo-chatapp-group2 --only "auth,firestore" --config firebase.tv2-flow.json
+```
+
+**Terminal 2** · Mở một Android Emulator, sau đó cài ứng dụng.
+
+```powershell
+cd android
+.\gradlew.bat -PchatappEmulator=true :app:installDebug
+```
+
+Mở **ChatApp Local**, cho phép truy cập mạng cục bộ nếu Android hỏi. Nhập số giả như `+16505550101` và lấy OTP do Auth Emulator in ở terminal 1. Có thể dùng `+16505550102` cho tài khoản thứ hai. Máy ảo kết nối tới máy tính qua `10.0.2.2`, cổng `19099` cho Auth và `18080` cho Firestore.
+
+### ChatApp · Kết nối Firebase dev
+
+1. Tải cấu hình Android từ dự án `chatapp-group-2-dev` cho package `vn.edu.hcmute.group2.chatapp`. Đặt tệp tại `android/app/google-services.json`, cạnh `build.gradle.kts`.
+2. Dùng số giả đã đăng ký trong Firebase Authentication. Trong Firestore, tài liệu `testPhoneAllowlist/{số E.164}` phải có `enabled` kiểu Boolean bằng `true`. Ứng dụng đọc danh sách từ máy chủ trước mỗi lần xin mã.
+3. Từ thư mục gốc, cài bản dev rồi mở **ChatApp**. Nhập OTP thử nghiệm nhóm đã cấp riêng.
+
+```powershell
+cd android
+.\gradlew.bat -PchatappEmulator=false :app:installDebug
+```
+
+> [!IMPORTANT]
+> Chỉ dùng số thử nghiệm. Không lưu OTP trong Firestore hoặc Git. Giữ `google-services.json`, `.env`, thông tin Firebase Admin, khóa Supabase, chứng thư Agora và khóa ký APK ngoài repo. Bản Local và bản dev có thể cài song song.
+
+### Khởi động máy chủ token Agora
+
+Khi cuộc gọi được chấp nhận, ứng dụng tự gửi Firebase ID token và mã cuộc gọi đến `POST /rtc/token`. Máy chủ xác minh người tham gia và phòng chat 1–1 trước khi cấp token Agora có thời hạn. Người dùng không cần tải token về điện thoại.
+
+1. Mở terminal tại thư mục gốc của repo. Cài các gói theo `package-lock.json` và tạo tệp cấu hình nếu chưa có.
+
+   ```powershell
+   cd agora-token-server
+   npm ci
+   if (!(Test-Path .env)) { Copy-Item .env.example .env }
    ```
 
-2. Mở thư mục `android/` trong Android Studio.
-3. Chọn Firebase Emulator hoặc đặt `google-services.json` của Firebase project dev vào `android/app/` theo hướng dẫn TV2 bên dưới.
-4. Đồng bộ Gradle và chọn thiết bị thật hoặc emulator để chạy.
+2. Trong `.env`, điền `AGORA_APP_ID` và `AGORA_APP_CERTIFICATE` của cùng dự án Agora. Cấu hình Firebase Admin bằng Application Default Credentials cho `chatapp-group-2-dev`. Nếu dùng `GOOGLE_APPLICATION_CREDENTIALS`, giá trị là đường dẫn tới tệp xác thực trên máy chủ. Tệp `google-services.json` chỉ dành cho ứng dụng Android.
+3. Chạy `npm start` trong thư mục `agora-token-server/` và giữ terminal mở. Kiểm tra bằng `Invoke-RestMethod http://127.0.0.1:3000/health` ở một cửa sổ PowerShell khác. Kết quả `success = true` xác nhận máy chủ đang chạy.
+4. Trên Android Emulator, bản debug mặc định gọi `http://10.0.2.2:3000/rtc/token`. Dùng bản Firebase dev để thử với hai tài khoản. Cấp quyền mạng cục bộ, micro và camera khi Android yêu cầu. Với điện thoại thật hoặc bản release, cấu hình `chatappRtcTokenUrl` bằng [địa chỉ HTTPS của nhóm](agora-token-server/README.md).
 
-Chạy build, unit test và lint từ thư mục `android/` trước khi mở PR.
+## 5. Kiểm thử
 
-**Windows (PowerShell)**
-
-```powershell
-.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
-```
-
-**macOS / Linux**
-
-```bash
-./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
-```
-
-### Kiểm tra tự động trên GitHub
-
-Workflow `CI` chạy khi tạo hoặc cập nhật pull request, khi push lên `develop`/`main`, và có thể chạy thủ công từ tab Actions. CI kiểm tra Android debug, unit test, lint, Firestore Rules, hàm media và bộ xử lý token Agora. Android dùng cấu hình Firebase Emulator, không cần `google-services.json` hoặc khóa cloud.
-
-Test Rules cho hai người gửi đồng thời dùng cơ chế thử lại có giới hạn tương tự Android; test vẫn kiểm tra tính duy nhất của sequence, nội dung hai tin và preview. Workflow chưa chạy Android instrumentation, kiểm thử trên hai thiết bị hay triển khai dịch vụ.
-
-### Chạy phần TV2
-
-Phần Android của TV2 dùng Java, XML/ViewBinding, Firebase Phone Auth với **số test**, và schema Firestore v1 theo [hợp đồng dữ liệu](docs/DATA_CONTRACTS.md). Dùng JDK 21 cho Gradle daemon và giữ SDK của starter (compile/target 37, min 26). Mở thư mục `android/` trong Android Studio.
-
-**Firebase Emulator trên máy phát triển.** Khởi động Auth và Firestore từ thư mục `android/`. Dùng JDK 21 và Firebase CLI đã cài đặt.
-
-```bash
-firebase emulators:start --project demo-chatapp-group2 --only auth,firestore --config testing/tv2/firebase.json
-```
-
-Build và cài **ChatApp Local** vào máy ảo Android. Bản này có mã ứng dụng `vn.edu.hcmute.group2.chatapp.local`, tách riêng phiên đăng nhập và bộ nhớ với **ChatApp** dùng Firebase dev. Ứng dụng debug gọi Auth tại `10.0.2.2:19099` và Firestore tại `10.0.2.2:18080`. Trên Android 17 trở lên, chọn **Cho phép mạng cục bộ** khi mở bản này lần đầu. Nếu đã từ chối nhiều lần, mở quyền **Thiết bị ở gần** của ChatApp trong cài đặt Android. Nhập số giả như `+16505550101`, rồi lấy mã do Auth Emulator in trong terminal. Khi cần tài khoản thứ hai, dùng `+16505550102`. Rules ở `testing/tv2/` chỉ dùng kiểm thử cục bộ.
+[GitHub Actions](.github/workflows/ci.yml) chạy bốn nhóm kiểm tra trên pull request và khi cập nhật `develop` hoặc `main`. Các bước này không tự triển khai Firebase hoặc thực hiện cuộc gọi thật. Chạy lần lượt từ thư mục gốc.
 
 ```powershell
-.\gradlew.bat -PchatappEmulator=true :app:installDebug
-.\gradlew.bat -PchatappEmulator=true :app:testDebugUnitTest :app:lintDebug :app:connectedDebugAndroidTest
+# Android
+cd android
+.\gradlew.bat -PchatappEmulator=true :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+
+# Firestore Rules trên Emulator riêng, cổng 18081
+cd ../firebase
+npm ci
+npx --yes firebase-tools@15.38.1 emulators:exec --only firestore --project demo-chatapp-tv1-rules --config firebase.json "node --test --test-concurrency=1 test/*.test.js"
+
+# Quyền truy cập tệp, cấp token và thông báo
+cd ..
+node --test supabase/functions/media-access/*.test.mjs
+cd agora-token-server
+npm test
 ```
 
-Trên macOS/Linux dùng `./gradlew` với cùng các đối số.
+<details>
+<summary>Kiểm tra trên máy ảo với Firebase dev</summary>
 
-**Firebase project dev của nhóm.** TV1 cung cấp `android/app/google-services.json` đúng package `vn.edu.hcmute.group2.chatapp`, bật Phone Auth, cấu hình số giả và OTP, đăng ký dấu vân tay SHA của bản build và triển khai Rules của nhóm. Mỗi số test được phép còn cần một document trong Firestore: collection `testPhoneAllowlist`, document ID là số E.164 (ví dụ `+16505550101`), field `enabled` kiểu Boolean bằng `true`. Chỉ người quản trị thêm/sửa document qua Firebase Console; không lưu mã OTP trong document hoặc Git. App đọc trực tiếp từ server trước mỗi yêu cầu mã, không dùng dữ liệu cache; nếu mất mạng hoặc thiếu cấu hình thì không gửi yêu cầu OTP. Giữ SMS thật tắt trên Firebase project demo.
+Dùng một máy ảo có phiên đăng nhập của tài khoản thử, đã có avatar, một cuộc trò chuyện riêng có tin nhắn và một nhóm gần đây. Thêm số thử của tài khoản vào `android/chatapp-test-phones.local` theo định dạng E.164. Nếu dùng nhiều số, phân cách bằng dấu phẩy. Danh sách này phục vụ bài kiểm thử `DevReadinessTest`. Màn đăng nhập dùng `testPhoneAllowlist` trên Firestore.
 
-Khi thêm số test mới, thêm số và mã tương ứng trong Authentication và tạo document Firestore như trên; không cần build lại app đã hỗ trợ danh sách này. Một số bài instrumentation cũ vẫn dùng `-PchatappTestPhones` để chọn tài khoản kiểm thử. Danh sách này là dữ liệu công khai theo từng số đoán được, không phải mật khẩu; chỉ đưa số giả vào. Việc kiểm tra trong ứng dụng không ngăn được client sửa đổi trực tiếp gọi Firebase Auth, nên không dựa vào nó để bảo đảm không phát sinh phí SMS nếu bật billing.
-
-**Chạy bản dev trên máy ảo.** Không đưa mã OTP, file cấu hình và khóa ký vào Git.
+Chạy hai lệnh sau từ thư mục `android/` khi ADB chỉ kết nối với một thiết bị.
 
 ```powershell
-.\gradlew.bat "-PchatappEmulator=false" :app:installDebug
+.\gradlew.bat -PchatappEmulator=false :app:installDebug :app:installDebugAndroidTest
+adb shell am instrument -w -r -e checkDev true -e class vn.edu.hcmute.group2.chatapp.DevReadinessTest vn.edu.hcmute.group2.chatapp.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
-**Điểm nối bàn giao.** `ChatApplication.accounts()` cung cấp thao tác hồ sơ và danh bạ. Màn chi tiết chuyển `peerUid` sang `openDirect` của TV3 rồi mở chat theo `conversationId`. Khi chỉ sửa tên, ứng dụng giữ nguyên ảnh đã lưu.
+Kiểm tra kết quả của từng bài để nhận biết trường hợp bị bỏ qua. Bộ này không gửi tin nhắn hay gọi đến người dùng khác. Xem [kịch bản kiểm tra trên hai thiết bị](docs/SOCIAL_FEATURES.md) và [demo tệp trên Firebase dev](docs/TV4_CLOUD_DEMO.md).
 
-**Đổi ảnh trên ChatApp dev.** Vào **Cá nhân → Sửa hồ sơ → Chọn ảnh**, chọn JPEG, PNG hoặc WebP tối đa 2 MiB, xem trước rồi nhấn **Lưu thay đổi**. Nếu tải lên thất bại, chọn lưu lại hoặc bỏ ảnh đang chọn. Khi tải ảnh về thất bại, màn Cá nhân hiển thị chữ cái thay thế và nút thử lại.
-
-Với Firebase `chatapp-group-2-dev`, ứng dụng dùng [hợp đồng media-access](supabase/functions/media-access/README.md) của TV1. Sau khi tải ảnh thành công, Firestore lưu `avatar` gồm `provider`, `bucket` và `objectPath`. Để hiển thị ảnh, ứng dụng gửi UID chủ hồ sơ và mã tệp để nhận URL tạm. Bộ nhớ đệm ảnh được xóa khi đổi tài khoản. **ChatApp Local** dùng Firebase Emulator, chỉ xem trước ảnh và lưu tên khi chạy thông thường.
-
-Xem [ảnh chụp, kịch bản demo và hướng dẫn kiểm thử TV2](docs/screenshots/tv2/README.md).
+</details>
 
 ## 6. Quy trình làm việc trên GitHub
 
@@ -211,14 +234,12 @@ Xem [ảnh chụp, kịch bản demo và hướng dẫn kiểm thử TV2](docs/s
 
 ## 8. Liêm chính học thuật và khai báo AI
 
-- Codex hỗ trợ xây dựng và kiểm thử các [tính năng tương tác mới](docs/SOCIAL_FEATURES.md), bao gồm giao diện Android, Room, Firestore Rules và xử lý FCM trên máy chủ.
+Nhóm sử dụng Codex để hỗ trợ đối chiếu rubric, lập issue, biên tập README, lập trình và kiểm thử. Các phần có hỗ trợ gồm nền Android, OTP, hồ sơ, danh bạ, điều hướng, đồng bộ ảnh đại diện, nhóm, tệp, ghi âm, tương tác trong chat, Firestore Rules, FCM và xử lý token cuộc gọi.
 
-- **Rà soát tích hợp.** Codex hỗ trợ kiểm tra việc khôi phục phiên, vòng đời ghi âm, cấu hình máy chủ cuộc gọi, gia hạn token và các bài kiểm thử liên quan. Nhóm cần tự đối chiếu kết quả với các PR đã gộp.
+- [Hợp đồng dữ liệu](docs/DATA_CONTRACTS.md) · [Quy ước giao diện](docs/UI_GUIDELINES.md) · [Tương tác trong chat](docs/SOCIAL_FEATURES.md)
+- [Kịch bản và ảnh TV2](docs/screenshots/tv2/README.md) · [Ảnh nhóm và đa phương tiện](docs/screenshots/tv4/README.md) · [Kiểm thử tích hợp](docs/TV4_INTEGRATION.md)
+- [Tiến độ TV4](docs/TV4_PROGRESS.md) · [Bàn giao nhóm và tệp](docs/TV4_HANDOFF.md) · [Hướng dẫn máy chủ Agora](agora-token-server/README.md)
 
-Nhóm cam kết không sao chép mã nguồn, cấu trúc dữ liệu hoặc thiết kế API của nhóm khác. Thành viên merge mã nguồn có sử dụng AI cần giải thích được phần đó khi vấn đáp.
+Các báo cáo kiểm thử theo từng giai đoạn ghi kết quả của phiên bản tại thời điểm thử. Nhóm cam kết không sao chép mã nguồn, cấu trúc dữ liệu hoặc thiết kế API của nhóm khác. Mỗi thành viên chịu trách nhiệm kiểm tra, khai báo và giải thích phần mình thực hiện khi vấn đáp.
 
-- **TV2 · Ảnh đại diện.** Codex hỗ trợ tích hợp `media-access`, xử lý ảnh trên Android, viết và chạy kiểm thử. Xem [cách kiểm tra trên máy ảo và môi trường dev](docs/screenshots/tv2/README.md#kiểm-thử-lại).
-- **Phần đã dùng AI.** Đối chiếu rubric, lập 5 issue, biên tập README và hỗ trợ triển khai, kiểm thử phần TV2 gồm nền Android, OTP test, phiên, hồ sơ và danh bạ. Thành viên cập nhật khai báo tương ứng trong README hoặc báo cáo khi sử dụng AI cho công việc của mình.
-- **TV4 — kết quả tạo và chat nhóm đã kiểm chứng.** Có AI hỗ trợ module nhóm, điều hướng, test validation/coordinator/membership, build/lint và kiểm thử Firebase. Build/lint thành công, 55 unit test đạt, Rules nhóm 12/12 và flow test 6/6; smoke test SDK trên Firebase dev xác nhận nhóm 2 người, 2 tin TEXT và retry không trùng. Xem [báo cáo và phạm vi kiểm thử](docs/TV4_PROGRESS.md), [ảnh/kết quả test TV4](docs/screenshots/tv4/README.md). Smoke test dùng hai phiên Auth trên một máy ảo; regression 1–1 theo dõi riêng. Trác Quốc Khang cần hiểu và giải thích được mã khi review/vấn đáp.
-- **TV4 · Nhóm/media — cập nhật dev 18/12/2026.** Có AI hỗ trợ hoàn thiện bản nháp tên nhóm, outbox khi có mạng, EXIF/viewer, test và deploy dev theo cho phép; làm tuần tự, không dùng tác vụ AI song song. Build/lint thành công (0 lint errors, 28 warnings), 88 JUnit đạt; instrumentation cuối 23 pass/1 skip có chủ đích và UI preview/danh sách cloud 1/1 đạt. Handler 76/76, Rules media 72/72, nhóm 12/12 + 6/6 và guard TV5 19/19 đạt. Firestore Rules đã publish, giữ signaling TV5; mã Function dev khớp repo, bucket vẫn private. Smoke test hai phiên SDK trên một emulator gửi–nhận đủ IMAGE/VIDEO/AUDIO/FILE, đối chiếu byte và chạy resume không trùng (4 tin, nextSequence=5). Không xóa dữ liệu có sẵn hoặc bật billing. Regression 1–1 nền vẫn còn 1 lỗi; chưa tuyên bố toàn repo xanh, mic thật/hai thiết bị/full UI cần diễn tập riêng. Mã và bằng chứng được bàn giao trên nhánh `feat/tv4-group-management` để review; không merge vào `develop`. Xem [bàn giao và APK trước tích hợp](docs/TV4_HANDOFF.md), [phạm vi media](docs/TV4_MEDIA_TESTS.md), [cloud demo](docs/TV4_CLOUD_DEMO.md). Bản ghép develop/TV5 `81bae07` đã xử lý 4 xung đột, giữ media/nhóm và gọi/ngôn ngữ; 88 JUnit, 25 instrumentation pass/1 skip và UI menu GROUP đạt, lint 0 errors/58 warnings. Cloud upload smoke phía trên chưa chạy lại sau tích hợp. Xem [bằng chứng tích hợp và giới hạn](docs/TV4_INTEGRATION.md).
-- **Nguồn logo.** [Bộ nhận diện thương hiệu chính thức của HCM-UTE](https://hcmute.edu.vn/gioi-thieu/bo-nhan-dien).
+[Logo HCM-UTE · Bộ nhận diện của trường](https://hcmute.edu.vn/gioi-thieu/bo-nhan-dien)
