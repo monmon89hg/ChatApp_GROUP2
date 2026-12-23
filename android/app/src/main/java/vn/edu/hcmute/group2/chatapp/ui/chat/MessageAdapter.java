@@ -6,6 +6,9 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 import vn.edu.hcmute.group2.chatapp.ui.media.InlineMedia;
 import vn.edu.hcmute.group2.chatapp.databinding.InlineMediaBinding;
+import vn.edu.hcmute.group2.chatapp.domain.model.ErrorCode;
+import vn.edu.hcmute.group2.chatapp.domain.model.AppException;
+import vn.edu.hcmute.group2.chatapp.ui.AccountUi;
 import android.view.View;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
@@ -380,11 +383,23 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
                 binding.retryRow.setVisibility(View.VISIBLE);
                 binding.retryAction.setVisibility(View.GONE);
             } else if (state == SendState.QUEUED) {
-                binding.messageMeta.setText(R.string.chat_state_queued);
+                binding.messageMeta.setText(msg.getLastErrorCode() == ErrorCode.NETWORK
+                        ? R.string.tv4_wait_network : R.string.chat_state_queued);
                 binding.messageMeta.setTextColor(ContextCompat.getColor(context, R.color.chat_text_secondary));
                 binding.retryRow.setVisibility(View.VISIBLE);
             } else {
-                binding.messageMeta.setText(R.string.chat_send_failed);
+                ErrorCode reason = msg.getLastErrorCode();
+                int label = R.string.chat_send_failed;
+                if (reason != null && reason != ErrorCode.UNKNOWN) {
+                    label = AccountUi.errorText(new AppException(reason));
+                    if (reason == ErrorCode.MEDIA_MISSING) label = R.string.tv4_missing;
+                    if (reason == ErrorCode.MEDIA_UNAVAILABLE) label = R.string.media_unavailable;
+                    if (reason == ErrorCode.VALIDATION && msg.getType() != MessageType.TEXT)
+                        label = R.string.tv4_invalid;
+                    if (reason == ErrorCode.MEDIA_MISSING || reason == ErrorCode.MEDIA_UNAVAILABLE)
+                        binding.retryAction.setVisibility(View.GONE);
+                }
+                binding.messageMeta.setText(label);
                 binding.messageMeta.setTextColor(ContextCompat.getColor(context, R.color.chat_error));
                 binding.retryRow.setVisibility(View.VISIBLE);
             }
@@ -462,6 +477,7 @@ public final class MessageAdapter extends ListAdapter<MessageAdapter.Row, Recycl
                     && Objects.equals(oldItem.message.getType(), newItem.message.getType())
                     && vn.edu.hcmute.group2.chatapp.domain.MediaInput.attachmentsEqual(
                             oldItem.message.getAttachment(), newItem.message.getAttachment())
+                    && Objects.equals(oldItem.message.getLastErrorCode(), newItem.message.getLastErrorCode())
                     && Objects.equals(oldItem.message.getSendState(), newItem.message.getSendState())
                     && oldItem.message.getTimestampMs() == newItem.message.getTimestampMs()
                     && oldItem.message.getSequence() == newItem.message.getSequence();

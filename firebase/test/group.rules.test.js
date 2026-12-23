@@ -104,3 +104,16 @@ test("thành viên gửi tin nhóm với preview và sequence hợp lệ", async
   await assertSucceeds(batch.commit());
   await assertFails(getDoc(doc(user("charlie"), "conversations", id, "messages", msgId)));
 });
+
+test("only last owner can close, preserving history and preventing re-entry", async () => {
+  await seed();
+  const owner = ref(user("alice"));
+  const close = { memberIds: [], ownerId: null, updatedAt: serverTimestamp() };
+  await assertFails(updateDoc(owner, close));
+  await assertSucceeds(updateDoc(owner, { memberIds: ["alice"], updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(ref(user("bob")), close));
+  await assertFails(updateDoc(owner, { ...close, title: "replaced" }));
+  await assertSucceeds(updateDoc(owner, close));
+  await assertFails(getDoc(owner));
+  await assertFails(updateDoc(owner, { memberIds: ["alice"], ownerId: "alice", updatedAt: serverTimestamp() }));
+});

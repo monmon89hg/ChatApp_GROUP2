@@ -251,6 +251,15 @@ service cloud.firestore {
       }
 
       allow create: if signedIn() && (validDirectCreate() || validGroupCreate());
+      // Terminal state. No member can read, send to or reopen a closed group.
+      function closeEmptyGroup() {
+        let old = resource.data;
+        let d = request.resource.data;
+        return old.type == 'GROUP' && old.ownerId == request.auth.uid
+            && old.memberIds == [request.auth.uid]
+            && d.diff(old).affectedKeys().hasOnly(['memberIds', 'ownerId', 'updatedAt'])
+            && d.ownerId == null && d.memberIds == [] && d.updatedAt == request.time;
+      }
       function recalledPreview() {
         let old = resource.data.lastMessage;
         let next = request.resource.data.lastMessage;
@@ -264,7 +273,7 @@ service cloud.firestore {
       allow update: if signedIn() && (request.resource.data.nextSequence != resource.data.nextSequence
           ? validSendUpdate()
           : (request.resource.data.lastMessage != resource.data.lastMessage
-              ? (resource.data.lastMessage != null && recalledPreview()) : validGroupUpdate()));
+              ? (resource.data.lastMessage != null && recalledPreview()) : (validGroupUpdate() || closeEmptyGroup())));
 
       match /signals/{uid} {
         function room() {

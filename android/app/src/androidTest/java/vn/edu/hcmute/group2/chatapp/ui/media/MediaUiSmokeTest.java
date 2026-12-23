@@ -59,6 +59,11 @@ public final class MediaUiSmokeTest {
             onView(withId(R.id.attach_button)).check(matches(isDisplayed()));
             onView(withId(R.id.record_button)).check(matches(isDisplayed()));
             scenario.onActivity(activity->{
+                com.google.android.material.button.MaterialButton record=activity.findViewById(R.id.record_button);
+                assertNotNull(record);assertNotNull(record.getIcon());
+                assertEquals(activity.getString(R.string.media_record),record.getContentDescription());
+            });
+            scenario.onActivity(activity->{
                 NavHostFragment host=(NavHostFragment)activity.getSupportFragmentManager().findFragmentById(R.id.nav_host);
                 if(host==null){
                     for(androidx.fragment.app.Fragment f:activity.getSupportFragmentManager().getFragments())if(f instanceof NavHostFragment)host=(NavHostFragment)f;

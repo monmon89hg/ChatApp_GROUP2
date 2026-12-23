@@ -181,7 +181,7 @@ public final class ChatMediaController {
             recorder.setOnInfoListener((mp,what,extra)->{if(what==MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED||what==MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED)finishRecording(false);});
             recorder.setOnErrorListener((mp,what,extra)->finishRecording(true));recorder.prepare();recorder.start();recording=true;
             compactComposer(false);
-            AccountUi.action(binding.recordButton, R.drawable.ic_stop, R.string.media_stop);binding.mediaPreview.setVisibility(View.VISIBLE);
+            RecordingButtonUi.render(binding.recordButton, true);binding.mediaPreview.setVisibility(View.VISIBLE);
             binding.galleryButton.setEnabled(false);
             binding.mediaSendButton.setVisibility(View.GONE);
             binding.recordTimer.setBase(android.os.SystemClock.elapsedRealtime());
@@ -230,8 +230,8 @@ public final class ChatMediaController {
         binding.galleryButton.setEnabled(!busy && state.stage != ChatMediaViewModel.Stage.READY);
         binding.mediaSendButton.setVisibility(View.VISIBLE);
         binding.recordButton.setEnabled(!busy && (audio || state.stage != ChatMediaViewModel.Stage.READY));
-        AccountUi.action(binding.recordButton, audio ? R.drawable.ic_retry : R.drawable.ic_mic,
-                audio ? R.string.media_rerecord : R.string.media_record);
+        if (audio) AccountUi.action(binding.recordButton, R.drawable.ic_retry, R.string.media_rerecord);
+        else RecordingButtonUi.render(binding.recordButton, false);
         binding.mediaPreview.setVisibility(state.stage==ChatMediaViewModel.Stage.EMPTY||state.stage==ChatMediaViewModel.Stage.QUEUED?View.GONE:View.VISIBLE);
         binding.mediaSendButton.setEnabled(state.stage==ChatMediaViewModel.Stage.READY);
         binding.mediaCancelButton.setEnabled(state.stage!=ChatMediaViewModel.Stage.QUEUING);

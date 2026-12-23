@@ -33,6 +33,11 @@ public final class MediaFiles {
         return prepare(context, source, type, uid, cid, mid, false);
     }
 
+    public static final class TooLarge extends IOException {}
+    private static AppException oversized() {
+        return new AppException(ErrorCode.VALIDATION, new TooLarge());
+    }
+
     public static final class PhotoTooLarge extends IOException {}
 
     public static Task<String> prepare(Context context, Uri source, MessageType type,
@@ -58,7 +63,7 @@ public final class MediaFiles {
                         int size = cursor.getColumnIndex(OpenableColumns.SIZE);
                         if (size >= 0 && !cursor.isNull(size) && cursor.getLong(size) > inputLimit) {
                             if (type == MessageType.IMAGE && !shrink) throw new PhotoTooLarge();
-                            throw invalid();
+                            throw oversized();
                         }
                     }
                 }
@@ -119,6 +124,10 @@ public final class MediaFiles {
     }
 
     /** Outbox calls this off the UI thread after checking Room ownership. Never delete picker URIs. */
+    public static void discard(Context context, String path, String uid, String cid, String mid) {
+        if (context != null && path != null) deletePrivateCopy(context, path, uid, cid, mid);
+    }
+
     public static void deletePrivateCopy(Context context, String path, String uid, String cid, String mid) {
         try {
             File file = ownedFile(context, path, uid, cid, mid);
@@ -279,7 +288,7 @@ public final class MediaFiles {
         int n;
         while ((n = in.read(buffer)) != -1) {
             total += n;
-            if (total > limit) throw invalid();
+            if (total > limit) throw oversized();
             out.write(buffer, 0, n);
         }
         if (total == 0) throw invalid();

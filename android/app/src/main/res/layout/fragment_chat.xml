@@ -189,7 +189,7 @@
                 style="@style/Widget.ChatApp.Icon"
                 android:contentDescription="@string/media_record"
                 android:tooltipText="@string/media_record"
-                app:icon="@drawable/ic_mic" app:iconTint="@color/chat_text_tertiary" />
+                app:icon="@drawable/ic_mic" app:iconTint="@color/media_control_tint" />
         </LinearLayout>
         <com.google.android.material.button.MaterialButton
             android:id="@+id/send_button" android:layout_gravity="bottom|end"

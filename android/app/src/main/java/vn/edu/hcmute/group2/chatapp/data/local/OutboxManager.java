@@ -18,10 +18,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutionException;
+import vn.edu.hcmute.group2.chatapp.data.media.MediaFiles;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import vn.edu.hcmute.group2.chatapp.data.mapper.ChatMapper;
-import vn.edu.hcmute.group2.chatapp.data.media.MediaFiles;
 import vn.edu.hcmute.group2.chatapp.domain.ChatInput;
 import vn.edu.hcmute.group2.chatapp.domain.MediaInput;
 import vn.edu.hcmute.group2.chatapp.data.repository.FirestoreChatRepository;
@@ -301,7 +301,11 @@ public final class OutboxManager {
 
     private void drainQueue(String uid, long generation) {
         if (!sessionActive(uid, generation)) return;
+        // Preserve order within each conversation while other conversations keep draining.
+        java.util.Set<String> blocked = new java.util.HashSet<>();
+        boolean retryScheduled = false;
         for (PendingMessageEntity item : pendingDao.listQueuedForUser(uid)) {
+            if (blocked.contains(item.conversationId)) continue;
             if (!sessionActive(uid, generation)) break;
             if (cancelled.contains(key(uid, item.conversationId, item.messageId))
                     || pendingDao.claim(uid, item.conversationId, item.messageId) == 0) continue;
@@ -315,7 +319,9 @@ public final class OutboxManager {
                 Attachment attachment = null;
                 if (type != MessageType.TEXT) {
                     if (row.attachmentJson == null) {
-                        if (mediaStorage == null) throw new AppException(ErrorCode.NOT_FOUND);
+                        if (mediaStorage == null) throw new AppException(ErrorCode.MEDIA_UNAVAILABLE);
+                        if (appContext != null && (row.localFilePath == null || !new java.io.File(row.localFilePath).isFile()))
+                            throw new AppException(ErrorCode.MEDIA_MISSING);
                         attachment = Tasks.await(mediaStorage.upload(row.conversationId, row.messageId, type, row.localFilePath));
                         if (!canSend(row, generation)) continue;
                         if (!MediaInput.validAttachment(row.conversationId, row.messageId, uid, type, attachment))
@@ -347,7 +353,15 @@ public final class OutboxManager {
                 ErrorCode code = cause instanceof AppException ? ((AppException) cause).getError().getCode() : ErrorCode.UNKNOWN;
                 SendState state = code == ErrorCode.NETWORK ? SendState.QUEUED : SendState.FAILED;
                 pendingDao.updateStatus(uid, row.conversationId, row.messageId, state.name(), row.attemptCount, code.name());
-                if (code == ErrorCode.NETWORK) break;
+                if (code == ErrorCode.NETWORK) {
+                    blocked.add(row.conversationId);
+                    if (row.attemptCount <= 3 && !retryScheduled) {
+                        retryScheduled = true;
+                        mainHandler.postDelayed(() -> {
+                            if (sessionActive(uid, generation)) triggerProcess(uid);
+                        }, 2000L << Math.max(0, row.attemptCount - 1));
+                    }
+                }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 if (canSend(row, generation)) pendingDao.updateStatus(uid, row.conversationId, row.messageId,

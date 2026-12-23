@@ -1,5 +1,7 @@
 # TV4 — Bàn giao bản dev đã kiểm chứng (18/12/2026)
 
+> [Xem 7 ảnh minh chứng gửi và mở media trên hai emulator](screenshots/tv4/README.md) — kiểm thử cục bộ trước khi tích hợp PR #35.
+
 Repo: `D:\ltdidong\ChatApp_GROUP2-git` · Nhánh: `feat/tv4-group-management` · Commit nền: `f690556`.
 
 > Đây là bằng chứng/APK **trước tích hợp**, tương ứng bản TV4 `cf450e2`. Kết quả sau khi nhận develop/TV5 `81bae07` nằm ở [TV4_INTEGRATION.md](TV4_INTEGRATION.md): 88 JUnit, 25 instrumentation pass/1 skip, UI menu GROUP đạt, lint 0 errors/58 warnings. Không lấy APK/hash cũ dưới đây làm đại diện cho bản đã ghép.

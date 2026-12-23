@@ -100,12 +100,22 @@ public final class ChatMediaViewModel extends AndroidViewModel {
             }
             if(done.isSuccessful()){path=done.getResult();publish(Stage.READY,0);}
             else if (done.getException() instanceof MediaFiles.PhotoTooLarge) publish(Stage.ERROR, R.string.tray_too_large);
-            else publish(Stage.ERROR,AccountUi.errorText(done.getException()));
+            else {
+                Exception e = done.getException();
+                int error = AccountUi.errorText(e);
+                if (e != null && e.getCause() instanceof MediaFiles.TooLarge) error = R.string.tv4_too_large;
+                else if (error == R.string.common_invalid_input) error = R.string.tv4_invalid;
+                publish(Stage.ERROR, error);
+            }
         });
     }
     public void enqueue(){
         if(state.getValue()==null||state.getValue().stage!=Stage.READY)return;
         if(uid==null||!uid.equals(currentUid())||app.outbox()==null){publish(Stage.ERROR,R.string.common_sign_in_required);return;}
+        if (path == null || !new File(path).isFile()) {
+            publish(Stage.ERROR, R.string.tv4_missing);
+            return;
+        }
         int token=generation;final String actor=uid;publish(Stage.QUEUING,0);
         app.outbox().enqueueMedia(uid,cid,mid,type,path).addOnCompleteListener(done->{
             if(token!=generation||!actor.equals(currentUid()))return;
