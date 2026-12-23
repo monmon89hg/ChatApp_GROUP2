@@ -237,12 +237,5 @@ adb shell am instrument -w -r -e checkDev true -e class vn.edu.hcmute.group2.cha
 | APK và ZIP bản nộp | `release/` và tệp ZIP bàn giao | TV1 đóng gói · TV5 kiểm tra APK demo |
 
 Đặt tên ZIP theo mẫu `Group02_MSSV1_MSSV2_MSSV3_MSSV4_MSSV5.zip`. Giữ thư mục `.git` và loại trừ `build/`, `node_modules/`, tệp keystore và `keystore.properties`. Theo dõi hạn nộp và lịch thuyết trình trên LMS.
-
-## 8. Liêm chính học thuật và khai báo AI
-
-Nhóm dùng Codex để đối chiếu rubric, lập issue, biên tập README, hỗ trợ lập trình và kiểm thử. Phạm vi gồm nền Android, đăng nhập, hồ sơ và ảnh đại diện, kết bạn và lọc hộp thư, giao diện Việt–Anh, tương tác trong chat, nhóm và tệp, Firestore Rules, thông báo và cấp token cuộc gọi.
-
-Nhóm cam kết không sao chép mã nguồn, cấu trúc dữ liệu hoặc thiết kế API của nhóm khác. Mỗi thành viên chịu trách nhiệm kiểm tra, khai báo và giải thích phần mình thực hiện khi vấn đáp.
-
 - [Hồ sơ và ảnh đại diện](docs/screenshots/tv2/README.md) · [Nhóm và đa phương tiện](docs/screenshots/tv4/README.md) · [Kiểm thử tích hợp](docs/TV4_INTEGRATION.md)
 - [Tiến độ TV4](docs/TV4_PROGRESS.md) · [Bàn giao nhóm và tệp](docs/TV4_HANDOFF.md) · [Bộ nhận diện HCM-UTE](https://hcmute.edu.vn/gioi-thieu/bo-nhan-dien)
