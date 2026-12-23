@@ -37,7 +37,12 @@ import vn.edu.hcmute.group2.chatapp.ui.call.CallViewModel;
 import vn.edu.hcmute.group2.chatapp.ui.call.IncomingCallDialog;
 import vn.edu.hcmute.group2.chatapp.ui.call.OutgoingCallDialog;
 import vn.edu.hcmute.group2.chatapp.ui.call.ActiveCallDialog;
-import com.google.firebase.firestore.FirebaseFirestore;
+import android.widget.TextView;
+import vn.edu.hcmute.group2.chatapp.domain.model.UserProfile;
+import vn.edu.hcmute.group2.chatapp.domain.repository.AccountRepository;
+import vn.edu.hcmute.group2.chatapp.ui.AccountUi;
+import vn.edu.hcmute.group2.chatapp.ui.UserAvatarView;
+import java.util.WeakHashMap;
 import java.util.HashMap;
 import java.util.Map;
 public class MainActivity extends AppCompatActivity {
@@ -56,6 +61,8 @@ public class MainActivity extends AppCompatActivity {
     private String outgoingDialogCallId;
     private final Map<String, String> callPeerNames =
             new HashMap<>();
+    // Avoid duplicate reads for the same dialog view; recreated views can load again.
+    private final Map<View, String> loadedCallPeers = new WeakHashMap<>();
     private static final String INCOMING_CALL_TAG =
             "incoming_call_dialog";
 
@@ -229,6 +236,7 @@ public class MainActivity extends AppCompatActivity {
 
             if (!Objects.equals(callListenerUid, session.uid)) {
                 callPeerNames.clear();
+                loadedCallPeers.clear();
                 callListenerUid = session.uid;
 
                 callModel.startIncomingListener();
@@ -239,6 +247,7 @@ public class MainActivity extends AppCompatActivity {
             callListenerUid = null;
             outgoingDialogCallId = null;
             callPeerNames.clear();
+            loadedCallPeers.clear();
             callModel.resetSession();
 
             dismissCallDialog(INCOMING_CALL_TAG);
@@ -355,9 +364,10 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        if (getSupportFragmentManager()
-                .findFragmentByTag(INCOMING_CALL_TAG) != null) {
-
+        if (getSupportFragmentManager().findFragmentByTag(INCOMING_CALL_TAG) != null) {
+            for (CallSession session : calls) {
+                refreshVisibleCallPeer(session, INCOMING_CALL_TAG);
+            }
             return;
         }
 
@@ -415,17 +425,11 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        if (Objects.equals(
-                outgoingDialogCallId, session.getCallId())) {
-
+        if (getSupportFragmentManager().findFragmentByTag(OUTGOING_CALL_TAG) != null) {
+            refreshVisibleCallPeer(session, OUTGOING_CALL_TAG);
             return;
         }
-
-        if (getSupportFragmentManager()
-                .findFragmentByTag(OUTGOING_CALL_TAG) != null) {
-
-            return;
-        }
+        if (Objects.equals(outgoingDialogCallId, session.getCallId())) return;
 
         outgoingDialogCallId = session.getCallId();
 
@@ -484,6 +488,8 @@ public class MainActivity extends AppCompatActivity {
                         dialog,
                         ACTIVE_CALL_TAG
                 );
+            } else {
+                refreshVisibleCallPeer(session, ACTIVE_CALL_TAG);
             }
             return;
         }
@@ -504,62 +510,75 @@ public class MainActivity extends AppCompatActivity {
             DialogFragment dialog,
             String tag
     ) {
-
-        if (session == null || callListenerUid == null) {
-            return;
-        }
-
+        if (session == null || callListenerUid == null || dialog == null) return;
         String currentUid = callListenerUid;
+        if (!currentUid.equals(session.getCallerUid())
+                && !currentUid.equals(session.getCalleeUid())) return;
+        if (dialog.getArguments() == null || !Objects.equals(session.getCallId(),
+                dialog.getArguments().getString("callId"))) return;
 
-        String peerUid = currentUid.equals(
-                session.getCallerUid())
-                ? session.getCalleeUid()
-                : session.getCallerUid();
+        String peerUid = currentUid.equals(session.getCallerUid())
+                ? session.getCalleeUid() : session.getCallerUid();
+        if (peerUid == null || peerUid.isEmpty()) return;
 
-        if (peerUid == null || peerUid.isEmpty()) {
-            return;
-        }
+        ChatApplication app = (ChatApplication) getApplication();
+        FirebaseAuth auth = app.auth();
+        AccountRepository accounts = app.accounts();
+        View target = dialog.getView();
+        if (accounts == null || auth == null || auth.getCurrentUser() == null
+                || !currentUid.equals(auth.getCurrentUser().getUid()) || target == null) return;
 
-        // Emulator builds use a named FirebaseApp, not the default dev instance.
-        com.google.firebase.auth.FirebaseAuth auth = ((ChatApplication) getApplication()).auth();
-        if (auth == null || auth.getCurrentUser() == null
-                || !currentUid.equals(auth.getCurrentUser().getUid())) return;
-        FirebaseFirestore.getInstance(auth.getApp())
-                .collection("users")
-                .document(peerUid)
-                .get()
-                .addOnSuccessListener(this, document -> {
-                    if (!Objects.equals(
-                            currentUid, callListenerUid)) {
-                        return;
-                    }
-                    String name = document.getString(
-                            "displayName");
-                    if (name == null || name.trim().isEmpty()) {
-                        return;
-                    }
-                    callPeerNames.put(peerUid, name);
-                    if (getSupportFragmentManager()
-                            .findFragmentByTag(tag) != dialog) {
-                        return;
-                    }
-                    View view = dialog.getView();
-                    if (view == null) {
-                        return;
-                    }
-                    android.widget.TextView nameView =
-                            view.findViewById(R.id.peerName);
-                    if (nameView != null) {
-                        nameView.setText(name);
-                    }
-                })
-                .addOnFailureListener(this, error -> {
-                    android.util.Log.w(
-                            "CallPeerName",
-                            "Could not load peer name"
-                    );
-                });
+        // Keep reads in the same authenticated repository used by Contacts/Profile.
+        String key = currentUid + ":" + peerUid;
+        if (key.equals(loadedCallPeers.get(target))) return;
+        loadedCallPeers.put(target, key);
+
+        accounts.getProfile(peerUid).addOnCompleteListener(this, result -> {
+            if (!Objects.equals(currentUid, callListenerUid)
+                    || auth.getCurrentUser() == null
+                    || !currentUid.equals(auth.getCurrentUser().getUid())) {
+                loadedCallPeers.remove(target);
+                return;
+            }
+            if (!result.isSuccessful() || result.getResult() == null) {
+                loadedCallPeers.remove(target);
+                android.util.Log.w("CallPeerName", "Could not load peer profile");
+                return;
+            }
+            UserProfile profile = result.getResult();
+            if (!peerUid.equals(profile.getUid())) {
+                loadedCallPeers.remove(target);
+                return;
+            }
+            String name = profile.getDisplayName();
+            if (name == null || name.trim().isEmpty()) {
+                name = getCachedCallPeerName(session);
+            } else {
+                callPeerNames.put(peerUid, name);
+            }
+
+            if (getSupportFragmentManager().findFragmentByTag(tag) != dialog
+                    || dialog.getView() != target) {
+                loadedCallPeers.remove(target);
+                return;
+            }
+            TextView nameView = target.findViewById(R.id.peerName);
+            if (nameView == null) nameView = target.findViewById(R.id.callerName);
+            if (nameView != null) nameView.setText(name);
+
+            UserAvatarView avatar = target.findViewById(R.id.voiceCallIcon);
+            if (avatar == null) avatar = target.findViewById(R.id.callerAvatar);
+            if (avatar != null) avatar.bind(profile, AccountUi.initials(name));
+        });
     }
+
+    private void refreshVisibleCallPeer(CallSession session, String tag) {
+        Fragment fragment = getSupportFragmentManager().findFragmentByTag(tag);
+        if (fragment instanceof DialogFragment) {
+            loadCallPeerName(session, (DialogFragment) fragment, tag);
+        }
+    }
+
     private String getCachedCallPeerName(CallSession session) {
         String peerUid = Objects.equals(
                 callListenerUid, session.getCallerUid())
@@ -583,13 +602,27 @@ public class MainActivity extends AppCompatActivity {
         }
     }
     @Override
+    protected void onStop() {
+        loadedCallPeers.clear();
+        presence.stop();
+        super.onStop();
+    }
+
+    @Override
     protected void onResumeFragments() {
         super.onResumeFragments();
         if (callModel != null && callListenerUid != null) {
-            renderCallDialogs(
-                    callModel.activeCall().getValue());
-            showIncomingCall(
-                    callModel.incomingCalls().getValue());
+            CallSession active = callModel.activeCall().getValue();
+            List<CallSession> incoming = callModel.incomingCalls().getValue();
+            renderCallDialogs(active);
+            showIncomingCall(incoming);
+            refreshVisibleCallPeer(active, ACTIVE_CALL_TAG);
+            refreshVisibleCallPeer(active, OUTGOING_CALL_TAG);
+            if (incoming != null) {
+                for (CallSession session : incoming) {
+                    refreshVisibleCallPeer(session, INCOMING_CALL_TAG);
+                }
+            }
         }
     }
     public void openConversation(String conversationId) {
@@ -614,8 +647,4 @@ public class MainActivity extends AppCompatActivity {
         presence.start();
     }
 
-    @Override protected void onStop() {
-        presence.stop();
-        super.onStop();
-    }
 }

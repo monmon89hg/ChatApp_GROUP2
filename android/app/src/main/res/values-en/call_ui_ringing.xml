@@ -1,0 +1,4 @@
+<resources>
+    <string name="call_ui_ring_voice">Voice call</string>
+    <string name="call_ui_ring_video">Video call</string>
+</resources>
