@@ -1,6 +1,23 @@
-# TV4 — Bằng chứng kiểm thử nhóm trên Firebase dev
+# TV4 — Minh chứng kiểm thử nhóm và media
 
-Phụ trách: Trác Quốc Khang (`qk236`).
+Trác Quốc Khang (`qk236`)
+
+## Gửi và mở media trên hai Android emulator
+
+Minh Demo gửi bốn tệp vào nhóm **TV4 • Nhóm thử nghiệm**. Lan Demo mở từng tệp trên máy thứ hai. Cả bốn tệp nhận được có mã SHA-256 khớp với tệp gửi.
+
+![Hai màn hình chat và bốn màn hình mở tệp trên máy nhận](group-media-overview.png)
+
+| Màn hình chat | Mở tệp trên máy nhận |
+| --- | --- |
+| [Máy gửi · Minh Demo](group-media-sender.png) | [Xem ảnh PNG](group-media-png.png) · [Phát video MP4](group-media-mp4.png) |
+| [Máy nhận · Lan Demo](group-media-receiver.png) | [Nghe ghi âm M4A](group-media-m4a.png) · [Đọc PDF](group-media-pdf.png) |
+
+Máy nhận hiển thị ảnh thu nhỏ trước khi mở video. Bộ đếm ghi nhận 0 lượt tải MP4 trước khi nhấn phát và 1 lượt sau khi nhấn.
+
+**Phạm vi kiểm thử** — Sáu ảnh chụp và một ảnh tổng hợp ghi lại bản TV4 trước khi tích hợp `develop` trong PR #35. Hai máy dùng tài khoản giả, Firebase Emulator và bộ lưu trữ mô phỏng cục bộ. Cần kiểm tra riêng bản tích hợp với dịch vụ thật.
+
+## Kiểm thử nhóm trên Firebase dev trước đó
 
 ## Ảnh đã chụp từ ứng dụng
 
