@@ -1,6 +1,9 @@
 package vn.edu.hcmute.group2.chatapp.ui.people;
 
 import android.app.Application;
+import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.firestore.DocumentChange;
+import vn.edu.hcmute.group2.chatapp.data.repository.FriendRequests;
 import androidx.annotation.StringRes;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.MutableLiveData;
@@ -27,6 +30,11 @@ public final class PeopleViewModel extends AndroidViewModel {
     private final ChatApplication app;
     private final AccountRepository repo;
     private final String owner;
+    final FriendRequests requests;
+    final MutableLiveData<List<String>> pending = new MutableLiveData<>();
+    private ListenerRegistration inbox;
+    private ListenerRegistration addressBook;
+    private boolean reloadContacts;
     private String requestedPhone;
     private int searchGeneration;
 
@@ -35,12 +43,45 @@ public final class PeopleViewModel extends AndroidViewModel {
         app = (ChatApplication) application;
         repo = Objects.requireNonNull(app.accounts());
         owner = currentUid();
+        requests = owner == null ? null : new FriendRequests(app.firestore(), owner);
+    }
+
+    void observeRequests() {
+        if (!sameSession() || inbox != null) return;
+        // Keep an open Contacts tab in sync when the other user unfriends us.
+        addressBook = app.firestore().collection("users").document(owner).collection("contacts")
+                .addSnapshotListener((snapshot, error) -> {
+                    if (snapshot == null || !sameSession()) return;
+                    for (DocumentChange change : snapshot.getDocumentChanges()) {
+                        if (change.getType() == DocumentChange.Type.REMOVED) {
+                            list();
+                            break;
+                        }
+                    }
+                });
+        inbox = requests.watchInbox(ids -> {
+            if (sameSession()) pending.setValue(ids);
+        });
+    }
+
+    void stopRequests() {
+        if (addressBook != null) addressBook.remove();
+        addressBook = null;
+        if (inbox != null) inbox.remove();
+        inbox = null;
+    }
+
+    @Override protected void onCleared() {
+        stopRequests();
+        super.onCleared();
     }
 
     void list() {
         if (listState.getValue().busy) {
+            reloadContacts = true;
             return;
         }
+        reloadContacts = false;
         listState.setValue(Result.loading(null, false));
         repo.listContacts().addOnCompleteListener(task -> {
             if (!sameSession()) {
@@ -53,6 +94,7 @@ public final class PeopleViewModel extends AndroidViewModel {
             } else {
                 listState.setValue(Result.error(null, false, AccountUi.errorText(task.getException())));
             }
+            if (reloadContacts) list();
         });
     }
 
@@ -108,11 +150,24 @@ public final class PeopleViewModel extends AndroidViewModel {
         });
     }
 
-    void contactAdded(String peerUid) {
+    void contactChanged(String peerUid, boolean added) {
         Result state = searchState.getValue();
         if (sameSession() && state.profile != null && state.profile.getUid().equals(peerUid)) {
-            searchState.setValue(new Result(state.profile, true, false, 0, false));
+            searchState.setValue(new Result(state.profile, added, false, 0, false));
         }
+    }
+
+    void unfriend(String peerUid) {
+        Result state = detailState.getValue();
+        if (!sameSession() || state == null || state.profile == null || state.busy
+                || !state.added || !state.profile.getUid().equals(peerUid)) return;
+        detailState.setValue(Result.loading(state.profile, true));
+        requests.unfriend(peerUid).addOnCompleteListener(task -> {
+            if (!sameSession()) return;
+            detailState.setValue(task.isSuccessful()
+                    ? new Result(state.profile, false, false, R.string.friend_removed, false)
+                    : Result.error(state.profile, true, R.string.unfriend_failure));
+        });
     }
 
     void openChat() {
@@ -146,22 +201,6 @@ public final class PeopleViewModel extends AndroidViewModel {
                     detailState.setValue(task.isSuccessful() ? task.getResult()
                             : Result.error(null, false, AccountUi.errorText(task.getException())));
                 });
-    }
-
-    void add() {
-        Result state = detailState.getValue();
-        if (state == null || state.profile == null || state.busy || state.added || !sameSession()) {
-            return;
-        }
-        detailState.setValue(Result.loading(state.profile, false));
-        repo.addContact(state.profile.getUid()).addOnCompleteListener(task -> {
-            if (!sameSession()) {
-                return;
-            }
-            detailState.setValue(task.isSuccessful()
-                    ? new Result(state.profile, true, false, R.string.people_added, false)
-                    : Result.error(state.profile, false, AccountUi.errorText(task.getException())));
-        });
     }
 
     boolean sameSession() { return owner != null && owner.equals(currentUid()); }

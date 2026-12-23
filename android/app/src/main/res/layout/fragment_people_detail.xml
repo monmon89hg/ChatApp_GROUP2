@@ -36,9 +36,18 @@
                 android:layout_marginHorizontal="6dp" android:contentDescription="@string/chat_action"
                 android:tooltipText="@string/chat_action" app:icon="@drawable/ic_chat" android:visibility="gone" />
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/add" style="@style/Widget.ChatApp.Icon.Filled"
+                android:id="@+id/add" style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:minWidth="0dp" android:textColor="@color/chat_primary"
                 android:layout_marginHorizontal="6dp" android:contentDescription="@string/people_add_contact"
                 android:tooltipText="@string/people_add_contact" app:icon="@drawable/ic_account_add" android:visibility="gone" app:backgroundTint="@color/chat_tint" app:iconTint="@color/chat_primary" />
         </LinearLayout>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/unfriend" style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal" android:layout_marginTop="12dp"
+            android:minHeight="@dimen/touch_target_min" android:text="@string/unfriend"
+            android:textColor="@color/chat_error" android:visibility="gone"
+            app:icon="@drawable/ic_person_remove" app:iconTint="@color/chat_error" />
     </LinearLayout>
 </ScrollView>

@@ -22,6 +22,7 @@ public final class ConversationListAdapter
     }
 
     private final Listener listener;
+    java.util.function.Consumer<String> onProfile;
 
     public ConversationListAdapter(Listener listener) {
         super(DIFF);
@@ -38,7 +39,14 @@ public final class ConversationListAdapter
 
     @Override
     public void onBindViewHolder(@NonNull Holder holder, int position) {
-        holder.bind(getItem(position), listener);
+        ChatListViewModel.ConversationRow row = getItem(position);
+        holder.bind(row, listener);
+        if (onProfile != null) {
+            android.view.View button = holder.binding.profileAction;
+            button.setVisibility(row.peer == null ? android.view.View.GONE : android.view.View.VISIBLE);
+            button.setContentDescription(button.getContext().getString(R.string.stranger_profile, row.title));
+            button.setOnClickListener(v -> onProfile.accept(row.peer.getUid()));
+        }
     }
 
     static final class Holder extends RecyclerView.ViewHolder {

@@ -815,3 +815,63 @@ test("read sequence cannot decrease, typing and presence use server time, push t
   await assertFails(setDoc(device(b),token));
   await assertSucceeds(deleteDoc(device(a)));
 });
+
+test("friend requests require sender consent and atomic acceptance", async () => {
+  const { collection, getDocs, deleteDoc, serverTimestamp, writeBatch } = require("firebase/firestore");
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    for (const uid of ["alice", "bob", "carol"]) {
+      await setDoc(doc(db, "users", uid), { displayName: uid });
+    }
+  });
+  const alice = env.authenticatedContext("alice").firestore();
+  const bob = env.authenticatedContext("bob").firestore();
+  const carol = env.authenticatedContext("carol").firestore();
+  const request = (db) => doc(db, "users/bob/friendRequests/alice");
+  const invite = { sentAt: serverTimestamp() };
+  const contact = { addedAt: serverTimestamp(), schemaVersion: 1 };
+  const mine = doc(bob, "users/bob/contacts/alice");
+  const theirs = doc(bob, "users/alice/contacts/bob");
+  await assertFails(setDoc(request(carol), invite));
+  await assertFails(setDoc(doc(alice, "users/alice/friendRequests/alice"), invite));
+  await assertFails(setDoc(theirs, contact));
+  await assertSucceeds(setDoc(request(alice), invite));
+  await assertFails(setDoc(request(alice), invite));
+  await assertFails(setDoc(doc(bob, "users/alice/friendRequests/bob"), invite));
+  await assertFails(getDoc(request(carol)));
+  await assertFails(deleteDoc(request(carol)));
+  await assertFails(getDocs(collection(alice, "users/bob/friendRequests")));
+  await assertSucceeds(getDocs(collection(bob, "users/bob/friendRequests")));
+  await assertSucceeds(deleteDoc(request(alice)));
+  await assertSucceeds(setDoc(request(alice), invite));
+  await assertSucceeds(deleteDoc(request(bob)));
+  await assertSucceeds(setDoc(request(alice), invite));
+  await assertFails(setDoc(theirs, contact));
+  const partial = writeBatch(bob);
+  partial.set(theirs, contact);
+  partial.delete(request(bob));
+  await assertFails(partial.commit());
+  const accept = writeBatch(bob);
+  accept.set(mine, contact);
+  accept.set(theirs, contact);
+  accept.delete(request(bob));
+  await assertSucceeds(accept.commit());
+  const assert = require("node:assert/strict");
+  assert.equal((await getDoc(request(alice))).exists(), false);
+  assert.equal((await getDoc(mine)).exists(), true);
+  assert.equal((await getDoc(doc(alice, "users/alice/contacts/bob"))).exists(), true);
+  await assertFails(setDoc(theirs, contact));
+
+  // A third party, or a peer acting on only the other address book, cannot unfriend.
+  await assertFails(deleteDoc(doc(carol, "users/alice/contacts/bob")));
+  await assertFails(deleteDoc(theirs));
+  const remove = writeBatch(bob);
+  remove.delete(mine);
+  remove.delete(theirs);
+  remove.delete(request(bob));
+  remove.delete(doc(bob, "users/alice/friendRequests/bob"));
+  await assertSucceeds(remove.commit());
+  assert.equal((await getDoc(mine)).exists(), false);
+  assert.equal((await getDoc(doc(alice, "users/alice/contacts/bob"))).exists(), false);
+  await assertSucceeds(setDoc(request(alice), invite));
+});

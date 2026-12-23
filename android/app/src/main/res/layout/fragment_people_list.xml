@@ -23,6 +23,16 @@
                 android:layout_marginHorizontal="6dp" android:contentDescription="@string/people_add"
                 android:tooltipText="@string/people_add" app:icon="@drawable/ic_account_add" />
         </LinearLayout>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/notifications" style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:gravity="start|center_vertical"
+            android:minHeight="52dp" android:text="@string/friend_notifications"
+            app:backgroundTint="@color/chat_tint" android:textColor="@color/chat_primary"
+            app:icon="@drawable/ic_account_add" app:iconTint="@color/chat_primary" />
+        <LinearLayout android:id="@+id/requests" android:visibility="gone"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" />
         <TextView android:id="@+id/page_hint" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:textAppearance="@style/TextAppearance.ChatApp.Support" android:text="@string/people_page_hint" android:layout_marginTop="@dimen/spacing_small" />
         <com.google.android.material.progressindicator.CircularProgressIndicator

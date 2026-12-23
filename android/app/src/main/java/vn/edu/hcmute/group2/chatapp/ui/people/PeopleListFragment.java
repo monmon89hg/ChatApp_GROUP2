@@ -1,6 +1,8 @@
 package vn.edu.hcmute.group2.chatapp.ui.people;
 
 import android.os.Bundle;
+import android.widget.TextView;
+import vn.edu.hcmute.group2.chatapp.databinding.ItemFriendRequestBinding;
 import android.widget.ImageView;
 import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
@@ -32,6 +34,8 @@ public final class PeopleListFragment extends Fragment {
     private PeopleViewModel model;
     private ContactsAdapter adapter;
     private AlertDialog qrDialog;
+    private boolean expanded;
+    private final java.util.Set<String> busyRequests = new java.util.HashSet<>();
     private final ActivityResultLauncher<ScanOptions> scanner = registerForActivityResult(
             new ScanContract(), result -> {
                 if (result.getContents() == null || binding == null || !model.sameSession()) return;
@@ -81,6 +85,12 @@ public final class PeopleListFragment extends Fragment {
         binding = FragmentPeopleListBinding.bind(view);
         binding.contactQr.setOnClickListener(v -> showCode());
         model = new ViewModelProvider(this).get(PeopleViewModel.class);
+        expanded = savedInstanceState != null && savedInstanceState.getBoolean("expanded");
+        binding.notifications.setOnClickListener(v -> {
+            expanded = !expanded;
+            showRequests(model.pending.getValue());
+        });
+        model.pending.observe(getViewLifecycleOwner(), this::showRequests);
         adapter = new ContactsAdapter(uid -> {
             AccountUi.hideKeyboard(binding.filter);
             PeopleDetailFragment.open(this, uid);
@@ -94,6 +104,85 @@ public final class PeopleListFragment extends Fragment {
         AccountUi.watch(binding.filter, ignored -> render());
         model.contacts.observe(getViewLifecycleOwner(), ignored -> render());
         model.listState.observe(getViewLifecycleOwner(), ignored -> render());
+    }
+
+    @Override public void onSaveInstanceState(@NonNull Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean("expanded", expanded);
+    }
+
+    @Override public void onStart() {
+        super.onStart();
+        model.observeRequests();
+    }
+
+    @Override public void onStop() {
+        model.stopRequests();
+        super.onStop();
+    }
+
+    private void showRequests(List<String> ids) {
+        binding.notifications.setText(ids == null || ids.isEmpty()
+                ? getString(R.string.friend_notifications)
+                : getString(R.string.friend_count, getString(R.string.friend_notifications), ids.size()));
+        binding.requests.removeAllViews();
+        binding.requests.setVisibility(expanded ? View.VISIBLE : View.GONE);
+        if (!expanded) return;
+        if (ids == null && !model.pending.isInitialized()) {
+            binding.requests.addView(new android.widget.ProgressBar(requireContext()));
+            return;
+        }
+        if (ids == null || ids.isEmpty()) {
+            TextView info = new TextView(requireContext());
+            info.setMinHeight(getResources().getDimensionPixelSize(R.dimen.touch_target_min));
+            info.setGravity(android.view.Gravity.CENTER);
+            info.setText(ids == null ? R.string.friend_retry : R.string.friend_empty);
+            if (ids == null) info.setOnClickListener(v -> {
+                model.stopRequests();
+                model.observeRequests();
+            });
+            binding.requests.addView(info);
+            return;
+        }
+        ChatApplication app = (ChatApplication) requireActivity().getApplication();
+        for (String peer : ids) {
+            ItemFriendRequestBinding row = ItemFriendRequestBinding.inflate(
+                    getLayoutInflater(), binding.requests, true);
+            row.accept.setEnabled(false);
+            row.decline.setEnabled(!busyRequests.contains(peer));
+            row.name.setOnClickListener(v -> PeopleDetailFragment.open(this, peer));
+            row.accept.setOnClickListener(v -> respond(row, peer, true));
+            row.decline.setOnClickListener(v -> respond(row, peer, false));
+            app.accounts().getProfile(peer).addOnCompleteListener(task -> {
+                if (binding == null || !model.sameSession()
+                        || row.getRoot().getParent() != binding.requests) return;
+                if (!task.isSuccessful()) {
+                    row.name.setText(R.string.friend_retry);
+                    row.name.setOnClickListener(v -> showRequests(model.pending.getValue()));
+                    return;
+                }
+                row.name.setText(task.getResult().getDisplayName());
+                row.avatar.bind(task.getResult());
+                row.accept.setEnabled(!busyRequests.contains(peer));
+            });
+        }
+    }
+
+    private void respond(ItemFriendRequestBinding row, String peer, boolean accept) {
+        if (!model.sameSession() || !busyRequests.add(peer)) return;
+        row.accept.setEnabled(false);
+        row.decline.setEnabled(false);
+        (accept ? model.requests.accept(peer) : model.requests.decline(peer))
+                .addOnCompleteListener(task -> {
+                    busyRequests.remove(peer);
+                    if (!model.sameSession()) return;
+                    if (task.isSuccessful() && accept) model.list();
+                    if (binding == null) return;
+                    if (!task.isSuccessful()) showRequests(model.pending.getValue());
+                    if (accept || !task.isSuccessful()) Toast.makeText(requireContext(),
+                            task.isSuccessful() ? R.string.friend_success : R.string.friend_failure,
+                            Toast.LENGTH_SHORT).show();
+                });
     }
 
     @Override

@@ -1,0 +1,84 @@
+--- a/firebase/firestore.rules
++++ b/firebase/firestore.rules
+@@ -30,7 +30,28 @@
+       allow update: if owns(uid) && validProfile(uid)
+           && request.resource.data.createdAt == resource.data.createdAt;
+ 
++      match /friendRequests/{sender} {
++        allow list: if owns(uid);
++        allow get, delete: if owns(uid) || owns(sender);
++        allow create: if owns(sender) && sender != uid
++            && exists(/databases/$(database)/documents/users/$(uid))
++            && exists(/databases/$(database)/documents/users/$(sender))
++            && !exists(/databases/$(database)/documents/users/$(sender)/friendRequests/$(uid))
++            && request.resource.data.keys().hasOnly(['sentAt'])
++            && request.resource.data.sentAt == request.time;
++      }
++
+       match /contacts/{peerUid} {
++        // Only a recipient accepting an existing invite may add themselves
++        // to the sender's address book. All three changes commit together.
++        function acceptingInvite() {
++          let invite = /databases/$(database)/documents/users/$(peerUid)/friendRequests/$(uid);
++          return owns(peerUid) && peerUid != uid && exists(invite) && !existsAfter(invite)
++              && existsAfter(/databases/$(database)/documents/users/$(peerUid)/contacts/$(uid))
++              && request.resource.data.keys().hasOnly(['addedAt', 'schemaVersion'])
++              && request.resource.data.addedAt == request.time && request.resource.data.schemaVersion == 1;
++        }
++        allow create, update: if acceptingInvite();
+         allow get, list: if owns(uid);
+         allow create: if owns(uid) && peerUid != uid
+             && exists(/databases/$(database)/documents/users/$(peerUid))
+--- a/firebase/test/firestore.rules.test.js
++++ b/firebase/test/firestore.rules.test.js
+@@ -815,3 +815,50 @@
+   await assertFails(setDoc(device(b),token));
+   await assertSucceeds(deleteDoc(device(a)));
+ });
++
++test("friend requests require sender consent and atomic acceptance", async () => {
++  const { collection, getDocs, deleteDoc, serverTimestamp, writeBatch } = require("firebase/firestore");
++  await env.withSecurityRulesDisabled(async (ctx) => {
++    const db = ctx.firestore();
++    for (const uid of ["alice", "bob", "carol"]) {
++      await setDoc(doc(db, "users", uid), { displayName: uid });
++    }
++  });
++  const alice = env.authenticatedContext("alice").firestore();
++  const bob = env.authenticatedContext("bob").firestore();
++  const carol = env.authenticatedContext("carol").firestore();
++  const request = (db) => doc(db, "users/bob/friendRequests/alice");
++  const invite = { sentAt: serverTimestamp() };
++  const contact = { addedAt: serverTimestamp(), schemaVersion: 1 };
++  const mine = doc(bob, "users/bob/contacts/alice");
++  const theirs = doc(bob, "users/alice/contacts/bob");
++  await assertFails(setDoc(request(carol), invite));
++  await assertFails(setDoc(doc(alice, "users/alice/friendRequests/alice"), invite));
++  await assertFails(setDoc(theirs, contact));
++  await assertSucceeds(setDoc(request(alice), invite));
++  await assertFails(setDoc(request(alice), invite));
++  await assertFails(setDoc(doc(bob, "users/alice/friendRequests/bob"), invite));
++  await assertFails(getDoc(request(carol)));
++  await assertFails(deleteDoc(request(carol)));
++  await assertFails(getDocs(collection(alice, "users/bob/friendRequests")));
++  await assertSucceeds(getDocs(collection(bob, "users/bob/friendRequests")));
++  await assertSucceeds(deleteDoc(request(alice)));
++  await assertSucceeds(setDoc(request(alice), invite));
++  await assertSucceeds(deleteDoc(request(bob)));
++  await assertSucceeds(setDoc(request(alice), invite));
++  await assertFails(setDoc(theirs, contact));
++  const partial = writeBatch(bob);
++  partial.set(theirs, contact);
++  partial.delete(request(bob));
++  await assertFails(partial.commit());
++  const accept = writeBatch(bob);
++  accept.set(mine, contact);
++  accept.set(theirs, contact);
++  accept.delete(request(bob));
++  await assertSucceeds(accept.commit());
++  const assert = require("node:assert/strict");
++  assert.equal((await getDoc(request(alice))).exists(), false);
++  assert.equal((await getDoc(mine)).exists(), true);
++  assert.equal((await getDoc(doc(alice, "users/alice/contacts/bob"))).exists(), true);
++  await assertFails(setDoc(theirs, contact));
++});
