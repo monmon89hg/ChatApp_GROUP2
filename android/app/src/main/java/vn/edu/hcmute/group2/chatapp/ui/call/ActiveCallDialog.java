@@ -11,6 +11,13 @@ import android.util.Log;
 import android.view.View;
 import android.view.Window;
 import android.view.ViewGroup;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import com.google.android.material.button.MaterialButton;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -64,7 +71,18 @@ public final class ActiveCallDialog extends DialogFragment {
     private boolean terminal = false;
     // TV5 - Video call
     private boolean videoCall = false;
-    private boolean cameraEnabled = true;
+    private boolean cameraEnabled = false;
+    private boolean remoteCameraEnabled = false;
+    private boolean cameraPermissionPending = false;
+
+    private final ActivityResultLauncher<String> cameraPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                cameraPermissionPending = false;
+                if (!isCallActive() || !localJoined) return;
+                if (granted) applyCameraEnabled(true);
+                else binding.callStatus.setText(R.string.call_permission_denied);
+                updateControls();
+            });
 
     private SurfaceView localVideoView;
     private SurfaceView remoteVideoView;
@@ -139,12 +157,14 @@ public final class ActiveCallDialog extends DialogFragment {
         speakerEnabled = false;
         connectedAt = 0L;
         videoCall = false;
-        cameraEnabled = true;
+        cameraEnabled = false;
+        remoteCameraEnabled = false;
+        cameraPermissionPending = false;
         remoteVideoUid = 0;
         localVideoView = null;
         remoteVideoView = null;
         binding.videoContainer.setVisibility(View.GONE);
-        binding.videoControls.setVisibility(View.GONE);
+        binding.videoControls.setVisibility(View.VISIBLE);
         binding.voiceCallIcon.setVisibility(View.VISIBLE);
         binding.cameraButton.setEnabled(false);
         binding.switchCameraButton.setEnabled(false);
@@ -157,6 +177,20 @@ public final class ActiveCallDialog extends DialogFragment {
         } else {
             binding.peerName.setText(peerName);
         }
+
+        String displayName = binding.peerName.getText().toString().trim();
+        String initial = displayName.isEmpty() ? "?" :
+                new String(Character.toChars(displayName.codePointAt(0))).toUpperCase(Locale.ROOT);
+        binding.voiceCallIcon.setText(initial);
+        updateVideoUi();
+        updateControls();
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
+            Insets safe = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(safe.left, safe.top, safe.right, safe.bottom);
+            return insets;
+        });
 
         binding.callStatus.setText(
                 R.string.call_waiting_media);
@@ -224,12 +258,8 @@ public final class ActiveCallDialog extends DialogFragment {
                             connectingStarted = true;
                             videoCall = "VIDEO".equals(
                                     session.getType());
-                            binding.videoContainer.setVisibility(
-                                    videoCall ? View.VISIBLE : View.GONE);
-                            binding.videoControls.setVisibility(
-                                    videoCall ? View.VISIBLE : View.GONE);
-                            binding.voiceCallIcon.setVisibility(
-                                    videoCall ? View.GONE : View.VISIBLE);
+                            updateVideoUi();
+                            updateControls();
                             checkPermissions();
                         }
                     }
@@ -430,13 +460,19 @@ public final class ActiveCallDialog extends DialogFragment {
                         result.uid
                 );
                 if (joinResult == 0) {
-                    setupLocalCamera();
+                    cameraEnabled = true;
+                    updateVideoUi();
+                    if (!setupLocalCamera()) {
+                        rtcManager.setCameraEnabled(false);
+                        cameraEnabled = false;
+                        updateVideoUi();
+                    }
+                    updateControls();
                     int speakerResult =
                             rtcManager.setSpeakerEnabled(true);
                     if (speakerResult == 0) {
                         speakerEnabled = true;
-                        binding.speakerButton.setText(
-                                R.string.call_speaker_off);
+                        updateControls();
                     }
                 }
             } else {
@@ -511,13 +547,7 @@ public final class ActiveCallDialog extends DialogFragment {
 
                     Log.d(TAG, "Joined RTC channel");
 
-                    binding.muteButton.setEnabled(true);
-                    binding.speakerButton.setEnabled(true);
-                    if (videoCall) {
-
-                        binding.cameraButton.setEnabled(true);
-                        binding.switchCameraButton.setEnabled(true);
-                    }
+                    updateControls();
                     updateConnectionStatus();
                 });
             }
@@ -531,9 +561,7 @@ public final class ActiveCallDialog extends DialogFragment {
 
                     Log.d(TAG, "Remote user joined, UID: " + uid);
 
-                    if (videoCall) {
-                        setupRemoteCamera(uid);
-                    }
+                    remoteVideoUid = uid;
 
                     updateConnectionStatus();
                 });
@@ -547,9 +575,16 @@ public final class ActiveCallDialog extends DialogFragment {
                     int reason,
                     int elapsed
             ) {
-                Log.d(TAG, "Remote video UID: " + uid
-                        + ", state: " + state
-                        + ", reason: " + reason);
+                runRtcUi(rtcGeneration, () -> {
+                    if (remoteVideoUid != 0 && remoteVideoUid != uid) return;
+                    if (state == Constants.REMOTE_VIDEO_STATE_STARTING
+                            || state == Constants.REMOTE_VIDEO_STATE_DECODING) {
+                        showRemoteVideo(uid);
+                    } else if (state == Constants.REMOTE_VIDEO_STATE_STOPPED
+                            || state == Constants.REMOTE_VIDEO_STATE_FAILED) {
+                        hideRemoteVideo();
+                    }
+                });
             }
 
             @Override
@@ -559,8 +594,9 @@ public final class ActiveCallDialog extends DialogFragment {
                     int height,
                     int elapsed
             ) {
-                Log.d(TAG, "Remote video decoded: "
-                        + uid + " - " + width + "x" + height);
+                runRtcUi(rtcGeneration, () -> {
+                    if (remoteVideoUid == 0 || remoteVideoUid == uid) showRemoteVideo(uid);
+                });
             }
 
             @Override
@@ -572,13 +608,8 @@ public final class ActiveCallDialog extends DialogFragment {
                 runRtcUi(rtcGeneration, () -> {
 
                     remoteJoined = false;
-                    if (videoCall) {
-
-                        binding.remoteVideoContainer.removeAllViews();
-
-                        remoteVideoView = null;
-                        remoteVideoUid = 0;
-                    }
+                    hideRemoteVideo();
+                    remoteVideoUid = 0;
                     stopTimer();
 
                     binding.callStatus.setText(
@@ -598,6 +629,7 @@ public final class ActiveCallDialog extends DialogFragment {
                             Constants.CONNECTION_STATE_RECONNECTING) {
 
                         localJoined = false;
+                        updateControls();
                         stopTimer();
 
                         binding.callStatus.setText(
@@ -607,6 +639,7 @@ public final class ActiveCallDialog extends DialogFragment {
                             Constants.CONNECTION_STATE_CONNECTED) {
 
                         localJoined = true;
+                        updateControls();
                         updateConnectionStatus();
 
                     } else if (state ==
@@ -615,8 +648,7 @@ public final class ActiveCallDialog extends DialogFragment {
                         localJoined = false;
                         stopTimer();
 
-                        binding.muteButton.setEnabled(false);
-                        binding.speakerButton.setEnabled(false);
+                        updateControls();
 
                         binding.callStatus.setText(
                                 R.string.call_rtc_failed);
@@ -679,115 +711,125 @@ public final class ActiveCallDialog extends DialogFragment {
         }
     }
 
-    private void setupLocalCamera() {
-
-        if (binding == null || rtcManager == null
-                || !videoCall) {
-            return;
-        }
-
+    private boolean setupLocalCamera() {
+        if (binding == null || rtcManager == null || !cameraEnabled) return false;
         binding.localVideoContainer.removeAllViews();
-
-        localVideoView = new SurfaceView(
-                requireContext());
-
+        localVideoView = new SurfaceView(requireContext());
         localVideoView.setZOrderMediaOverlay(true);
-
-        binding.localVideoContainer.addView(
-                localVideoView,
-                new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT
-                )
-        );
-
-        int result = rtcManager.setupLocalVideo(
-                localVideoView);
-
-        if (result == 0) {
-
-            rtcManager.startPreview();
-
-        } else {
-
+        binding.localVideoContainer.addView(localVideoView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        int result = rtcManager.setupLocalVideo(localVideoView);
+        if (result == 0) result = rtcManager.startPreview();
+        if (result != 0) {
             Log.e(TAG, "Local video error: " + result);
+            binding.localVideoContainer.removeAllViews();
+            localVideoView = null;
+            return false;
         }
+        return true;
     }
 
     private void setupRemoteCamera(int uid) {
-
-        if (binding == null || rtcManager == null
-                || !videoCall) {
-            return;
-        }
-
+        if (binding == null || rtcManager == null) return;
+        if (remoteVideoView != null && remoteVideoUid == uid) return;
         remoteVideoUid = uid;
-
         binding.remoteVideoContainer.removeAllViews();
-
-        remoteVideoView = new SurfaceView(
-                requireContext());
-
+        remoteVideoView = new SurfaceView(requireContext());
         remoteVideoView.setZOrderMediaOverlay(false);
-
-        binding.remoteVideoContainer.addView(
-                remoteVideoView,
-                new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT
-                )
-        );
-
-        int result = rtcManager.setupRemoteVideo(
-                remoteVideoView,
-                uid
-        );
-
+        binding.remoteVideoContainer.addView(remoteVideoView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        int result = rtcManager.setupRemoteVideo(remoteVideoView, uid);
         if (result != 0) {
-
             Log.e(TAG, "Remote video error: " + result);
+            hideRemoteVideo();
         }
     }
 
-    private void toggleCamera() {
+    private void showRemoteVideo(int uid) {
+        remoteCameraEnabled = true;
+        updateVideoUi();
+        setupRemoteCamera(uid);
+    }
 
-        if (rtcManager == null
-                || !localJoined
-                || !videoCall) {
+    private void hideRemoteVideo() {
+        remoteCameraEnabled = false;
+        if (binding != null) binding.remoteVideoContainer.removeAllViews();
+        remoteVideoView = null;
+        updateVideoUi();
+    }
+
+    private void updateVideoUi() {
+        if (binding == null) return;
+        binding.videoContainer.setVisibility(cameraEnabled || remoteCameraEnabled
+                ? View.VISIBLE : View.GONE);
+        binding.remoteVideoContainer.setVisibility(remoteCameraEnabled ? View.VISIBLE : View.GONE);
+        binding.localVideoContainer.setVisibility(cameraEnabled ? View.VISIBLE : View.GONE);
+        binding.voiceCallIcon.setVisibility(remoteCameraEnabled ? View.GONE : View.VISIBLE);
+    }
+
+    private void setControl(MaterialButton button, int icon, int description, boolean selected) {
+        button.setText("");
+        button.setIconResource(icon);
+        button.setContentDescription(getString(description));
+        button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                selected ? 0xFF167D83 : 0xFF30475C));
+    }
+
+    private void updateControls() {
+        if (binding == null) return;
+        boolean ready = localJoined && !terminal;
+        binding.muteButton.setEnabled(ready);
+        binding.speakerButton.setEnabled(ready);
+        binding.cameraButton.setEnabled(ready && !cameraPermissionPending);
+        binding.switchCameraButton.setEnabled(ready && cameraEnabled);
+        setControl(binding.muteButton, muted ? R.drawable.call_ui_mic_off : R.drawable.call_ui_mic,
+                muted ? R.string.call_unmute : R.string.call_mute, muted);
+        setControl(binding.speakerButton, R.drawable.call_ui_speaker,
+                speakerEnabled ? R.string.call_speaker_off : R.string.call_speaker, speakerEnabled);
+        setControl(binding.cameraButton, cameraEnabled ? R.drawable.call_ui_video : R.drawable.call_ui_video_off,
+                cameraEnabled ? R.string.call_camera_off : R.string.call_camera_on, cameraEnabled);
+    }
+
+    private void toggleCamera() {
+        if (!isCallActive() || rtcManager == null || !localJoined || cameraPermissionPending) return;
+        if (!cameraEnabled && ContextCompat.checkSelfPermission(requireContext(),
+                Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            cameraPermissionPending = true;
+            updateControls();
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA);
             return;
         }
+        applyCameraEnabled(!cameraEnabled);
+    }
 
-        boolean nextEnabled = !cameraEnabled;
-
-        int result = rtcManager.setCameraEnabled(
-                nextEnabled);
-
-        if (result == 0) {
-
-            cameraEnabled = nextEnabled;
-
-            binding.cameraButton.setText(
-                    cameraEnabled
-                            ? R.string.call_camera_off
-                            : R.string.call_camera_on
-            );
-
-            binding.localVideoContainer.setVisibility(
-                    cameraEnabled
-                            ? View.VISIBLE
-                            : View.INVISIBLE
-            );
-
-            binding.switchCameraButton.setEnabled(
-                    cameraEnabled);
+    private void applyCameraEnabled(boolean enabled) {
+        if (!isCallActive() || rtcManager == null || !localJoined) return;
+        int result = rtcManager.setCameraEnabled(enabled);
+        if (result != 0) {
+            Log.e(TAG, "Camera change failed: " + result);
+            binding.callStatus.setText(R.string.call_rtc_failed);
+            return;
         }
+        cameraEnabled = enabled;
+        updateVideoUi();
+        if (enabled) {
+            if (!setupLocalCamera()) {
+                int rollback = rtcManager.setCameraEnabled(false);
+                if (rollback == 0) cameraEnabled = false;
+                binding.callStatus.setText(R.string.call_rtc_failed);
+            }
+        } else {
+            binding.localVideoContainer.removeAllViews();
+            localVideoView = null;
+        }
+        updateVideoUi();
+        updateControls();
     }
 
     private void switchCamera() {
 
         if (rtcManager == null
                 || !localJoined
-                || !videoCall
                 || !cameraEnabled) {
             return;
         }
@@ -813,11 +855,7 @@ public final class ActiveCallDialog extends DialogFragment {
 
             muted = nextMuted;
 
-            binding.muteButton.setText(
-                    muted
-                            ? R.string.call_unmute
-                            : R.string.call_mute
-            );
+            updateControls();
         }
     }
 
@@ -837,11 +875,7 @@ public final class ActiveCallDialog extends DialogFragment {
 
             speakerEnabled = nextSpeaker;
 
-            binding.speakerButton.setText(
-                    speakerEnabled
-                            ? R.string.call_speaker_off
-                            : R.string.call_speaker
-            );
+            updateControls();
         }
     }
 
@@ -943,27 +977,15 @@ public final class ActiveCallDialog extends DialogFragment {
 
     @Override
     public void onStart() {
-
         super.onStart();
-
-        if (getDialog() != null) {
-
-            Window window = getDialog().getWindow();
-
-            if (window != null) {
-
-                int width = (int) (
-                        getResources()
-                                .getDisplayMetrics()
-                                .widthPixels * 0.90
-                );
-
-                window.setLayout(
-                        width,
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                );
-            }
-        }
+        if (binding == null || getDialog() == null || getDialog().getWindow() == null) return;
+        Window window = getDialog().getWindow();
+        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        WindowCompat.setDecorFitsSystemWindows(window, false);
+        WindowCompat.getInsetsController(window, binding.getRoot()).setAppearanceLightStatusBars(false);
+        WindowCompat.getInsetsController(window, binding.getRoot()).setAppearanceLightNavigationBars(false);
+        window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        ViewCompat.requestApplyInsets(binding.getRoot());
     }
 
     @Override

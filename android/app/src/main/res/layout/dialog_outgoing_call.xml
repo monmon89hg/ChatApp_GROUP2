@@ -1,50 +1,106 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    android:layout_height="match_parent"
     android:orientation="vertical"
-    android:gravity="center"
-    android:padding="24dp">
+    android:background="@drawable/call_ui_background">
 
-    <ImageView
-        android:layout_width="72dp"
-        android:layout_height="72dp"
-        android:src="@drawable/ic_call"
-        android:contentDescription="@string/call_voice" />
-
-    <TextView
-        android:id="@+id/callerName"
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
         android:gravity="center"
-        android:layout_marginTop="20dp"
-        android:text="@string/call_unknown_user"
-        android:textSize="24sp"
-        android:textStyle="bold" />
+        android:padding="24dp">
 
-    <TextView
-        android:id="@+id/callStatus"
+        <TextView
+            android:id="@+id/callType"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="#A7D9DC"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <vn.edu.hcmute.group2.chatapp.ui.UserAvatarView
+            android:id="@+id/callerAvatar"
+            android:layout_width="116dp"
+            android:layout_height="116dp"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/call_ui_avatar"
+        android:padding="3dp"
+            android:gravity="center"
+            android:textColor="#FFFFFF"
+            android:textSize="44sp"
+            android:textStyle="bold"
+            android:importantForAccessibility="no" />
+
+        <TextView
+            android:id="@+id/callerName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:gravity="center"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:text="@string/call_unknown_user"
+            android:textColor="#FFFFFF"
+            android:textSize="28sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/callStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:accessibilityLiveRegion="polite"
+            android:text="@string/call_outgoing"
+            android:textColor="#B6D6DC"
+            android:textSize="16sp" />
+
+        <ProgressBar
+            android:id="@+id/callProgress"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginTop="20dp"
+            android:indeterminateTint="#77B7BE"
+            android:visibility="gone" />
+
+    </LinearLayout>
+
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:orientation="horizontal"
         android:gravity="center"
-        android:layout_marginTop="12dp"
-        android:text="@string/call_outgoing"
-        android:textSize="16sp" />
+        android:paddingTop="20dp"
+        android:paddingBottom="36dp"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp">
 
-    <ProgressBar
-        android:id="@+id/callProgress"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_marginTop="24dp" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/cancelCallButton"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:layout_marginHorizontal="18dp"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:padding="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:gravity="center"
+            android:enabled="false"
+            android:contentDescription="@string/call_cancel"
+            app:backgroundTint="#DC344B"
+            app:cornerRadius="36dp"
+            app:icon="@drawable/call_ui_end"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="32dp"
+            app:iconTint="#FFFFFF" />
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/cancelCallButton"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="32dp"
-        android:text="@string/call_cancel"
-        android:backgroundTint="#DC2626"
-        android:textColor="#FFFFFF" />
-
+    </LinearLayout>
 </LinearLayout>
